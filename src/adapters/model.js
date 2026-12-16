@@ -1,0 +1,118 @@
+import { createEmptyDay, defaultPomodoroSettings } from '../data/dailyMock.js'
+import { initialQaQuestions } from '../data/qaMock.js'
+import { dateKey } from '../lib/diary.js'
+import { daysBetween, isDate } from '../lib/daily.js'
+
+const emptyPeriod = () => ({ records: [], lastStart: null, cycleDays: 28, durationDays: 5 })
+export function project(snapshot, uid) {
+  const { rows, space, members } = snapshot
+  const mine = members.find(m => m.user_id === uid)
+  const other = members.find(m => m.user_id !== uid)
+  if (!mine) throw Error('NO_MEMBERSHIP')
+  const who = row => row.user_id === uid ? 'me' : 'partner'
+  const people = {
+    me: { ...mine, label: '我', name: mine.nickname, color: mine.role === 'owner' ? 'cream' : 'ginger' },
+    partner: { ...other, label: '他', name: other?.nickname || '等待加入', color: mine.role === 'owner' ? 'ginger' : 'cream' },
+  }
+  const entries = rows.mood_diaries.map(r => ({
+    ...r.payload, author: who(r), date: r.id,
+    unread: !rows.diary_reads.some(a => a.id === r.payload.id && a.payload.seen === r.version && a.user_id !== r.user_id),
+    revision: r.version,
+    comments: rows.diary_comments.filter(c => c.payload.entryId === r.payload.id)
+      .map(c => ({ id:c.id, text:c.payload.text, author:who(c) })),
+  }))
+  const questions = initialQaQuestions.map(({id, question, date}) => {
+    const answers = { me:null, partner:null }
+    for (const r of rows.qa_answers.filter(r => r.id === String(id))) {
+      answers[who(r)] = { text:r.payload.text, updatedAt:r.updated_at }
+    }
+    return {id,question,date,answers,unlocked:true}
+  })
+  const settings = id => rows.user_settings.find(r => r.id === id)?.payload
+  const daily = { version:1, days:{}, weight:[], period:emptyPeriod(), partnerPeriod:emptyPeriod(),
+    pomodoroSettings:settings('focus') || {...defaultPomodoroSettings}, pomodoroBg:settings('background')?.path || 'default',
+    timer:rows.study_sessions.find(r => who(r)==='me')?.payload || null, creditedSessions:[] }
+  const day = date => daily.days[date] ||= createEmptyDay()
+  for (const r of rows.meal_records) {
+    const [date,meal] = r.id.split('/')
+    if (isDate(date) && ['breakfast','lunch','dinner'].includes(meal)) day(date).meals[who(r)][meal] = r.payload.path
+  }
+  for (const r of rows.study_days) {
+    if (!isDate(r.id)) continue
+    const study = day(r.id).study
+    if (who(r)==='me') Object.assign(study,{targetMin:r.payload.targetMin,focusedMin:r.payload.focusedMin,pomodoroCount:r.payload.pomodoroCount})
+    else Object.assign(study,{partnerTargetMin:r.payload.targetMin,partnerFocusedMin:r.payload.focusedMin})
+  }
+  for (const r of rows.study_tasks) {
+    const { date, owner, ...task } = r.payload
+    if (isDate(date)) day(date).study.tasks.push({ ...task,id:r.id,owner:owner==='shared'?'shared':who(r),creator:r.user_id })
+  }
+  const weights = new Map()
+  for (const r of rows.weight_records) {
+    if (!weights.has(r.id)) weights.set(r.id,{date:r.id,me:null,partner:null})
+    weights.get(r.id)[who(r)] = r.payload.kg
+  }
+  daily.weight = [...weights.values()].sort((a,b)=>a.date.localeCompare(b.date))
+  for (const r of rows.period_records) {
+    const period = who(r)==='me'?daily.period:daily.partnerPeriod
+    if (r.id==='preferences') {
+      if (r.payload.cycleDays>=7 && r.payload.cycleDays<=90) period.cycleDays=Number(r.payload.cycleDays)
+      if (r.payload.durationDays>=1 && r.payload.durationDays<=20) period.durationDays=Number(r.payload.durationDays)
+    } else if (isDate(r.payload.start)) {
+      period.records.push({ ...r.payload, id:r.id })
+      if (!period.lastStart || period.lastStart<r.payload.start) period.lastStart=r.payload.start
+    }
+  }
+  const workouts = table => rows[table].map(r=>({...r.payload,id:r.id,user:who(r)}))
+  const fitness = { records:workouts('fitness_records'),specialDays:workouts('special_days'),
+    active:{me:null,partner:null},settings:settings('fitness') || {weekStartsOn:1,showMetrics:true} }
+  for (const r of rows.fitness_active) fitness.active[who(r)] = r.payload
+  return {rows,space,people,uid,entries,questions,daily,fitness,
+    days:Math.max(1,daysBetween(space.together_since,dateKey(new Date()))+1)}
+}
+
+// Flatten only editable fields. The other person's data never enters a personal write.
+function serialize(section, data, uid) {
+  const result = new Map()
+  const put = (table,id,payload,user_id=uid) => result.set([table,user_id,id].join(':'),{table,user_id,id,payload})
+  if (section==='daily') {
+    for (const [date,{ meals,study }] of Object.entries(data.days)) {
+      for (const [meal,path] of Object.entries(meals.me)) if (path) put('meal_records',date+'/'+meal,{path})
+      const {targetMin,focusedMin,pomodoroCount}=study
+      if (targetMin!==180 || focusedMin || pomodoroCount) put('study_days',date,{targetMin,focusedMin,pomodoroCount})
+      for (const { id,creator,owner,title,durationMin,done } of study.tasks) {
+        if (owner!=='partner') put('study_tasks',id,{date,owner,title,durationMin,done},creator||uid)
+      }
+    }
+    for (const r of data.weight) if (r.me!=null) put('weight_records',r.date,{kg:r.me})
+    for (const {id,start,end} of data.period.records) put('period_records',id,{start,end})
+    put('period_records','preferences',{cycleDays:data.period.cycleDays,durationDays:data.period.durationDays})
+    if (data.timer) put('study_sessions','current',data.timer)
+    put('user_settings','focus',data.pomodoroSettings)
+    put('user_settings','background',{path:data.pomodoroBg})
+  } else if (section==='fitness') {
+    for (const [key,table] of [['records','fitness_records'],['specialDays','special_days']]) {
+      for (const {id,user,...record} of data[key]) if (user==='me') put(table,id,record)
+    }
+    if (data.active.me) put('fitness_active','current',data.active.me)
+    put('user_settings','fitness',data.settings)
+  }
+  return result
+}
+
+export function mutation(model,table,id,payload,user_id=model.uid) {
+  const row=model.rows[table].find(r=>r.user_id===user_id && r.id===id)
+  return {table,id,user_id,version:row?.version,op:payload==null?'delete':'save',payload}
+}
+export function changesFor(model,section,next) {
+  const previous=serialize(section,model[section],model.uid)
+  const current=serialize(section,next,model.uid)
+  const changes=[]
+  for (const key of new Set([...previous.keys(),...current.keys()])) {
+    const old=previous.get(key), value=current.get(key)
+    if (JSON.stringify(old?.payload)===JSON.stringify(value?.payload)) continue
+    const {table,id,user_id}=value||old
+    changes.push(mutation(model,table,id,value?.payload,user_id))
+  }
+  return changes
+}

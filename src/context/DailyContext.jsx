@@ -1,0 +1,156 @@
+import { LocalAdapter } from '../adapters/LocalAdapter.js'
+import { useSpace } from './SpaceContext.jsx'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { initialDailyRecords } from '../data/dailyMock.js'
+import { dateKey } from '../lib/diary.js'
+import { BACKGROUND_STORAGE_KEY, DAILY_STORAGE_KEY, changeDay, createTimer, finishTimer, getDay, isBackground, remainingSeconds, restoreDaily } from '../lib/daily.js'
+
+const DailyContext = createContext(null)
+
+export function DailyProvider({ children }) {
+  const space=useSpace()
+  const [local, setData] = useState(() => {
+    if(space.cloud) return null
+    try { return restoreDaily(LocalAdapter.getItem(DAILY_STORAGE_KEY), LocalAdapter.getItem(BACKGROUND_STORAGE_KEY)) }
+    catch { return initialDailyRecords }
+  })
+  const data=space.cloud?space.daily:local
+  const dataRef = useRef(data)
+  dataRef.current=data
+  const settling=useRef(false)
+  const retryAt=useRef(0)
+  const audioRef = useRef(null)
+  const [storageError, setStorageError] = useState('')
+  const [notice, setNotice] = useState(null)
+
+  const commit = useCallback((update) => {
+    const previous = dataRef.current
+    const next = typeof update === 'function' ? update(previous) : update
+    if (next === previous) return true
+    if (space.cloud) return space.save('daily',next)
+    try {
+      const stored = { ...next, pomodoroBg: next.pomodoroBg.startsWith('data:') ? 'custom' : next.pomodoroBg }
+      LocalAdapter.setItem(DAILY_STORAGE_KEY, JSON.stringify(stored))
+      dataRef.current = next
+      setData(next)
+      setStorageError('')
+      return true
+    } catch {
+      setStorageError('本机存储空间不足或不可用，这次修改未保存。可换一张更小的图片后重试。')
+      return false
+    }
+  }, [space])
+
+  const completeTimer = useCallback(async (early = false, resetMode) => {
+    if (settling.current || (!early && retryAt.current>Date.now())) return false
+    const current = dataRef.current
+    const next = finishTimer(current, Date.now(), early)
+    if(next === current) return false
+    settling.current=true
+    const saved=await commit(resetMode ? {...next, timer:createTimer(next.pomodoroSettings,resetMode)} : next)
+    settling.current=false
+    retryAt.current=saved?0:Date.now()+10000
+    if (saved) {
+      const minutes = Math.floor((current.timer.totalSec - (early ? remainingSeconds(current.timer) : 0)) / 60)
+      setNotice({ id: current.timer.id, message: current.timer.mode === 'focus' ? minutes > 0 ? `这 ${minutes} 分钟的认真，已记进学习时长 ♡` : '这一小段专注已结束，不满 1 分钟不计入时长。' : '休息结束，准备好再慢慢出发吧 ♡' })
+      if (current.pomodoroSettings.soundEnabled && audioRef.current?.state === 'running') {
+        const ctx = audioRef.current
+        const oscillator = ctx.createOscillator(), gain = ctx.createGain()
+        oscillator.connect(gain); gain.connect(ctx.destination)
+        oscillator.frequency.value = 660
+        gain.gain.setValueAtTime(.055, ctx.currentTime)
+        gain.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .7)
+        oscillator.start(); oscillator.stop(ctx.currentTime + .7)
+      }
+    }
+    return saved
+  }, [commit])
+
+  useEffect(() => {
+    if (!data.timer?.running) return
+    const check = () => { if (remainingSeconds(dataRef.current.timer) === 0) completeTimer() }
+    check()
+    const timer = setInterval(check, 500)
+    return () => clearInterval(timer)
+  }, [data.timer?.running, data.timer?.id, completeTimer])
+
+  function updateDay(date, updater) { return commit((previous) => changeDay(previous, date, updater)) }
+  function setMeal(date, owner, meal, image) {
+    return updateDay(date, (day) => ({ ...day, meals: { ...day.meals, [owner]: { ...day.meals[owner], [meal]: image } } }))
+  }
+  function addTask(date, task) {
+    return updateDay(date, (day) => ({ ...day, study: { ...day.study, tasks: [...day.study.tasks, { ...task, id: crypto.randomUUID(), done: false }] } }))
+  }
+  function toggleTask(date, id) {
+    return updateDay(date, (day) => ({ ...day, study: { ...day.study, tasks: day.study.tasks.map((task) => task.id === id ? { ...task, done: !task.done } : task) } }))
+  }
+  function removeTask(date, id) {
+    return updateDay(date, (day) => ({ ...day, study: { ...day.study, tasks: day.study.tasks.filter((task) => task.id !== id) } }))
+  }
+  function setGoal(date, minutes, owner) {
+    return updateDay(date, (day) => ({ ...day, study: { ...day.study, ...(owner !== 'partner' ? { targetMin: minutes } : {}), ...(owner !== 'me' ? { partnerTargetMin: minutes } : {}) } }))
+  }
+  function setWeight(date, me, partner) {
+    return commit((previous) => {
+      const existing = previous.weight.find((record) => record.date === date)
+      const entry = { date, me: me ?? existing?.me ?? null, partner: partner ?? existing?.partner ?? null }
+      return { ...previous, weight: [...previous.weight.filter((record) => record.date !== date), entry].sort((a, b) => a.date.localeCompare(b.date)) }
+    })
+  }
+  function startTimer() {
+    const current = dataRef.current
+    if (current.pomodoroSettings.soundEnabled) {
+      const Audio = window.AudioContext || window.webkitAudioContext
+      if (Audio) { audioRef.current ||= new Audio(); audioRef.current.resume().catch(() => {}) }
+    }
+    return commit((previous) => {
+      const timer = !previous.timer || previous.timer.status === 'completed' ? createTimer(previous.pomodoroSettings, previous.timer?.mode || 'focus', previous.timer?.taskId) : previous.timer
+      return { ...previous, timer: { ...timer, running: true, status: 'running', endsAt: Date.now() + timer.remainingSec * 1000, recordDate: timer.status === 'idle' ? dateKey(new Date()) : timer.recordDate } }
+    })
+  }
+  function pauseTimer() {
+    if (dataRef.current.timer?.running && remainingSeconds(dataRef.current.timer) === 0) { completeTimer(); return true }
+    return commit((previous) => ({ ...previous, timer: { ...previous.timer, remainingSec: remainingSeconds(previous.timer), running: false, endsAt: null, status: 'paused' } }))
+  }
+  function resetTimer(mode = dataRef.current.timer?.mode || 'focus') {
+    return commit((previous) => ({ ...previous, timer: createTimer(previous.pomodoroSettings, mode, previous.timer?.taskId) }))
+  }
+  function linkTask(id) {
+    return commit((previous) => ({ ...previous, timer: { ...(previous.timer || createTimer(previous.pomodoroSettings)), taskId: id } }))
+  }
+  function setPomodoroSettings(settings) {
+    return commit((previous) => ({ ...previous, pomodoroSettings: settings, timer: previous.timer && previous.timer.status !== 'idle' ? { ...previous.timer, autoComplete: settings.autoComplete } : createTimer(settings, previous.timer?.mode || 'focus', previous.timer?.taskId) }))
+  }
+  function setBackground(background) {
+    if(space.cloud) return commit(previous=>({...previous,pomodoroBg:background}))
+    if (!isBackground(background)) return false
+    const previousBackground = dataRef.current.pomodoroBg
+    try {
+      LocalAdapter.setItem(BACKGROUND_STORAGE_KEY, background)
+      const saved = commit((previous) => ({ ...previous, pomodoroBg: background }))
+      if (!saved) LocalAdapter.setItem(BACKGROUND_STORAGE_KEY, previousBackground)
+      return saved
+    } catch { setStorageError('背景图片未能保存，请选择更小的图片后重试。'); return false }
+  }
+  async function startPeriod(date) {
+    if (dataRef.current.period.records.some((record) => !record.end)) return { error: '先记录这一次的结束日期，再开启新的记录吧。' }
+    if (dataRef.current.period.records.some((record) => date >= record.start && date <= record.end)) return { error: '这一天已经有经期记录啦。' }
+    const latest = [...dataRef.current.period.records].sort((a, b) => b.start.localeCompare(a.start))[0]
+    if (latest && date <= latest.end) return { error: '新一轮开始日期应晚于上一轮结束日期。' }
+    const ok = await commit((previous) => {
+      const records = [...previous.period.records, { id: crypto.randomUUID(), start: date, end: null }].sort((a, b) => a.start.localeCompare(b.start))
+      return { ...previous, period: { ...previous.period, records, lastStart: records.at(-1).start } }
+    })
+    return { ok }
+  }
+  async function endPeriod(date) {
+    const current = dataRef.current.period.records.find((record) => !record.end && record.start <= date)
+    if (!current) return { error: '这一天没有正在进行的记录，先标记开始日期吧。' }
+    return { ok: commit((previous) => ({ ...previous, period: { ...previous.period, records: previous.period.records.map((record) => record.id === current.id ? { ...record, end: date } : record) } })) }
+  }
+  const setPeriodSettings = (cycleDays, durationDays) => commit((previous) => ({ ...previous, period: { ...previous.period, cycleDays, durationDays } }))
+
+  return <DailyContext.Provider value={{ data, getDay: (date) => getDay(data, date), storageError, notice, setMeal, addTask, toggleTask, removeTask, setGoal, setWeight, startTimer, pauseTimer, resetTimer, completeTimer, linkTask, setPomodoroSettings, setBackground, startPeriod, endPeriod, setPeriodSettings }}>{children}</DailyContext.Provider>
+}
+
+export const useDaily = () => useContext(DailyContext)

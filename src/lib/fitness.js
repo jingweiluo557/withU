@@ -1,0 +1,127 @@
+import { dateKey, parseDate } from './diary.js'
+import { isDate } from './daily.js'
+import { createFitnessMock, FITNESS_OPTIONS, FITNESS_SPECIAL_IDS } from '../data/fitnessMock.js'
+
+export const FITNESS_STORAGE_KEY = 'with-u.fitness.v1'
+export const FITNESS_OWNERS = ['me', 'partner']
+export const fitnessOption = (id) => FITNESS_OPTIONS.find((item) => item.id === id) || FITNESS_OPTIONS.at(-1)
+export const isSpecialCategory = (id) => FITNESS_SPECIAL_IDS.includes(id)
+export const specialOption = (type) => FITNESS_OPTIONS.find((item) => item.label === type && isSpecialCategory(item.id))
+export const elapsedSeconds = (active, now = Date.now()) => Math.max(0, Math.floor((now - active.startTime) / 1000))
+export const trainingClock = (seconds) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
+
+export function contentValues(content) {
+  const option = fitnessOption(content.category)
+  return { category: option.id, customContent: (content.customContent || '').trim(),
+    mainTag: option.id === 'custom' ? (content.customContent || '').trim() : option.label,
+    subTags: [...new Set((content.subTags || option.tags).map((tag) => tag.trim()).filter(Boolean))].slice(0, 6),
+    distanceKm: content.distanceKm || null, steps: content.steps || null, note: (content.note || '').trim() }
+}
+
+export function validateContent(content) {
+  if (!FITNESS_OPTIONS.some((item) => item.id === content.category)) return '请选择训练内容。'
+  if (content.customContent != null && typeof content.customContent !== 'string' || content.note != null && typeof content.note !== 'string') return '训练名称与备注需要填写文字。'
+  if (content.category === 'custom' && !content.customContent?.trim()) return '写下这次想做的训练吧。'
+  if ((content.customContent || '').length > 80 || (content.note || '').length > 300) return '训练名称最多 80 字，备注最多 300 字。'
+  if (content.subTags !== undefined && (!Array.isArray(content.subTags) || content.subTags.length > 6 || content.subTags.some((tag) => typeof tag !== 'string' || tag.length > 30))) return '最多添加 6 个标签，每个标签不超过 30 字。'
+  if (content.distanceKm != null && (!Number.isFinite(content.distanceKm) || content.distanceKm <= 0 || content.distanceKm > 1000)) return '距离需大于 0，且不超过 1000km。'
+  if (content.steps != null && (!Number.isInteger(content.steps) || content.steps < 1 || content.steps > 200000)) return '步数请填写 1–200000 的整数。'
+  return ''
+}
+
+export function startTraining(state, user, content, now = Date.now()) {
+  if (!FITNESS_OWNERS.includes(user) || state.active[user] || isSpecialCategory(content.category) || validateContent(content)) return state
+  return { ...state, active: { ...state.active, [user]: { ...contentValues(content), id: crypto.randomUUID(), isTraining: true, startTime: now } } }
+}
+
+export function updateTraining(state, user, content) {
+  if (!state.active[user] || isSpecialCategory(content.category) || validateContent(content)) return state
+  return { ...state, active: { ...state.active, [user]: { ...state.active[user], ...contentValues(content) } } }
+}
+
+export function finishTraining(state, user, now = Date.now()) {
+  const active = state.active[user]
+  if (!active) return state
+  const endTime = Math.max(active.startTime, now)
+  const record = { ...contentValues(active), id: active.id, date: dateKey(new Date(active.startTime)), user,
+    durationMin: Math.max(1, Math.floor((endTime - active.startTime) / 60000)), startTime: active.startTime, endTime }
+  return { ...state, active: { ...state.active, [user]: null }, records: state.records.some((item) => item.id === record.id) ? state.records : [...state.records, record] }
+}
+
+export function saveFitnessRecord(state, values) {
+  if (!FITNESS_OWNERS.includes(values.user) || !isDate(values.date) || validateContent(values)) return state
+  const content = contentValues(values)
+  const id = values.id || crypto.randomUUID()
+  if (isSpecialCategory(values.category)) {
+    const special = { id, date: values.date, user: values.user, type: fitnessOption(values.category).label, note: content.note }
+    return { ...state, records: state.records.filter((item) => item.id !== id),
+      specialDays: [...state.specialDays.filter((item) => item.id !== id && !(item.date === special.date && item.user === special.user && item.type === special.type)), special] }
+  }
+  if (!Number.isInteger(values.durationMin) || values.durationMin < 1 || values.durationMin > 1440) return state
+  const previous = state.records.find((item) => item.id === id)
+  const keepTimes = previous?.date === values.date && previous.durationMin === values.durationMin
+  const record = { ...content, id, date: values.date, user: values.user, durationMin: values.durationMin,
+    startTime: keepTimes ? previous.startTime : null, endTime: keepTimes ? previous.endTime : null }
+  return { ...state, specialDays: state.specialDays.filter((item) => item.id !== id), records: [...state.records.filter((item) => item.id !== id), record] }
+}
+
+export function fitnessSummary(state, date, user) {
+  const records = state.records.filter((item) => item.date === date && item.user === user)
+  const specialDays = state.specialDays.filter((item) => item.date === date && (!item.user || item.user === 'both' || item.user === user))
+  const live = state.active[user]
+  const active = live && (date === dateKey(new Date()) || date === dateKey(new Date(live.startTime))) ? live : null
+  return { records, specialDays, active, durationMin: records.reduce((sum, item) => sum + item.durationMin, 0) }
+}
+
+export function fitnessStats(state, month, owner = 'both') {
+  const prefix = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`
+  const records = state.records.filter((item) => item.date.startsWith(prefix) && (owner === 'both' || item.user === owner))
+  return { days: new Set(records.map((item) => item.date)).size, count: records.length, minutes: records.reduce((sum, item) => sum + item.durationMin, 0) }
+}
+
+export function fitnessWeeks(month, startsOn = 1) {
+  const year = month.getFullYear(), index = month.getMonth()
+  const offset = (new Date(year, index, 1).getDay() - startsOn + 7) % 7
+  const cells = Array(offset).fill(null)
+  for (let day = 1; day <= new Date(year, index + 1, 0).getDate(); day++) cells.push(dateKey(new Date(year, index, day)))
+  while (cells.length % 7) cells.push(null)
+  return Array.from({ length: cells.length / 7 }, (_, week) => cells.slice(week * 7, week * 7 + 7))
+}
+
+export function historyItems(state, user, date, sevenDays = true) {
+  const start = parseDate(date); start.setDate(start.getDate() - 6)
+  return [...state.records.filter((item) => item.user === user).map((item) => ({ ...item, special: false })),
+    ...state.specialDays.filter((item) => !item.user || item.user === 'both' || item.user === user).map((item) => ({ ...item, user, special: true }))]
+    .filter((item) => item.date <= date && (!sevenDays || item.date >= dateKey(start)))
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.endTime || 0) - (a.endTime || 0))
+}
+
+function validMetrics(value) {
+  return (value.distanceKm == null || Number.isFinite(value.distanceKm) && value.distanceKm > 0 && value.distanceKm <= 1000)
+    && (value.steps == null || Number.isInteger(value.steps) && value.steps > 0 && value.steps <= 200000)
+}
+function validRecord(value) {
+  return value && typeof value.id === 'string' && isDate(value.date) && FITNESS_OWNERS.includes(value.user)
+    && FITNESS_OPTIONS.some((item) => item.id === value.category && !isSpecialCategory(item.id))
+    && typeof value.mainTag === 'string' && value.mainTag.length > 0 && value.mainTag.length <= 80
+    && Array.isArray(value.subTags) && value.subTags.length <= 6 && value.subTags.every((tag) => typeof tag === 'string' && tag.length <= 30)
+    && Number.isInteger(value.durationMin) && value.durationMin > 0 && typeof value.note === 'string' && value.note.length <= 300
+    && (value.startTime === null || Number.isFinite(value.startTime)) && (value.endTime === null || Number.isFinite(value.endTime))
+    && (value.startTime === null || value.endTime === null || value.endTime >= value.startTime) && validMetrics(value)
+}
+
+export function restoreFitness(serialized) {
+  if (!serialized) return createFitnessMock()
+  try {
+    const value = JSON.parse(serialized)
+    if (!value || !value.active || !Array.isArray(value.records) || !value.records.every(validRecord)
+      || new Set(value.records.map((item) => item.id)).size !== value.records.length
+      || !Array.isArray(value.specialDays) || !value.specialDays.every((item) => item && typeof item.id === 'string' && isDate(item.date) && specialOption(item.type) && (!item.user || ['me', 'partner', 'both'].includes(item.user)) && typeof item.note === 'string')
+      || !FITNESS_OWNERS.every((user) => value.active[user] === null || (() => {
+        const active = value.active[user]
+        return active && typeof active.id === 'string' && active.isTraining === true && Number.isFinite(active.startTime)
+          && !isSpecialCategory(active.category) && !validateContent(active)
+      })())) return createFitnessMock()
+    return { ...value, settings: { weekStartsOn: value.settings?.weekStartsOn === 0 ? 0 : 1, showMetrics: value.settings?.showMetrics !== false } }
+  } catch { return createFitnessMock() }
+}

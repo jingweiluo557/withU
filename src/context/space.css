@@ -1,0 +1,36 @@
+.connect-page {display:grid;align-content:center;background:radial-gradient(ellipse at 80% 12%,#ffeae8,transparent 56%),#fdf9f4}
+.connect-inner {padding:38px 30px;text-align:center;color:#805f54}
+.connect-logo {display:flex;align-items:center;justify-content:center;gap:9px;color:#bd8587;font:bold 30px Georgia,serif;letter-spacing:-1px}
+.connect-art {margin:15px auto 0;width:90%;max-width:310px}
+.connect-art svg {width:100%;max-height:clamp(120px,29vh,240px)}
+.connect-inner h1 {font-size:23px;line-height:1.6;margin:10px 0 18px;letter-spacing:.04em}
+.connect-inner p,.cloud-fields p,.cloud-note {font-size:12px;color:#967e6e;line-height:1.8;margin:8px 0 18px}
+.connect-inner .primary-button,.cloud-fields .primary-button {width:100%;margin:8px 0}
+.connect-inner .text-button {margin:16px auto;display:flex;align-items:center;justify-content:center;gap:5px}
+.cloud-fields {display:grid;gap:14px;text-align:left}
+.cloud-fields label {display:grid;gap:6px;font-size:13px;font-weight:600;color:#84665a}
+.cloud-fields input {width:100%;min-width:0;max-width:100%;border-radius:15px;border:1px solid #efded8;background:#fffbf9;padding:12px 13px;font-size:15px;font-weight:400;color:#775d55}
+.cloud-fields input[type=file] {font-size:12px}
+.cloud-fields p {margin:0}
+.cloud-fields [role=alert],.connect-inner [role=alert]{color:#ae4d67}
+.cloud-status {position:fixed;z-index:9999;top:12px;left:50%;transform:translateX(-50%);background:#fff5ed;color:#98596a;max-width:min(94vw,445px);width:max-content;padding:10px 17px;border-radius:18px;box-shadow:0 4px 22px #77443426;font-size:13px;display:flex;align-items:center;gap:8px}
+.cloud-status button {display:flex;align-items:center;gap:4px;flex-shrink:0;font-weight:600}
+.member-image {border-radius:50%;object-fit:cover;aspect-ratio:1;display:inline-block;flex-shrink:0}
+.room-tools {margin:16px 0;padding:16px 18px;border-radius:22px;border:1px solid #f3e5d9;background:#fffdf9;box-shadow:0 5px 18px #8b645209;display:grid;gap:10px;color:#966d64;font-size:13px}
+.room-tools button {display:flex;align-items:center;gap:6px;justify-content:center;min-height:34px}
+.room-tools .tool-row {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.invitation {letter-spacing:2px;color:#b95e74;font:600 20px monospace}
+.room-tools p{margin:0;font-size:12px;line-height:1.6}
+.cloud-fields .primary-button:disabled {opacity:.65}
+.cloud-photos {position:relative}
+.cloud-photos button {position:absolute;top:6px;right:6px;border-radius:50%;background:#fffc;color:#935454;padding:7px}
+.cloud-photos img {width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px}
+.cloud-list {display:grid;gap:10px;margin-bottom:15px}
+.cloud-list li {padding:12px;border-radius:16px;background:#fcf5f2;font-size:13px;overflow-wrap:anywhere}
+.cloud-list time {font-size:11px;color:#987c74;display:block;margin-top:4px}
+.person-name {max-width:94px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.us-card h2,.qa-author-name,.dr-couple-names span {overflow-wrap:anywhere}
+.together-section .room-tools {margin:18px 0 0;position:relative;z-index:2}
+.preview-label{position:sticky;top:0;z-index:50;width:min(480px,100%);margin:auto;text-align:center;color:#804d4f;background:#ffe6df;font-size:12px;line-height:1.5;padding:6px 4px}
+body:has(.preview-label) .app-shell{padding-top:0}
+body:has(.preview-label) .preview-label{position:relative}
