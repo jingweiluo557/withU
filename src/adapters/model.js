@@ -5,7 +5,7 @@ import { cloudQuestions } from '../lib/questions.js'
 import { dateKey } from '../lib/diary.js'
 import { daysBetween, isDate, mealParts } from '../lib/daily.js'
 
-const emptyPeriod = () => ({ records: [], lastStart: null, cycleDays: 28, durationDays: 5 })
+const emptyPeriod = () => ({ records: [], lastStart: null, cycleDays: 28, durationDays: 7, notes:{} })
 export function project(snapshot, uid) {
   const { rows, space, members } = snapshot
   const mine = members.find(m => m.user_id === uid)
@@ -56,6 +56,10 @@ export function project(snapshot, uid) {
     if (r.id==='preferences') {
       if (r.payload.cycleDays>=7 && r.payload.cycleDays<=90) period.cycleDays=Number(r.payload.cycleDays)
       if (r.payload.durationDays>=1 && r.payload.durationDays<=20) period.durationDays=Number(r.payload.durationDays)
+      period.manual=r.payload.manual ?? true
+    } else if (r.id.startsWith('note/') && isDate(r.id.slice(5))) {
+      const {mood,sleep,feel,wish}=r.payload
+      period.notes[r.id.slice(5)]={mood,sleep,feel,wish}
     } else if (isDate(r.payload.start)) {
       period.records.push({ ...r.payload, id:r.id })
       if (!period.lastStart || period.lastStart<r.payload.start) period.lastStart=r.payload.start
@@ -89,8 +93,12 @@ function serialize(section, data, {uid, people}) {
     const { editable, helping, period } = periodView(data, people.me.gender, people.partner)
     if (editable) {
       const owner = helping ? people.partner.user_id : uid
-      for (const {id,start,end} of period.records) put('period_records',id,{start,end},owner)
-      put('period_records','preferences',{cycleDays:period.cycleDays,durationDays:period.durationDays},owner)
+      for (const {id,start,end,estimated} of period.records) put('period_records',id,{start,end,estimated},owner)
+      // A note covers just one day. Its end keeps it outside 004's one-open-period index.
+      // No start field, so older clients ignore it when reading cycle dates.
+      if(!helping) for(const [date,note] of Object.entries(period.notes || {}))
+        put('period_records','note/'+date,{...note,end:date},owner)
+      put('period_records','preferences',{cycleDays:period.cycleDays,durationDays:period.durationDays,manual:period.manual},owner)
     }
     if (data.timer) put('study_sessions','current',data.timer)
     put('user_settings','focus',data.pomodoroSettings)

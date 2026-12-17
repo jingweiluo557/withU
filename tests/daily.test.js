@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { initialDailyRecords } from '../src/data/dailyMock.js'
-import { changeDay, createTimer, finishTimer, getDay, periodDayType, periodSummary, remainingSeconds, restoreDaily, shiftDate, studyTrend, weightInRange } from '../src/lib/daily.js'
+import { periodDayType, periodSummary } from '../src/lib/cycle.js'
+import { changeDay, createTimer, finishTimer, getDay, remainingSeconds, restoreDaily, shiftDate, studyTrend, weightInRange } from '../src/lib/daily.js'
 
 const now = new Date('2026-12-15T10:00:00+08:00').getTime()
 const settings = { focusMin: 25, shortBreakMin: 5, longBreakMin: 15, autoComplete: true }
@@ -77,5 +78,5 @@ test('period summary and prediction use recorded dates and the chosen cycle', ()
   assert.equal(summary.nextStart, '2027-01-11')
   assert.equal(periodDayType(period, '2026-12-14', '2026-12-15'), 'recorded')
   assert.equal(periodDayType(period, '2027-01-11', '2026-12-15'), 'predicted')
-  assert.equal(periodDayType(period, '2027-01-16', '2026-12-15'), '')
+  assert.equal(periodDayType(period, '2027-01-18', '2026-12-15'), '')
 })

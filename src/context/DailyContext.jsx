@@ -1,7 +1,8 @@
 import { ringTimer, showTimerNotification } from '../lib/timerReminders.js'
 import { periodView } from '../lib/profile.js'
 import { taskProgress } from '../lib/planner.js'
-import { shiftDate } from '../lib/daily.js'
+import { shiftDate, isDate } from '../lib/daily.js'
+import { changePeriod } from '../lib/cycle.js'
 import { LocalAdapter } from '../adapters/LocalAdapter.js'
 import { useSpace } from './SpaceContext.jsx'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
@@ -198,30 +199,29 @@ export function DailyProvider({ children }) {
   const updatePeriod = (update) => cycle.editable && commit(previous => ({
     ...previous, [cycle.key]: update(previous[cycle.key]),
   }))
-  async function startPeriod(date) {
-    if(!cycle.editable) return {error:'当前仅可查看记录。'}
-    if (dataRef.current[cycle.key].records.some((record) => !record.end)) return { error: '先记录这一次的结束日期，再开启新的记录吧。' }
-    if (dataRef.current[cycle.key].records.some((record) => date >= record.start && date <= record.end)) return { error: '这一天已经有经期记录啦。' }
-    const latest = [...dataRef.current[cycle.key].records].sort((a, b) => b.start.localeCompare(a.start))[0]
-    if (latest && date <= latest.end) return { error: '新一轮开始日期应晚于上一轮结束日期。' }
-    const ok = await updatePeriod(period => {
-      const records = [...period.records, { id: crypto.randomUUID(), start: date, end: null }].sort((a, b) => a.start.localeCompare(b.start))
-      return { ...period, records, lastStart: records.at(-1).start }
+  async function savePeriod(change) {
+    if(!cycle.editable || change.action==='remove' && cycle.helping) return {error:'当前仅可查看记录。'}
+    const result=changePeriod(dataRef.current[cycle.key],change)
+    if(result.error) return result
+    return {ok:await updatePeriod(()=>result.period)}
+  }
+  const startPeriod = start => savePeriod({action:'start',start,id:crypto.randomUUID()})
+  function endPeriod(end) {
+    const current=dataRef.current[cycle.key].records.find(r=>!r.end && r.start<=end)
+    return current ? savePeriod({action:'edit',id:current.id,start:current.start,end}) : {error:'请先选择正在记录的经期。'}
+  }
+  function savePeriodNote(date,note) {
+    if(cycle.helping || !cycle.editable || !isDate(date) || date>dateKey(new Date())) return false
+    return updatePeriod(period=>{
+      const notes={...period.notes}
+      if(Object.values(note).some(Boolean)) notes[date]=note
+      else delete notes[date]
+      return {...period,notes}
     })
-    return { ok }
   }
-  async function endPeriod(date) {
-    if(!cycle.editable) return {error:'当前仅可查看记录。'}
-    const current = dataRef.current[cycle.key].records.find((record) => !record.end && record.start <= date)
-    if (!current) return { error: '这一天没有正在进行的记录，先标记开始日期吧。' }
-    const ok = await updatePeriod(period => ({
-      ...period, records: period.records.map(record => record.id === current.id ? { ...record, end: date } : record),
-    }))
-    return { ok }
-  }
-  const setPeriodSettings = (cycleDays, durationDays) => updatePeriod(period => ({ ...period, cycleDays, durationDays }))
+  const setPeriodSettings = (cycleDays,durationDays,manual) => updatePeriod(period => ({...period,cycleDays,durationDays,manual}))
 
-  return <DailyContext.Provider value={{ data, cycle, getDay: (date) => getDay(data, date), storageError, notice, setMeal, addTask, editTask, moveTask, setRest, saveHours, toggleTask, removeTask, setGoal, setWeight, startTimer, pauseTimer, resetTimer, completeTimer, linkTask, setPomodoroSettings, setBackground, startPeriod, endPeriod, setPeriodSettings }}>{children}</DailyContext.Provider>
+  return <DailyContext.Provider value={{ data, cycle, getDay: (date) => getDay(data, date), storageError, notice, setMeal, addTask, editTask, moveTask, setRest, saveHours, toggleTask, removeTask, setGoal, setWeight, startTimer, pauseTimer, resetTimer, completeTimer, linkTask, setPomodoroSettings, setBackground, startPeriod, endPeriod, savePeriod, savePeriodNote, setPeriodSettings }}>{children}</DailyContext.Provider>
 }
 
 export const useDaily = () => useContext(DailyContext)

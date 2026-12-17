@@ -158,15 +158,6 @@
 .dr-weight-table span:not(:first-child) { text-align:right;font-variant-numeric:tabular-nums; }
 .dr-weight-table span:nth-child(2) { color:#b78d94; }
 .dr-weight-table span:nth-child(3) { color:#9cabb3; }
-.dr-period-hero { display:flex;align-items:center;flex-direction:column;text-align:center;padding:21px 10px 23px;background:radial-gradient(ellipse at 50% 20%,#efd9da80,transparent 70%); }
-.dr-period-flower { color:#c89ba2;transform:rotate(13deg); }
-.dr-period-hero>.handwritten { font-size:13px;color:#bd9893;margin-top:15px; }
-.dr-period-hero h2 { font-size:24px;font-weight:400;color:#b6858d;margin-top:11px; }
-.dr-period-hero b { font-family:Georgia,serif;font-size:39px;font-weight:400;margin:0 5px; }
-.dr-period-hero p { font-size:10px;color:#b09381;margin-top:13px; }
-.dr-period-hero>div { display:flex;gap:9px;align-items:center;margin-top:23px; }
-.dr-period-hero>div>button { display:flex;gap:5px;align-items:center;padding:11px 13px;background:#f5e0df;border:1px solid #dfbdba;border-radius:12px;color:#b17d85;font-size:10px; }
-.dr-period-hero>div>button+button { background:#fffbf6;color:#b29a84;border-color:#e5d6c9; }
 .dr-period-month { display:flex;align-items:center;justify-content:space-between;margin-bottom:18px; }
 .dr-period-month h3 { font-family:Georgia,serif;font-size:22px;font-weight:400;color:#a17f69; }
 .dr-period-month>.icon-button { width:29px;height:29px; }

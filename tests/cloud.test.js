@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { project, changesFor } from '../src/adapters/model.js'
+import { changePeriod } from '../src/lib/cycle.js'
 import { createDb, asUser, rpc, alice, bob, eve } from './cloud-db.js'
 
 test('Supabase SQL: invitation, RLS, concurrent edits, storage, private settings and timer transactions', async t=>{
@@ -84,6 +86,20 @@ test('Pair day, midnight catch-up, no unissued answers and gender-based period w
   const next=(await snapshot(alice)).rows.period_records.find(r=>r.id==='next')
   await write(alice,{...period,...next,payload:{...next.payload,end:'2026-02-06'}})
   assert.equal((await snapshot(bob)).rows.period_records.find(r=>r.id==='next').payload.end,'2026-02-06')
+  // An open period and a journal entry may coexist. Starting the next period
+  // atomically retires the previous estimate, even when the partner records it.
+  await write(bob,{...period,id:'march',payload:{start:'2026-03-01',end:null}},
+    {...period,id:'note/2026-03-01',payload:{end:'2026-03-01',sleep:'一般'}})
+  const model=project(await snapshot(alice),alice)
+  const april=changePeriod(model.daily.partnerPeriod,{action:'start',id:'april',start:'2026-04-01'},'2026-04-02')
+  const changes=changesFor(model,'daily',{...model.daily,partnerPeriod:april.period})
+  assert.deepEqual(changes.map(c=>c.id),['march','april'])
+  await write(alice,...changes)
+  const mine=project(await snapshot(bob),bob).daily.period
+  assert.equal(mine.notes['2026-03-01'].sleep,'一般')
+  assert.equal(mine.records.find(r=>r.id==='march').end,'2026-03-07')
+  assert.equal(mine.records.find(r=>r.id==='march').estimated,true)
+  assert.equal(mine.records.find(r=>r.id==='april').end,null)
   await manage(eve,'create','female')
   await assert.rejects(write(alice,{...period,user_id:eve}),/row-level security/)
   await assert.rejects(write(alice,{table:'weight_records',id:'2026-02-06',user_id:bob,payload:{kg:52}}),/row-level security/)

@@ -1,0 +1,84 @@
+.cycle-page { --rose:#a34460; --ink:#654f47; --quiet:#86685d; color:var(--ink); }
+.cycle-page .dr-card { padding:16px; }
+.cycle-page h3, .cycle-page h4 { font-size:14px; font-weight:600; }
+.cycle-tabs,.cycle-date,.cycle-actions,.cycle-key,.cj-pair,.cj-save { display:flex; align-items:center; justify-content:center; gap:8px; }
+.cycle-tabs { padding:4px; background:#f3e8e3; border-radius:17px; }
+.cycle-tabs button,.cycle-actions button,.cycle-date button,.cj-save button,.cj-auto { display:inline-flex; align-items:center; justify-content:center; font-size:13px; gap:6px; min-height:39px; border-radius:13px; }
+.cycle-tabs button { flex:1; color:var(--quiet); }
+.cycle-tabs [aria-pressed=true] { background:#fffcf7; box-shadow:0 2px 5px #6b393011; color:var(--rose); font-weight:600; }
+.cycle-date { margin:8px auto 1px; }
+.cycle-date button { min-width:36px; }
+.cycle-date button:nth-child(2) { font-weight:600; min-width:110px; }
+.cycle-page button:disabled:not(.cj-tile,.dr-period-days button,.cj-save button) { opacity:.45; }
+.cycle-now { display:flex; align-items:center; gap:12px; }
+.cycle-now.expanded { flex-direction:column; gap:3px; text-align:center; }
+.cycle-dial { position:relative; width:30%; flex:none; aspect-ratio:1; transition:width .34s ease; }
+.expanded .cycle-dial { width:min(64%,228px); }
+.cycle-dial>svg { width:100%; height:100%; display:block; }
+.cycle-dial .cat-avatar { width:55%; height:55%; position:absolute; inset:22.5%; }
+.cycle-dial .cat-avatar circle:first-child { fill:#fff4e5; }
+.cycle-title h2 { font-size:19px; font-weight:600; color:var(--ink); line-height:1.4; }
+.cycle-title p { margin-top:5px; font-size:12px; color:var(--rose); line-height:1.6; }
+.cycle-why,.cycle-care p,.cycle-reading p { font-size:13px; line-height:1.8; color:var(--quiet); margin:7px 3px 0; }
+.cycle-key { flex-wrap:wrap; gap:6px 11px; font-size:11px; color:var(--quiet); margin-top:12px; }
+.cycle-key i { display:inline-block; height:8px; width:8px; border-radius:50%; margin-right:4px; }
+.cycle-key .chosen { color:var(--ink); font-weight:600; }
+.cycle-actions { margin:11px 0 8px; flex-wrap:wrap; }
+.cycle-actions button { flex:1 0 auto; background:#f7e4e2; color:var(--rose); border:1px solid #e7c5c0; padding:0 8px; }
+.cycle-actions button+button { background:#fffaf3; border-color:#e9d8ca; color:var(--quiet); }
+.cycle-page .dr-period-days button { height:38px; font-size:13px; color:var(--ink); }
+.cycle-page .dr-period-days button.current { font-weight:bold; color:#942442; text-decoration:underline; text-underline-offset:3px; }
+.cycle-page .dr-period-days button.predicted { border:1px dashed #d995a3; color:var(--rose); }
+.cycle-page .dr-period-days button.selected { outline:2px solid #b95b74; }
+.cycle-page .dr-period-days button:disabled:not(.predicted) { opacity:.7; }
+.cycle-page .dr-period-days button.predicted:disabled,.cycle-page .cj-tile:disabled,.cycle-page .cj-save button:disabled { opacity:1; }
+.cycle-page .dr-period-calendar { margin-top:14px; }
+.cycle-journal textarea { min-height:54px; border-radius:0; }
+.cycle-page .dr-period-weekday,.cycle-page .dr-period-legend,.cycle-page .dr-period-setting p { font-size:11px; color:var(--quiet); }
+.cycle-page .dr-period-legend { flex-wrap:wrap; }
+.dr-period-legend button { margin-left:auto; color:var(--rose); padding:6px; }
+.cycle-page .dr-period-setting span,.cycle-page .dr-period-history p { font-size:12px; color:var(--ink); }
+.cycle-page .dr-period-setting button,.cycle-page .dr-period-history button { display:grid; place-items:center; width:40px; height:40px; margin-left:auto; color:var(--rose); }
+.cycle-page .dr-period-history>div { padding:4px 0; color:#c8808b; }
+.cycle-journal h3,.cj-letter h4,.cycle-care h3 { display:flex; align-items:center; gap:6px; }
+.cycle-journal h3 svg { margin-left:auto; color:#c8908a; }
+.cj-pair { margin-top:13px; }
+.cj-tile { display:flex; align-items:center; justify-content:space-evenly; gap:3px; padding:12px 5px; text-align:left; flex:1; border-radius:17px; border:1px solid transparent; }
+.cj-tile.mood,.cj-choices.mood { background:#edf3e8; color:#536a4a; }
+.cj-tile.sleep,.cj-choices.sleep { background:#f0ebf9; color:#6d5284; }
+.cj-tile[aria-expanded=true] { border-color:currentColor; }
+.cj-tile>svg:first-child { fill:#fff3c8; }
+.cj-tile>svg:last-child { transition:transform .2s; }
+.cj-tile[aria-expanded=true]>svg:last-child { transform:rotate(180deg); }
+.cj-tile span { font-size:11px; line-height:1.6; }
+.cj-tile strong { display:block; color:var(--ink); font-size:14px; }
+.cj-choices { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:8px; padding:8px; border-radius:15px; }
+.cj-choices button { display:flex; align-items:center; justify-content:center; gap:3px; min-height:39px; border-radius:11px; font-size:13px; background:#ffffffa6; }
+.cj-choices button[aria-pressed=true] { background:white; box-shadow:inset 0 0 0 1px currentColor; }
+.cj-choices button:last-child { grid-column:1/-1; background:transparent; font-size:12px; }
+.cycle-journal textarea,.cycle-journal .cj-lines,.cj-letter p { display:block; width:100%; line-height:27px; padding:0; resize:vertical; border:none; white-space:pre-wrap; overflow-wrap:anywhere; font-size:14px; color:var(--ink); background:repeating-linear-gradient(transparent 0 26px,#e9d4c5 26px 27px); }
+.cycle-journal textarea::placeholder { color:#92796a; }
+.cycle-journal .cj-lines { margin:12px 0 7px; }
+.cj-letter { position:relative; padding:13px 14px; margin-top:21px; background:#fff1d8; border-radius:4px 15px 12px 15px; transform:rotate(-.35deg); }
+.cj-letter:before { content:""; position:absolute; top:-6px; left:20px; width:55px; height:12px; background:repeating-linear-gradient(90deg,#e4a4986b 0 7px,#efc8a850 7px 13px); transform:rotate(-4deg); }
+.cj-letter h4 { margin-bottom:5px; font-size:13px; color:#92553e; }
+.cj-save { justify-content:flex-end; margin-top:12px; }
+.cj-save button { padding:0 13px; }
+.cj-save button:last-child { background:var(--rose); color:#fff; }
+.cj-save button:last-child:disabled { background:#f8e6e3; color:var(--rose); }
+.cycle-care { margin:17px 5px; }
+.cycle-care h3 { color:var(--rose); }
+.cycle-reading { margin:10px 6px 15px; color:var(--quiet); font-size:12px; }
+.cycle-reading summary { cursor:pointer; }
+.cycle-reading a { display:inline-block; margin:6px 8px 0 0; color:var(--rose); text-decoration:underline; }
+.cj-auto { background:#f6efe9; color:#8f6150; }
+.cj-auto[aria-pressed=true] { background:#ebf2e3; color:#456145; }
+@media(max-width:355px) {
+  .cycle-page .dr-card { padding:12px; }
+  .cycle-title h2 { font-size:17px; }
+  .cycle-page .dr-period-days button { height:31px; }
+  .cycle-page .dr-period-legend { gap:6px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .cycle-dial,.cj-tile>svg:last-child { transition:none; }
+}

@@ -65,25 +65,6 @@ export function weightInRange(state, date, range = 30) {
   return state.weight.filter((record) => record.date >= start && record.date <= date).sort((a, b) => a.date.localeCompare(b.date))
 }
 
-export function periodSummary(period, date) {
-  const latest = [...period.records].filter((record) => record.start <= date).sort((a, b) => b.start.localeCompare(a.start))[0]
-  const active = latest && (!latest.end || latest.end >= date)
-  const last = latest?.start || period.lastStart
-  if (!last) return {active:false,day:0,nextStart:null,until:null}
-  let nextStart = shiftDate(last, period.cycleDays)
-  while (nextStart <= date) nextStart = shiftDate(nextStart, period.cycleDays)
-  return { active: !!active, day: active ? daysBetween(latest.start, date) + 1 : 0, nextStart, until: daysBetween(date, nextStart) }
-}
-
-export function periodDayType(period, date, today = dateKey(new Date())) {
-  if (period.records.some((record) => date >= record.start && date <= (record.end || today))) return 'recorded'
-  const latestStart = period.lastStart
-  if(!latestStart) return ''
-  let predicted = shiftDate(latestStart, period.cycleDays)
-  while (shiftDate(predicted, period.durationDays - 1) < date) predicted = shiftDate(predicted, period.cycleDays)
-  return date >= predicted && date <= shiftDate(predicted, period.durationDays - 1) ? 'predicted' : ''
-}
-
 function validStudy(study) {
   return study && ['targetMin', 'partnerTargetMin'].every((key) => Number.isFinite(study[key]) && study[key] > 0)
     && ['focusedMin', 'partnerFocusedMin', 'pomodoroCount'].every((key) => Number.isFinite(study[key]) && study[key] >= 0)
@@ -110,7 +91,7 @@ export function restoreDaily(serialized, background) {
       && ['me', 'partner'].every((owner) => day.meals?.[owner] && MEALS.every(({ id }) => validMeal(day.meals[owner][id]))))
     const validWeight = Array.isArray(value.weight) && value.weight.every((record) => isDate(record.date) && ['me', 'partner'].every((key) => record[key] === null || Number.isFinite(record[key]) && record[key] > 0 && record[key] <= 500))
     const period = value.period
-    const validPeriod = period && isDate(period.lastStart) && period.cycleDays >= 7 && period.cycleDays <= 90 && period.durationDays >= 1 && period.durationDays <= 20 && Array.isArray(period.records) && period.records.every((record) => record && typeof record.id === 'string' && isDate(record.start) && (record.end === null || isDate(record.end) && record.end >= record.start))
+    const validPeriod = period && (period.lastStart===null || isDate(period.lastStart)) && period.cycleDays >= 7 && period.cycleDays <= 90 && period.durationDays >= 1 && period.durationDays <= 20 && Array.isArray(period.records) && period.records.every((record) => record && typeof record.id === 'string' && isDate(record.start) && (record.end === null || isDate(record.end) && record.end >= record.start))
     const settings = value.pomodoroSettings
     const validSettings = settings && ['focusMin', 'shortBreakMin', 'longBreakMin'].every((key) => Number.isInteger(settings[key]) && settings[key] >= 1 && settings[key] <= 180) && typeof settings.autoComplete === 'boolean' && typeof settings.soundEnabled === 'boolean'
     const timer = value.timer
