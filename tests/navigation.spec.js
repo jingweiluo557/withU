@@ -1,0 +1,37 @@
+import { test, expect } from '@playwright/test'
+
+test('five tabs, card destinations, deep links and fixed controls on a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 })
+  await page.goto('/')
+  const tabs = page.getByRole('navigation', { name: '主导航' })
+  const selected = tabs.locator('[aria-current=page]')
+  const aligned = async () => expect.poll(() => tabs.evaluate(el =>
+    Math.abs(el.getBoundingClientRect().bottom - visualViewport.height - visualViewport.offsetTop))).toBeLessThan(2)
+  await expect(tabs.getByRole('button')).toHaveText(['首页','记录','发现','相册','我们'])
+  await page.locator('.feature-record').click()
+  await expect(page).toHaveURL(/\/album$/)
+  await expect(selected).toHaveText('相册')
+  for (const [label,route] of [['记录','daily'],['发现','discover'],['相册','album'],['我们','us'],['首页','']]) {
+    await tabs.getByRole('button',{name:label}).click()
+    await expect(page).toHaveURL('/'+route)
+    await expect(selected).toHaveText(label)
+  }
+  await page.goto('/daily/study')
+  await expect(selected).toHaveText('记录')
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await aligned()
+  await page.getByRole('button',{name:'添加今日学习任务'}).click()
+  await page.getByLabel('想认真做的一件事').focus()
+  await page.setViewportSize({ width:320,height:395 })
+  await aligned()
+  await page.keyboard.press('Escape')
+  await page.setViewportSize({ width:320,height:680 })
+  await aligned()
+  const fab = await page.locator('.dr-fab').boundingBox()
+  expect(fab.y + fab.height).toBeLessThan((await tabs.boundingBox()).y)
+  await page.goto('/#/daily/fitness/calendar')
+  await expect(selected).toHaveText('记录')
+  await expect(page.locator('.ft-calendar-card')).toBeVisible()
+  await tabs.getByText('相册').click()
+  await expect(page).toHaveURL(/#\/album$/)
+})

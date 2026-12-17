@@ -18,7 +18,7 @@ test('home daily entry, paired dashboard, perspectives, adding tasks and persist
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/')
-  await page.locator('.feature-record').click()
+  await page.getByRole('navigation').getByRole('button', { name: '记录' }).click()
   await expect(page).toHaveURL(/\/daily$/)
   await expect(page.locator('.dr-meal-cell')).toHaveCount(6)
   await expect(page.locator('.dr-card-title')).toHaveCount(5)
@@ -32,6 +32,7 @@ test('home daily entry, paired dashboard, perspectives, adding tasks and persist
   await page.getByLabel('预计时长（分钟）').fill('20')
   await page.getByRole('dialog').getByRole('button', { name: '添加学习任务', exact: true }).click()
   await page.getByRole('button', { name: '学习规划与完成' }).click()
+  await expect(page.getByRole('heading',{name:'今日任务清单'})).toBeVisible()
   const task = page.getByRole('checkbox', { name: '完成任务：学会给你画一朵小花' })
   await expect(task).toHaveAttribute('aria-checked', 'false')
   await task.click()

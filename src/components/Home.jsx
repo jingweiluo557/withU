@@ -6,7 +6,7 @@ import { CatAvatar, Flower, LetterScene, MoodFace } from './Illustrations.jsx'
 import { useDiary } from '../context/DiaryContext.jsx'
 import { dateKey } from '../lib/diary.js'
 
-export function Home({ openDiary, openQa, openDaily, openPlaceholder, writeDiary, notify, setTab }) {
+export function Home({ openDiary, openQa, openPlaceholder, writeDiary, notify, setTab }) {
   const room=useSpace()
   const todayQuestion=useQa().questions.at(-1)
   const {people,days,cloud}=room
@@ -35,7 +35,7 @@ export function Home({ openDiary, openQa, openDaily, openPlaceholder, writeDiary
         <button className="feature-card feature-uu" onClick={() => openPlaceholder('UU AI规划小助手', 'UU AI规划小助手正在开发中，敬请期待～')}><span className="feature-doodle"><Sprout size={32} strokeWidth={1.5}/><span className="doodle-spark">✧</span></span><div><span className="feature-caption">AI 规划小助手 <Sparkles size={10}/></span><h3>UU<span className="small-heart">♡</span></h3><p>把小期待安排进生活</p></div><ArrowUpRight className="feature-arrow" size={17}/></button>
         <button className="feature-card feature-diary" onClick={() => openDiary('calendar')}><span className="feature-doodle"><MoodFace mood="excited" size={32}/></span><div><span className="feature-caption">记录此刻的你</span><h3>心情日记</h3><p>每一种心情，都被看见</p></div><ArrowUpRight className="feature-arrow" size={17}/></button>
         <button className="feature-card feature-quiz" onClick={openQa} data-new-question={!!todayQuestion && !todayQuestion.answers.me}><span className="feature-doodle"><MessageCircleHeart size={32} strokeWidth={1.4}/></span><div><h3>甜蜜小问答</h3><p>{!todayQuestion?'等另一半加入':todayQuestion.answers.me?'今天的回答已收藏':'第 '+todayQuestion.id+' 天 · 今日一问'}</p></div><ArrowUpRight className="feature-arrow" size={17}/></button>
-        <button className="feature-card feature-record" onClick={openDaily}><span className="feature-doodle"><Camera size={31} strokeWidth={1.4}/><Star size={12} className="camera-star"/></span><div><h3>每日记录</h3><p>收藏日常的小小闪光</p></div><ArrowUpRight className="feature-arrow" size={17}/></button>
+        <button className="feature-card feature-record" onClick={() => setTab('album')}><span className="feature-doodle"><Camera size={31} strokeWidth={1.4}/><Star size={12} className="camera-star"/></span><div><h3>相册</h3><p>收藏日常的小小闪光</p></div><ArrowUpRight className="feature-arrow" size={17}/></button>
       </div>
     </section>
     <button className="daily-invite" onClick={writeDiary}><span className="invite-flower"><Flower/></span><div><p>{todayEntry ? '今天的心情已收藏，再去看看吧' : '今天的你，是什么心情呀？'}</p></div><span className="invite-write">{todayEntry ? '去看看' : '写一笔'}<WandSparkles size={14}/></span></button>
