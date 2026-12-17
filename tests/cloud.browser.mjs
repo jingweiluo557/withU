@@ -22,7 +22,7 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:160000}, asyn
   t.after(()=>browser.close())
   const root='http://127.0.0.1:4181/withU/'
   const errors=[]
-  let pic
+  let pic, mealPayloadBytes
   async function open(user) {
     const context=await browser.newContext({viewport:{width:390,height:844},timezoneId:'Asia/Shanghai'})
     const page=await context.newPage()
@@ -34,6 +34,8 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:160000}, asyn
       const path=new URL(req.url()).pathname
       if(path.startsWith('/storage/v1/object/sign/') && req.method()==='GET') return route.fulfill({contentType:'image/png',body:pic})
       if(path.startsWith('/storage/v1/object/sign/'))return route.fulfill({json:{signedURL:'/object/sign/withu/test.png?token=fixture'}})
+      if(path.startsWith('/storage/v1/object/') && path.includes('/meal/') && req.method()==='POST')
+        mealPayloadBytes=req.postDataBuffer()?.byteLength
       if(path.startsWith('/storage/v1/object/'))return route.fulfill({json:{Key:path,Id:'test'}})
       if(!path.includes('/rpc/')) return route.fulfill({status:401,json:{error:'unexpected'}})
       try{
@@ -145,7 +147,7 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:160000}, asyn
   await snap(a,'training-comments')
   await go(a,'daily');await go(b,'daily')
   await a.locator('.dr-meal-cell').first().click()
-  await a.getByLabel('上传三餐图片').setInputFiles(photo)
+  await a.getByLabel('上传三餐图片').setInputFiles({...photo,buffer:Buffer.concat([pic,Buffer.alloc(9*1024**2)])})
   await expect(a.locator('.dr-meal-cell img')).toHaveCount(1).catch(async err=>{
     console.log('meal error',await a.locator('.toast').textContent(),(await rpc(db,alice,'space_snapshot')).rows.meal_records)
     throw err
@@ -190,5 +192,6 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:160000}, asyn
   assert.equal(snapA.rows.fitness_records.length,1)
   assert.equal(snapA.rows.fitness_active.length,0)
   assert.equal(snapA.rows.diary_reads.length,1)
-  assert.match(snapA.rows.meal_records[0].payload.path,/\/meal\//)
+  assert.match(snapA.rows.meal_records[0].payload.path,/\/meal\/.*\.webp$/)
+  assert.ok(mealPayloadBytes > 0 && mealPayloadBytes < 650 * 1024)
 })
