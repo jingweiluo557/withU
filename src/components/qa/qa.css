@@ -169,3 +169,20 @@
   .qa-nav-unavailable { font-size: 8px; gap: 3px; }
   .qa-detail-note { font-size: 9px; }
 }
+.qa-today,.qa-await {display:block;margin:0 20px;padding:22px 21px;background:linear-gradient(135deg,#fff5ed,#fae6e3);border:1px solid #ebd8cf;border-radius:24px;box-shadow:0 8px 20px #a5746609;color:#966566}
+.qa-today>div {display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px}
+.qa-today span,.qa-today b {display:inline-flex;align-items:center;gap:6px}
+.qa-today time {color:#a2786b}
+.qa-today h3 {color:#704f46;font-size:20px;font-weight:550;letter-spacing:.6px;line-height:1.7;margin:24px 0}
+.qa-today b {background:#b87a83;color:white;border-radius:15px;padding:11px 13px;font-weight:500;font-size:12px}
+.qa-today>div:last-child span svg {width:17px;height:17px}
+.qa-await{text-align:center;font-size:13px}
+.qa-await svg{margin:6px auto 14px}
+.qa-await h3 {font-size:17px;margin:14px auto}
+.qa-await p {line-height:1.8;margin-bottom:18px}
+.qa-collection-heading {margin-bottom:8px}
+.qa-archive {margin-top:20px}
+.qa-archive summary {font-size:13px;color:#87685c;padding-bottom:16px;cursor:pointer}
+.qa-question-number {font-size:clamp(21px,6vw,28px)}
+.qa-legacy {margin:16px 0;color:#986e67;font-size:12px;text-align:center}
+@media(max-width:360px){.qa-today {margin-inline:14px;padding:18px 14px}.qa-today h3{font-size:18px}.qa-today>div{font-size:10px}}

@@ -1,3 +1,4 @@
+import {usePartnerLabel} from '../../context/SpaceContext.jsx'
 import { useEffect, useState } from 'react'
 import { CalendarDays, History } from 'lucide-react'
 import { FITNESS_OWNERS, fitnessOption, specialOption } from '../../lib/fitness.js'
@@ -12,8 +13,9 @@ export function RecordTags({ record, metrics = true }) {
 }
 
 export function FitnessPerspective({ value, onChange, both = true }) {
+  const pronoun=usePartnerLabel()
   const options = both ? [...FITNESS_OWNERS, 'both'] : FITNESS_OWNERS
-  return <div className="dr-perspective ft-perspective" role="group" aria-label="健身视角">{options.map((user) => <button key={user} onClick={() => onChange(user)} className={value === user ? 'active' : ''} aria-pressed={value === user}>{user === 'me' ? '我' : user === 'partner' ? '他' : '共同'}</button>)}</div>
+  return <div className="dr-perspective ft-perspective" role="group" aria-label="健身视角">{options.map((user) => <button key={user} onClick={() => onChange(user)} className={value === user ? 'active' : ''} aria-pressed={value === user}>{user === 'me' ? '我' : user === 'partner' ? pronoun : '共同'}</button>)}</div>
 }
 
 export function FitnessViewSwitch({ current, go }) {

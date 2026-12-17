@@ -34,3 +34,13 @@
 .preview-label{position:sticky;top:0;z-index:50;width:min(480px,100%);margin:auto;text-align:center;color:#804d4f;background:#ffe6df;font-size:12px;line-height:1.5;padding:6px 4px}
 body:has(.preview-label) .app-shell{padding-top:0}
 body:has(.preview-label) .preview-label{position:relative}
+.gender-field {margin:0;padding:0;border:0;min-width:0}
+.gender-field legend {color:#84665a;font-size:13px;font-weight:600;margin-bottom:7px}
+.gender-field>div {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gender-field label {position:relative;cursor:pointer}
+.cloud-fields .gender-field input {position:absolute;opacity:0;inset:0;margin:0;width:100%;height:100%;cursor:pointer}
+.gender-field span {border:1px solid #ecddd3;border-radius:14px;padding:12px 6px;background:#fffcf8;text-align:center;color:#9e8074;font-size:14px;transition:all .18s}
+.gender-field input:checked+span {background:#fae5e4;border-color:#d9a2a5;color:#9c5e69}
+.gender-field input:checked+span::after {content:" ✓";margin-left:3px}
+.gender-field input:focus-visible+span {outline:2px solid #b87c84}
+.feature-quiz[data-new-question=true] h3:after {content:'';display:inline-block;vertical-align:top;margin:2px 0 0 4px;width:6px;height:6px;border-radius:50%;background:#c57583;box-shadow:0 0 0 2px #fff8}

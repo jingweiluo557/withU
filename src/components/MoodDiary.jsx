@@ -8,7 +8,7 @@ import { DiaryList } from './DiaryList.jsx'
 import { Sheet } from './Sheet.jsx'
 import { CatAvatar, MoodFace } from './Illustrations.jsx'
 
-const FILTERS = [{ id: 'all', label: '全部日记', hint: '我们的每一种心情' }, { id: 'me', label: '我的日记', hint: '写给你的日常碎片' }, { id: 'partner', label: '他的日记', hint: '听听他的心里话' }]
+const filtersFor = label => [{ id: 'all', label: '全部日记', hint: '我们的每一种心情' }, { id: 'me', label: '我的日记', hint: '写给你的日常碎片' }, { id: 'partner', label: label+'的日记', hint: '听听'+label+'的心里话' }]
 
 function MonthPicker({ month, onChange, onClose }) {
   const [year, setYear] = useState(month.getFullYear())
@@ -26,6 +26,7 @@ function Comments({ entry, onClose }) {
 export function MoodDiary({ initialView = 'calendar', onBack, onWrite, notify }) {
   const room=useSpace()
   const PEOPLE=room.people
+  const FILTERS=filtersFor(PEOPLE.partner.label)
   const { entries, deleteEntry } = useDiary()
   const [view, setView] = useState(initialView)
   const [month, setMonth] = useState(room.cloud?new Date():new Date(2026, 11, 1))
@@ -75,7 +76,7 @@ export function MoodDiary({ initialView = 'calendar', onBack, onWrite, notify })
     <div className="diary-toolbar"><div className="view-switch" role="group" aria-label="日记视图"><button className={view === 'calendar' ? 'active' : ''} aria-pressed={view === 'calendar'} onClick={() => { setView('calendar'); setDay(null) }}><CalendarDays size={14}/>心情日历</button><button className={view === 'list' ? 'active' : ''} aria-pressed={view === 'list'} onClick={() => { setView('list'); setDay(null) }}><List size={15}/>日记列表</button></div><button className="toolbar-write" onClick={() => write()}><PenLine size={15}/>写日记</button></div>
     <section className={`diary-content ${view === 'calendar' ? 'calendar-content' : 'list-content'}`}>
       <div className="month-toolbar"><div className="month-navigation"><button className="month-arrow" aria-label="上个月" onClick={() => moveMonth(-1)}><ChevronLeft size={17}/></button><button className="month-title" onClick={() => setSheet({ type: 'month' })}>{monthLabel(month)}<ChevronDown size={13}/></button><button className="month-arrow" aria-label="下个月" onClick={() => moveMonth(1)}><ChevronRight size={17}/></button></div><button className="author-filter" onClick={() => setSheet({ type: 'filter' })}>{FILTERS.find((item) => item.id === author).label}<ChevronRight size={13}/></button></div>
-      {view === 'calendar' ? <><div className="calendar-legend"><span><i className="legend-dot me"/>上方是我</span><span><i className="legend-dot partner"/>下方是他</span><small>点击日期，看看那天</small></div><CalendarGrid month={month} entries={entries} author={author} onDay={selectDay}/><div className="calendar-summary"><Heart size={14}/><span>这个月，我们一起收藏了 <b>{recordDays}</b> 天的心情。</span></div></> : <>{day && <div className="day-filter"><span>只看 {dayLabel(day)} 的小记</span><button aria-label="清除日期筛选" onClick={() => setDay(null)}><X size={14}/></button></div>}<DiaryList entries={filtered} selectedId={selectedId} onSelect={setSelectedId} onComment={(id) => setSheet({ type: 'comments', id })} onMore={(id) => setSheet({ type: 'more', id })} onWrite={() => write()}/></>}
+      {view === 'calendar' ? <><div className="calendar-legend"><span><i className="legend-dot me"/>上方是我</span><span><i className="legend-dot partner"/>下方是{PEOPLE.partner.label}</span><small>点击日期，看看那天</small></div><CalendarGrid month={month} entries={entries} author={author} onDay={selectDay}/><div className="calendar-summary"><Heart size={14}/><span>这个月，我们一起收藏了 <b>{recordDays}</b> 天的心情。</span></div></> : <>{day && <div className="day-filter"><span>只看 {dayLabel(day)} 的小记</span><button aria-label="清除日期筛选" onClick={() => setDay(null)}><X size={14}/></button></div>}<DiaryList entries={filtered} selectedId={selectedId} onSelect={setSelectedId} onComment={(id) => setSheet({ type: 'comments', id })} onMore={(id) => setSheet({ type: 'more', id })} onWrite={() => write()}/></>}
     </section>
     {view === 'calendar' && <div className="diary-writing-prompt"><div className="pencil-illustration">✎<span>✧</span></div><div><h3>{todays ? '今天的心情，已经好好收藏' : '你今天还没写日记呢！'}</h3></div><button onClick={() => write(dateKey(new Date()), !!todays)}>{todays ? '再看看' : '写日记'}<ChevronRight size={13}/></button></div>}
     {sheet?.type === 'filter' && <Sheet title="想看看谁的心情？" onClose={() => setSheet(null)} className="filter-sheet"><div className="filter-options">{FILTERS.map((item) => <button key={item.id} onClick={() => { setAuthor(item.id); setSheet(null) }} className={author === item.id ? 'selected' : ''}><span>{item.id === 'all' ? <Heart size={21}/> : <CatAvatar variant={PEOPLE[item.id].color} size={33}/>}</span><div><b>{item.label}</b><small>{item.hint}</small></div>{author === item.id && <Check size={18}/>}</button>)}</div><button className="cancel-button" onClick={() => setSheet(null)}>取消</button></Sheet>}

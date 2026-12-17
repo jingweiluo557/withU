@@ -1,3 +1,4 @@
+import {DAILY_QA_KEY,keyOf} from '../lib/questions.js'
 import { useState } from 'react'
 import { Download, Upload } from 'lucide-react'
 import { useSpace } from '../context/SpaceContext.jsx'
@@ -10,7 +11,7 @@ import { isDate } from '../lib/daily.js'
 
 function localData() {
   const get=name=>JSON.parse(LocalAdapter.getItem('with-u.'+name+'.v1')||'null')
-  return {format:'with-u-local-1',diary:get('diary'),qa:get('qa'),daily:get('daily'),fitness:get('fitness'),
+  return {format:'with-u-local-1',diary:get('diary'),qa:get('qa'),dailyQa:JSON.parse(LocalAdapter.getItem(DAILY_QA_KEY)||'null'),daily:get('daily'),fitness:get('fitness'),
     background:LocalAdapter.getItem('pomodoro_bg'),photos:get('photos'),wishes:get('wishes')}
 }
 function exportJson(data) {
@@ -35,6 +36,12 @@ function candidates(data,room) {
     const original=initialQaQuestions.find(x=>x.id===q.id)
     const text=q.answers?.me?.text
     if(original && typeof text==='string' && text && text!==original.answers.me?.text) add('qa_answers',String(q.id),{text},'问答 '+q.id+' · '+text)
+  }
+  for(const q of data.dailyQa?.questions||[]) {
+    const text=q.answers?.me?.text
+    const matching=room.questions.find(item=>q.date===item.date && q.question===item.question)
+    if(matching && typeof text==='string' && text.trim() && text.length<=1000)
+      add('qa_answers',keyOf(q.date),{text},q.date+' · '+q.question+' '+text)
   }
   for(const w of data.daily?.weight||[]) {
     if(isDate(w.date) && Number.isFinite(w.me) && !initialDailyRecords.weight.some(v=>v.date===w.date && v.me===w.me))

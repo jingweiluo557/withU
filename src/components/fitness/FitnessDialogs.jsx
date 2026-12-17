@@ -1,3 +1,4 @@
+import {usePartnerLabel} from '../../context/SpaceContext.jsx'
 import { cloud } from '../../services/supabase.js'
 import { useState } from 'react'
 import { Check, PenLine, Plus, Trash2 } from 'lucide-react'
@@ -11,12 +12,13 @@ import { FitnessStatus } from './FitnessCard.jsx'
 import { RecordTags } from './FitnessShared.jsx'
 
 function FitnessDay({ date, onChange, onClose, notify }) {
+  const pronoun=usePartnerLabel()
   const { fitness } = useFitness()
   const future = date > dateKey(new Date())
   return <Sheet title={`${dayLabel(date)} · 我们的训练`} onClose={onClose} className="ft-day-sheet"><div className="ft-day-details">{['me', 'partner'].map((user) => {
     const summary = fitnessSummary(fitness, date, user)
     const records = [...summary.records, ...summary.specialDays.map((item) => ({ ...item, user, special: true }))]
-    return <section key={user}><div className="ft-day-person"><PersonLabel owner={user} name/>{!future && (!cloud || user==='me') && <button onClick={() => onChange({ type: 'fitness-form', mode: 'manual', user, date, returnDate: date })} aria-label={`补录${user === 'me' ? '我' : '他'}当天的训练`}><Plus size={15}/></button>}</div>{summary.active && <FitnessStatus date={date} owner={user} notify={notify} onAction={(action) => onChange({ ...action, returnDate: date })}/>}<div>{records.map((record) => <div className="ft-day-record" key={record.id}><div>{!record.special && <strong>{record.durationMin}<small>min</small></strong>}<RecordTags record={record} metrics={fitness.settings.showMetrics}/>{record.note && <p className="ft-record-note">{record.note}</p>}</div>{(!cloud || user==='me') && <div className="ft-record-actions"><button aria-label={`编辑${record.id}`} onClick={() => onChange({ type: 'fitness-form', mode: 'edit', record, user, date, returnDate: date })}><PenLine size={14}/></button><button aria-label={`删除${record.id}`} onClick={() => onChange({ type: 'fitness-delete', record, returnDate: date })}><Trash2 size={14}/></button></div>}</div>)}</div>{!summary.active && !records.length && <p className="ft-day-empty">{future ? '这一天，还在路上。' : '这一天还没有记录。'}</p>}</section>
+    return <section key={user}><div className="ft-day-person"><PersonLabel owner={user} name/>{!future && (!cloud || user==='me') && <button onClick={() => onChange({ type: 'fitness-form', mode: 'manual', user, date, returnDate: date })} aria-label={`补录${user === 'me' ? '我' : pronoun}当天的训练`}><Plus size={15}/></button>}</div>{summary.active && <FitnessStatus date={date} owner={user} notify={notify} onAction={(action) => onChange({ ...action, returnDate: date })}/>}<div>{records.map((record) => <div className="ft-day-record" key={record.id}><div>{!record.special && <strong>{record.durationMin}<small>min</small></strong>}<RecordTags record={record} metrics={fitness.settings.showMetrics}/>{record.note && <p className="ft-record-note">{record.note}</p>}</div>{(!cloud || user==='me') && <div className="ft-record-actions"><button aria-label={`编辑${record.id}`} onClick={() => onChange({ type: 'fitness-form', mode: 'edit', record, user, date, returnDate: date })}><PenLine size={14}/></button><button aria-label={`删除${record.id}`} onClick={() => onChange({ type: 'fitness-delete', record, returnDate: date })}><Trash2 size={14}/></button></div>}</div>)}</div>{!summary.active && !records.length && <p className="ft-day-empty">{future ? '这一天，还在路上。' : '这一天还没有记录。'}</p>}</section>
   })}</div></Sheet>
 }
 

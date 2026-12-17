@@ -18,9 +18,9 @@ export function MoodFace({ mood = 'happy', size = 48, className = '' }) {
   </svg>
 }
 
-export function CatAvatar({ variant = 'cream', size = 54, className = '' }) {
+export function CatAvatar({ label, variant = 'cream', size = 54, className = '' }) {
   const ginger = variant === 'ginger'
-  return <svg width={size} height={size} viewBox="0 0 80 80" className={`cat-avatar ${className}`} role="img" aria-label={ginger ? '他的橘猫头像' : '我的奶油猫头像'}>
+  return <svg width={size} height={size} viewBox="0 0 80 80" className={`cat-avatar ${className}`} role="img" aria-label={(label || (ginger?'他':'我'))+'的'+(ginger?'橘猫':'奶油猫')+'头像'}>
     <circle cx="40" cy="40" r="39" fill={ginger ? '#efdfcf' : '#e9e8dc'}/>
     <path d="M15 46 16 19q1-6 7-1l13 10h12l12-11q6-4 6 3l1 27q1 22-27 23C20 69 12 61 15 46Z" fill={ginger ? '#d8a16d' : '#faf3e4'} stroke="#806754" strokeWidth="1.4"/>
     <path d="m20 24 1 14 10-6m29-8-1 14-9-6" fill="#e7b5a4"/>

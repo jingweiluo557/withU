@@ -270,3 +270,13 @@
   .dr-focus-body { padding-left:18px;padding-right:18px; }.dr-focus-tools>.handwritten { font-size:12px; }.dr-timer-dial { width:238px;height:238px; }.dr-timer-modes>button { font-size:10px;gap:3px; }.dr-timer-modes>button>span { font-size:8px; }.dr-focus-summary { padding:14px 12px; }.dr-focus-summary b { font-size:20px; }.dr-focus-summary>div:first-child>span { font-size:8px; }.dr-focus-summary footer>span:last-child { font-size:7px; }
   .dr-period-days { gap:8px 3px; }.dr-period-days>button { height:31px;font-size:10px; }.dr-period-legend { gap:8px;font-size:7px; }.dr-period-legend small { font-size:7px; }.dr-period-hero p { font-size:9px; }.dr-form-row { gap:9px; }.dr-form-row>label { font-size:10px; }.dr-fab { width:44px;height:44px;right:17px; }
 }
+.cycle-readonly {color:#a27776;background:#faf0eb;font-size:10px;border-radius:14px;padding:5px 10px}
+.dr-focus-body .dr-timer-dial {margin:16px auto 10px}
+.dr-focus-body .dr-timer-dial strong {font-size:clamp(46px,13vw,55px)}
+.focus-length {margin:0 auto 17px;max-width:345px;font-size:12px;color:#956d68}
+.focus-length>div {display:flex;align-items:center;justify-content:space-between;gap:7px}
+.focus-length>div:first-child {margin-bottom:5px}
+.focus-length button {min-height:38px;display:flex;justify-content:center;align-items:center;gap:4px;color:inherit}
+.focus-length [role=group] button {flex:1;background:#fffaf5d9;border-radius:13px;border:1px solid #e8d7cd}
+.focus-length [aria-pressed=true] {background:#f6dcdc!important;border-color:#dcaaad!important;color:#9d5668;font-weight:600}
+.focus-length>div:first-child button {color:#9f5b68;font-weight:600}

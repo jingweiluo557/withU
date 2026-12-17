@@ -26,6 +26,7 @@ npm run test:cloud  # 两个浏览器会话和本地 PostgreSQL 联调
 ## 使用与部署
 
 - [双人使用说明](docs/USER_GUIDE.md)
+- [性别、经期权限、专注时长与每日一问改进路线](docs/UPGRADE.md)
 - [Supabase 数据库、GitHub 登录和 Storage](docs/SUPABASE.md)
 - [GitHub Pages 部署与更新](docs/DEPLOYMENT.md)
 - [备份、迁移和已知限制](docs/BACKUP.md)

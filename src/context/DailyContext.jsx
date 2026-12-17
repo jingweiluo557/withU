@@ -119,7 +119,7 @@ export function DailyProvider({ children }) {
     return commit((previous) => ({ ...previous, timer: { ...(previous.timer || createTimer(previous.pomodoroSettings)), taskId: id } }))
   }
   function setPomodoroSettings(settings) {
-    return commit((previous) => ({ ...previous, pomodoroSettings: settings, timer: previous.timer && previous.timer.status !== 'idle' ? { ...previous.timer, autoComplete: settings.autoComplete } : createTimer(settings, previous.timer?.mode || 'focus', previous.timer?.taskId) }))
+    return commit((previous) => ({ ...previous, pomodoroSettings: settings, timer: ['running','paused'].includes(previous.timer?.status) ? { ...previous.timer, autoComplete: settings.autoComplete } : createTimer(settings, previous.timer?.mode || 'focus', previous.timer?.taskId) }))
   }
   function setBackground(background) {
     if(space.cloud) return commit(previous=>({...previous,pomodoroBg:background}))
@@ -132,7 +132,9 @@ export function DailyProvider({ children }) {
       return saved
     } catch { setStorageError('背景图片未能保存，请选择更小的图片后重试。'); return false }
   }
+  const canRecord=space.people.me.gender==='female'
   async function startPeriod(date) {
+    if(!canRecord) return {error:'当前仅可查看记录。'}
     if (dataRef.current.period.records.some((record) => !record.end)) return { error: '先记录这一次的结束日期，再开启新的记录吧。' }
     if (dataRef.current.period.records.some((record) => date >= record.start && date <= record.end)) return { error: '这一天已经有经期记录啦。' }
     const latest = [...dataRef.current.period.records].sort((a, b) => b.start.localeCompare(a.start))[0]
@@ -144,11 +146,12 @@ export function DailyProvider({ children }) {
     return { ok }
   }
   async function endPeriod(date) {
+    if(!canRecord) return {error:'当前仅可查看记录。'}
     const current = dataRef.current.period.records.find((record) => !record.end && record.start <= date)
     if (!current) return { error: '这一天没有正在进行的记录，先标记开始日期吧。' }
-    return { ok: commit((previous) => ({ ...previous, period: { ...previous.period, records: previous.period.records.map((record) => record.id === current.id ? { ...record, end: date } : record) } })) }
+    return { ok: await commit((previous) => ({ ...previous, period: { ...previous.period, records: previous.period.records.map((record) => record.id === current.id ? { ...record, end: date } : record) } })) }
   }
-  const setPeriodSettings = (cycleDays, durationDays) => commit((previous) => ({ ...previous, period: { ...previous.period, cycleDays, durationDays } }))
+  const setPeriodSettings = (cycleDays, durationDays) => canRecord && commit((previous) => ({ ...previous, period: { ...previous.period, cycleDays, durationDays } }))
 
   return <DailyContext.Provider value={{ data, getDay: (date) => getDay(data, date), storageError, notice, setMeal, addTask, toggleTask, removeTask, setGoal, setWeight, startTimer, pauseTimer, resetTimer, completeTimer, linkTask, setPomodoroSettings, setBackground, startPeriod, endPeriod, setPeriodSettings }}>{children}</DailyContext.Provider>
 }

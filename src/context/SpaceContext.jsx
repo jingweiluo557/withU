@@ -1,3 +1,6 @@
+import { GenderField } from '../components/GenderField.jsx'
+import { partnerLabel } from '../lib/profile.js'
+import { LocalAdapter } from '../adapters/LocalAdapter.js'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { cloud, supabase, login, logout } from '../services/supabase.js'
 import { SupabaseAdapter } from '../adapters/SupabaseAdapter.js'
@@ -11,6 +14,19 @@ import './space.css'
 
 const Space = createContext({cloud:false,people:PEOPLE,days:341})
 export const useSpace = () => useContext(Space)
+export const usePartnerLabel = () => useSpace().people.partner.label
+
+function DemoSpace({children}) {
+  const [gender,set]=useState(()=>{
+    try {return LocalAdapter.getItem('with-u.demo.gender')==='male'?'male':'female'} catch {return 'female'}
+  })
+  const value=useMemo(()=>({
+    cloud:false,days:341,
+    people:{me:{...PEOPLE.me,gender},partner:{...PEOPLE.partner,label:partnerLabel(gender)}},
+    setGender(next) { LocalAdapter.setItem('with-u.demo.gender',next);set(next) }
+  }),[gender])
+  return <Space.Provider value={value}>{children}</Space.Provider>
+}
 export function useImage(path) {
   const [state,set] = useState({})
   useEffect(()=>{
@@ -29,7 +45,7 @@ export function Avatar({owner,size=32}) {
   const person=people[owner]
   const src=useImage(person?.avatar)
   return src ? <img className="member-image" width={size} height={size} src={src} alt={person.name}/>
-    : <CatAvatar variant={person.color} size={size}/>
+    : <CatAvatar label={person.label} variant={person.color} size={size}/>
 }
 
 function Welcome({children}) {
@@ -44,9 +60,9 @@ function Join({manage}) {
   const [error,fail]=useState('')
   async function submit(event) {
     event.preventDefault()
-    const {nick,since,invite}=Object.fromEntries(new FormData(event.currentTarget))
+    const {nick,since,invite,gender}=Object.fromEntries(new FormData(event.currentTarget))
     wait(true)
-    try { await manage(step,{nick:nick.trim(),since_day:since,invite:invite?.trim().toUpperCase()}) }
+    try { await manage(step,{gender_value:gender,nick:nick.trim(),since_day:since,invite:invite?.trim().toUpperCase()}) }
     catch(e) { fail(e.message?.includes('INVALID_INVITE')?'邀请码不正确、已失效或空间已满。':'没有完成绑定，请检查昵称、日期和网络后重试。') }
     finally { wait(false) }
   }
@@ -57,6 +73,7 @@ function Join({manage}) {
       <button className="text-button" onClick={logout}>换个账号</button></> :
       <form className="cloud-fields" onSubmit={submit}>
         <label>我的昵称<input name="nick" placeholder="怎么称呼你呢？" required maxLength={24}/></label>
+        <GenderField/>
         {step==='create'?<label>在一起的第一天<input type="date" name="since" required defaultValue={dateKey(new Date())} max={dateKey(new Date())}/></label>
           : <label>12 位邀请码<input name="invite" autoCapitalize="characters" required pattern="[a-fA-F0-9]{12}" maxLength={12} placeholder="输入对方分享的邀请码"/></label>}
         <p>加入后，双方都能看到日记、照片、体重和生理期等记录。请只与信任的人绑定。</p>
@@ -81,7 +98,7 @@ export function SpaceProvider({children}) {
     })
     return ()=>data.subscription.unsubscribe()
   },[])
-  if(!cloud) return children
+  if(!cloud) return <DemoSpace>{children}</DemoSpace>
   if(!supabase) return <Welcome>云端配置不完整，暂时无法登录。</Welcome>
   if(uid===undefined) return <Welcome>正在连接我们的小世界…</Welcome>
   if(!uid) return <Welcome><span className="section-eyebrow">A LITTLE LOVE, EVERY DAY</span>

@@ -1,3 +1,4 @@
+import {usePartnerLabel} from '../../context/SpaceContext.jsx'
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight, Dumbbell, Settings2 } from 'lucide-react'
 import { useFitness } from '../../context/FitnessContext.jsx'
@@ -7,6 +8,7 @@ import { DailyHeader } from '../daily/DailyShared.jsx'
 import { FitnessPerspective, FitnessTag, FitnessViewSwitch } from './FitnessShared.jsx'
 
 function CalendarOwner({ fitness, date, user, paired }) {
+  const pronoun=usePartnerLabel()
   const summary = fitnessSummary(fitness, date, user)
   const first = summary.records[0]
   const tagList = [...new Map(summary.records.flatMap((record) => {
@@ -14,7 +16,7 @@ function CalendarOwner({ fitness, date, user, paired }) {
     return labels.map((label) => [label, { label, kind: fitnessOption(record.category).kind }])
   })).values()].slice(0, 2)
   const metric = summary.records.find((record) => record.distanceKm || record.steps)
-  return <span className="ft-cell-owner">{paired && <small className={`ft-cell-person ${user}`}>{user === 'me' ? '我' : '他'}</small>}
+  return <span className="ft-cell-owner">{paired && <small className={`ft-cell-person ${user}`}>{user === 'me' ? '我' : pronoun}</small>}
     {summary.active ? <FitnessTag kind="strength">训练中</FitnessTag> : summary.durationMin ? <FitnessTag kind={fitnessOption(first.category).kind}>{summary.durationMin}min</FitnessTag> : !summary.specialDays.length && <span className="ft-cell-blank">—</span>}
     {tagList.map((tag) => <FitnessTag kind={tag.kind} key={tag.label}>{tag.label}</FitnessTag>)}
     {summary.specialDays.map((item) => <FitnessTag key={item.id} kind={specialOption(item.type)?.kind}>{item.type}</FitnessTag>)}

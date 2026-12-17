@@ -37,12 +37,20 @@ export function App() {
   const [toast, setToast] = useState('')
   const timer = useRef(null)
   const { storageError } = useDiary()
-  const { storageError: qaStorageError } = useQa()
+  const { storageError: qaStorageError,questions } = useQa()
+  const latestQuestion=questions.at(-1)?.date
+  const lastQuestion=useRef(latestQuestion)
   const { storageError: dailyStorageError, notice } = useDaily()
   const { storageError: fitnessStorageError } = useFitness()
   useEffect(() => () => clearTimeout(timer.current), [])
   useEffect(() => { setPlaceholder(null); setComposer(null) }, [path])
   const notify = (message) => { clearTimeout(timer.current); setToast(message); timer.current = setTimeout(() => setToast(''), 3500) }
+  useEffect(()=>{
+    if(latestQuestion && latestQuestion!==lastQuestion.current){
+      notify('今日一问已送达，去甜蜜小问答看看吧 ♡')
+      lastQuestion.current=latestQuestion
+    }
+  },[latestQuestion])
   useEffect(() => { if (notice) notify(notice.message) }, [notice])
   const setTab = id => navigate(id==='home'?'/':'/'+id)
   const openDiary = (view='calendar')=>setDiary(view)

@@ -1,5 +1,5 @@
-import { cloud } from '../../services/supabase.js'
-import { Heart, Info, LockKeyhole, MessageCircleHeart } from 'lucide-react'
+import {usePartnerLabel} from '../../context/SpaceContext.jsx'
+import { ChevronRight, Heart, Info, LockKeyhole, MessageCircleHeart } from 'lucide-react'
 import { useQa } from '../../context/QaContext.jsx'
 import { getQuestionStatus, QA_STATUS } from '../../lib/qa.js'
 import { dayLabel } from '../../lib/diary.js'
@@ -7,12 +7,23 @@ import { appLink, followAppLink } from '../../hooks/useAppRoute.js'
 import { QaHeader } from './QaHeader.jsx'
 import { QaStatus, QuestionLetters } from './QaIllustrations.jsx'
 
-export function QaList({ onBack, onFeedback, notify }) {
-  const { questions } = useQa()
-  const sorted = [...questions].sort((a, b) => b.id - a.id)
-  const myAnswers = questions.filter((question) => question.answers.me).length
-  const sharedAnswers = questions.filter((question) => getQuestionStatus(question) === 'complete').length
+function PastQuestions({items}) {
+  return <div className="qa-question-list">{[...items].reverse().map(q=>{
+    const status=getQuestionStatus(q)
+    return <a key={q.id} href={appLink('/qa/'+(q.legacy?'archive/':'')+q.id)} onClick={followAppLink}
+      className="qa-question-row" data-question-id={q.id} data-status={status}>
+      <span className="qa-question-number">{String(q.id).padStart(2,'0')}</span>
+      <div className="qa-question-preview"><p>{q.question}</p><span>{q.legacy?'旧版记录':dayLabel(q.date)}<i/>{QA_STATUS[status]}</span></div>
+      <QaStatus status={status}/>
+    </a>
+  })}</div>
+}
 
+export function QaList({ onBack,onFeedback,notify }) {
+  const pronoun=usePartnerLabel()
+  const {questions,archive}=useQa()
+  const today=questions.at(-1)
+  const shared=questions.filter(q=>q.answers.me && q.answers.partner).length
   return <div className="qa-page qa-list-page page-enter">
     <QaHeader onBack={onBack} onFeedback={onFeedback}/>
     <section className="qa-intro">
@@ -20,31 +31,26 @@ export function QaList({ onBack, onFeedback, notify }) {
       <h2>每天一问，<br/>更靠近你一点<span>。</span></h2>
       <QuestionLetters/>
     </section>
-
-    <button className="qa-unlock-rule" onClick={() => notify(cloud?'两个人可以分别回答，答案仅空间成员可见。':'每天 00:00 解锁新的问题。回答后可以随时修改，答案只保存在此浏览器。')} aria-label="查看问答解锁规则">
-      <span>{cloud?'一起回答，随时都能修改哦～':'晚上12点整，将解锁新的问题呦～'}</span><Info size={14}/>
-    </button>
-
-    <section className="qa-collection" aria-label="每日问题列表">
-      <div className="qa-collection-heading"><div><MessageCircleHeart size={16}/><h3>写给你的，三十个小问号</h3></div><span>01 — 30</span></div>
-      <div className="qa-answer-count"><span><b>{myAnswers}</b> 份我的回答</span><span>·</span><span><b>{sharedAnswers}</b> 次双向心动<Heart size={10}/></span></div>
-      <div className="qa-question-list">
-        {sorted.map((question, index) => {
-          const status = getQuestionStatus(question)
-          const answerCount = Number(!!question.answers.me) + Number(!!question.answers.partner)
-          return <a key={question.id} href={appLink(`/qa/${question.id}`)} onClick={followAppLink}
-            className={`qa-question-row ${index === 0 ? 'qa-latest-question' : ''}`}
-            data-question-id={question.id} data-status={status}
-            aria-label={`第${question.id}个问题：${question.question}，${QA_STATUS[status]}`}>
-            <span className="qa-question-number">{String(question.id).padStart(2, '0')}{index === 0 && <small>最新</small>}</span>
-            <div className="qa-question-preview"><p>{question.question}</p><span>{dayLabel(question.date)}<i/> {status === 'locked' ? '等待解锁' : `${answerCount}/2 份回答`}</span></div>
-            <QaStatus status={status}/>
-          </a>
-        })}
-      </div>
-    </section>
-
-    {!cloud && <div className="qa-tomorrow"><span className="qa-tomorrow-icon"><LockKeyhole size={17}/></span><div><h3>下一题，留给明天的我们。</h3></div></div>}
-    <p className="qa-footnote"><span>{cloud?'答案仅空间成员可见。':'答案仅保存在此浏览器。'}</span></p>
+    {today ? <>
+      <a className="qa-today" href={appLink('/qa/'+today.id)} onClick={followAppLink}
+        data-question-id={today.id} data-status={getQuestionStatus(today)}>
+        <div><span><MessageCircleHeart size={16}/>今日一问 · 第 {today.id} 天</span><time>{dayLabel(today.date)}</time></div>
+        <h3>{today.question}</h3>
+        <div><span><QaStatus status={getQuestionStatus(today)}/>{today.answers.me?'我已回答':'等我回答'} · {today.answers.partner?pronoun+'已回答':'等'+pronoun+'回答'}</span>
+          <b>{today.answers.me?'查看答案':'去回答'}<ChevronRight size={14}/></b></div>
+      </a>
+      <button className="qa-unlock-rule" onClick={()=>notify('配对当天是第 1 天。北京时间每天 00:00 更新，错过的问题可以补答。')} aria-label="查看问答解锁规则">
+        北京时间 00:00，下一题准时送达 <Info size={14}/>
+      </button>
+      {questions.length>1 && <section className="qa-collection">
+        <div className="qa-collection-heading"><div><Heart size={14}/><h3>往日问答</h3></div><span>已一起回答 {shared} 题</span></div>
+        <PastQuestions items={questions.slice(0,-1)}/>
+      </section>}
+    </>:<section className="qa-await"><LockKeyhole size={25}/><h3>等两个人到齐，开启第一问</h3>
+      <p>在首页分享邀请码，{pronoun}加入后就能一起回答。</p>
+      <button className="soft-button" onClick={onBack}>回首页邀请</button></section>}
+    {archive.length>0 && <details className="qa-collection qa-archive">
+      <summary>以前的回答 · {archive.length} 题</summary><PastQuestions items={archive}/>
+    </details>}
   </div>
 }

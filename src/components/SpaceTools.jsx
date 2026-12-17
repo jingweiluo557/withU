@@ -1,3 +1,5 @@
+import { appLink, followAppLink } from '../hooks/useAppRoute.js'
+import { GenderField } from './GenderField.jsx'
 import { useRef, useState } from 'react'
 import { Bell, Copy, Heart, ImagePlus, LogOut, RefreshCw, Settings, Trash2 } from 'lucide-react'
 import { useImage, useSpace, Avatar } from '../context/SpaceContext.jsx'
@@ -6,6 +8,24 @@ import { uploadImage, removeImage } from '../services/media.js'
 import { logout } from '../services/supabase.js'
 import { Sheet } from './Sheet.jsx'
 import { Transfer } from './Transfer.jsx'
+
+export function DemoProfile({notify}) {
+  const {people,setGender}=useSpace()
+  const [open,toggle]=useState(false)
+  return <div className="room-tools">
+    <button onClick={()=>toggle(true)}><Settings size={16}/>我的资料</button>
+    {open && <Sheet title="我的资料" onClose={()=>toggle(false)}>
+      <form className="cloud-fields" onSubmit={e=>{
+        e.preventDefault()
+        try {setGender(new FormData(e.currentTarget).get('gender'));toggle(false);notify('资料已更新 ♡')}
+        catch {notify('浏览器未能保存这次修改')}
+      }}>
+        <GenderField value={people.me.gender}/>
+        <button className="primary-button">保存资料</button>
+      </form>
+    </Sheet>}
+  </div>
+}
 
 export function SpaceTools({notify,home=false}) {
   const room=useSpace()
@@ -28,7 +48,7 @@ export function SpaceTools({notify,home=false}) {
     await action(async()=>{
       const file=fields.get('file')
       const photo=file?.size?await uploadImage(room,file,'avatar'):me.avatar
-      await room.manage('profile',{nick:fields.get('nickname').trim(),since_day:fields.get('date'),photo})
+      await room.manage('profile',{gender_value:fields.get('gender'),nick:fields.get('nickname').trim(),since_day:fields.get('date'),photo})
       if(me.avatar && photo!==me.avatar) await removeImage(me.avatar)
       set('');notify('资料已更新 ♡')
     })
@@ -36,6 +56,7 @@ export function SpaceTools({notify,home=false}) {
   const unread=messages.length>0 && messages[0].id!==last
   if(home && !canInvite && !unread && !dialog) return null
   return <div className="room-tools">
+    {!home && !me.gender && <p>在「我的资料」选择性别，更新称呼和经期视图。</p>}
     {canInvite && <><div className="tool-row"><b>邀请另一半</b>
       <button disabled={busy} onClick={()=>action(()=>room.manage('invite'))}>{room.invitation?'换一个邀请码':'生成邀请码'}</button></div>
       {room.invitation && <><div className="tool-row"><strong className="invitation">{room.invitation}</strong>
@@ -51,10 +72,15 @@ export function SpaceTools({notify,home=false}) {
     {dialog==='profile' && <Sheet title="我的资料" onClose={()=>set('')}><form className="cloud-fields" onSubmit={submit}>
       <Avatar owner="me" size={58}/><label>更新头像<input type="file" name="file" accept="image/png,image/jpeg,image/webp"/></label>
       <label>我的昵称<input name="nickname" defaultValue={me.name} maxLength={24} required/></label>
+      <GenderField value={me.gender}/>
       <label>在一起的第一天<input type="date" name="date" required defaultValue={room.space.together_since} max={dateKey(new Date())} disabled={me.role!=='owner'}/></label>
       {error && <p role="alert">{error}</p>}<button className="primary-button" disabled={busy}>保存资料</button></form></Sheet>}
     {dialog==='messages' && <Sheet title="站内提醒" onClose={()=>set('')}><ul className="cloud-list">
-      {messages.length?messages.map(r=><li key={r.id}>{partner.name} · {r.payload.message}<time>{new Date(r.updated_at).toLocaleString('zh-CN')}</time></li>):<li>暂时还没有提醒。</li>}
+      {room.questions.length>0 && <li><a href={appLink('/qa/'+room.questions.at(-1).id)} onClick={e=>{followAppLink(e);set('')}}>
+        <b>今日一问 · 第 {room.questions.at(-1).id} 天</b><p>{room.questions.at(-1).question}</p>
+        <time>{room.questions.at(-1).date} · {room.questions.at(-1).answers.me?'查看答案':'去回答'} ›</time>
+      </a></li>}
+      {messages.length?messages.map(r=><li key={r.id}>{partner.name} · {r.payload.message}<time>{new Date(r.updated_at).toLocaleString('zh-CN')}</time></li>):!room.questions.length && <li>暂时还没有提醒。</li>}
     </ul></Sheet>}
     {dialog==='logout' && <Sheet title="退出当前设备？" onClose={()=>set('')}><p className="cloud-note">重新用同一个 GitHub 账号登录，就会回到你们的空间。</p>
       <button className="primary-button" onClick={()=>action(async()=>{const {error}=await logout();if(error)throw error})}>确认退出</button>

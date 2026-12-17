@@ -9,7 +9,8 @@ export function DailyHeader({ title = '每日记录', onBack, onFeedback, action
 }
 
 export function Perspective({ value, onChange }) {
-  return <div className="dr-perspective" role="group" aria-label="记录视角">{[{ id: 'me', label: '我' }, { id: 'partner', label: '他' }, { id: 'both', label: '共同' }].map((item) => <button key={item.id} className={value === item.id ? 'active' : ''} onClick={() => onChange(item.id)} aria-pressed={value === item.id}>{item.label}</button>)}</div>
+  const {people}=useSpace()
+  return <div className="dr-perspective" role="group" aria-label="记录视角">{[{ id: 'me', label: '我' }, { id: 'partner', label: people.partner.label }, { id: 'both', label: '共同' }].map((item) => <button key={item.id} className={value === item.id ? 'active' : ''} onClick={() => onChange(item.id)} aria-pressed={value === item.id}>{item.label}</button>)}</div>
 }
 
 export function DailyDate({ date, onChange, compact = false }) {
@@ -26,7 +27,7 @@ export function AddButton({ onClick, label }) { return <button className="dr-add
 
 export function PersonLabel({ owner, name = false }) {
   const {people:PEOPLE}=useSpace()
-  return <span className="dr-person-label"><Avatar owner={owner} size={24}/><span>{name ? PEOPLE[owner].name : owner === 'me' ? '我' : '他'}</span></span>
+  return <span className="dr-person-label"><Avatar owner={owner} size={24}/><span>{name ? PEOPLE[owner].name : PEOPLE[owner].label}</span></span>
 }
 
 export function DailyStillLife() {

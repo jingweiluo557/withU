@@ -1,3 +1,4 @@
+import {usePartnerLabel} from '../../context/SpaceContext.jsx'
 import { cloud } from '../../services/supabase.js'
 import { BookOpen, Check, ChevronRight, Clock3, Plus, Timer, Trash2 } from 'lucide-react'
 import { useDaily } from '../../context/DailyContext.jsx'
@@ -6,19 +7,21 @@ import { DailyDate, DailyHeader, Perspective } from './DailyShared.jsx'
 import { StudyBars } from './DailyCharts.jsx'
 
 export function StudyProgress({ study, perspective, onGoal }) {
+  const pronoun=usePartnerLabel()
   const partner = perspective === 'partner'
   const minutes = partner ? study.partnerFocusedMin : study.focusedMin
   const target = partner ? study.partnerTargetMin : study.targetMin
   const percent = progressPercent(minutes, target)
-  return <div className="dr-study-progress"><div><span>{partner ? '他今日学习' : '今日学习'} <strong>{formatMinutes(minutes)}</strong><button disabled={cloud && partner} onClick={onGoal} aria-label="修改学习目标">/ 目标 {formatMinutes(target)}</button></span><b>{percent}<small>%</small></b></div><div className="dr-progress-track" role="progressbar" aria-label="学习目标完成率" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={{ width: `${percent}%` }}/></div>{perspective === 'both' && <p><span className="dr-soft-dot"/>他今日专注 {formatMinutes(study.partnerFocusedMin)}</p>}</div>
+  return <div className="dr-study-progress"><div><span>{partner ? pronoun+'今日学习' : '今日学习'} <strong>{formatMinutes(minutes)}</strong><button disabled={cloud && partner} onClick={onGoal} aria-label="修改学习目标">/ 目标 {formatMinutes(target)}</button></span><b>{percent}<small>%</small></b></div><div className="dr-progress-track" role="progressbar" aria-label="学习目标完成率" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={{ width: `${percent}%` }}/></div>{perspective === 'both' && <p><span className="dr-soft-dot"/>{pronoun}今日专注 {formatMinutes(study.partnerFocusedMin)}</p>}</div>
 }
 
 export function TaskList({ date, perspective, compact = false, onAdd, onDelete }) {
+  const pronoun=usePartnerLabel()
   const { getDay, toggleTask } = useDaily()
   const tasks = getDay(date).study.tasks.filter((task) => perspective === 'both' || task.owner === perspective || task.owner === 'shared')
   const shown = compact ? tasks.slice(0, 3) : tasks
   if (!tasks.length) return <div className="dr-empty-tasks"><BookOpen size={26} strokeWidth={1.2}/><p>今天的小目标，等你写下第一笔。</p><button onClick={onAdd}><Plus size={13}/>添加一个小目标</button></div>
-  return <div className="dr-task-list">{shown.map((task) => <div className={`dr-task ${task.done ? 'done' : ''}`} key={task.id}><button className="dr-task-toggle" disabled={cloud && task.owner==='partner'} role="checkbox" aria-checked={task.done} aria-label={`完成任务：${task.title}`} onClick={() => toggleTask(date, task.id)}><span>{task.done && <Check size={12}/>}</span><div><p>{task.title}</p><small>{task.owner === 'shared' ? '共同' : task.owner === 'partner' ? '他' : '我'} · {task.done ? '已完成' : `预计 ${formatMinutes(task.durationMin)}`}</small></div></button>{!compact && (!cloud || task.owner!=='partner') && <button className="dr-task-delete" aria-label={`删除任务：${task.title}`} onClick={() => onDelete(task)}><Trash2 size={14}/></button>}</div>)}</div>
+  return <div className="dr-task-list">{shown.map((task) => <div className={`dr-task ${task.done ? 'done' : ''}`} key={task.id}><button className="dr-task-toggle" disabled={cloud && task.owner==='partner'} role="checkbox" aria-checked={task.done} aria-label={`完成任务：${task.title}`} onClick={() => toggleTask(date, task.id)}><span>{task.done && <Check size={12}/>}</span><div><p>{task.title}</p><small>{task.owner === 'shared' ? '共同' : task.owner === 'partner' ? pronoun : '我'} · {task.done ? '已完成' : `预计 ${formatMinutes(task.durationMin)}`}</small></div></button>{!compact && (!cloud || task.owner!=='partner') && <button className="dr-task-delete" aria-label={`删除任务：${task.title}`} onClick={() => onDelete(task)}><Trash2 size={14}/></button>}</div>)}</div>
 }
 
 export function Study({ date, onDate, perspective, onPerspective, onAdd, onGoal, onDelete, onFocus, onBack, onFeedback }) {

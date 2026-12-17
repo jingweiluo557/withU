@@ -42,6 +42,7 @@ create table withu_private.question_bank (
   position integer primary key check(position>0),
   prompt text not null unique
 );
+alter table withu_private.question_bank enable row level security;
 revoke all on withu_private.question_bank from public,anon,authenticated;
 insert into withu_private.question_bank(position,prompt)
 select ordinal::int,prompt from jsonb_array_elements_text($bank$

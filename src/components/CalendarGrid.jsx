@@ -1,7 +1,9 @@
+import {usePartnerLabel} from '../context/SpaceContext.jsx'
 import { monthDays, dateKey } from '../lib/diary.js'
 import { MoodFace } from './Illustrations.jsx'
 
 export function CalendarGrid({ month, entries, author, onDay, selectedDay }) {
+  const partnerLabel=usePartnerLabel()
   const today = dateKey(new Date())
   const days = monthDays(month)
   const weeks = Array.from({ length: days.length / 7 }, (_, index) => days.slice(index * 7, index * 7 + 7))
@@ -13,7 +15,7 @@ export function CalendarGrid({ month, entries, author, onDay, selectedDay }) {
       const theirs = entries.find((entry) => entry.date === key && entry.author === 'partner')
       const day = Number(key.slice(-2))
       const isToday = key === today
-      return <button key={key} className={`calendar-day ${isToday ? 'is-today' : ''} ${selectedDay === key ? 'is-selected' : ''} ${key > today ? 'is-future' : ''}`} onClick={() => onDay(key)} aria-label={`${day}日${isToday ? '，今天' : ''}，我的心情${mine?.mood ? '已记录' : '未记录'}，他的心情${theirs?.mood ? '已记录' : '未记录'}`} aria-current={isToday ? 'date' : undefined}>
+      return <button key={key} className={`calendar-day ${isToday ? 'is-today' : ''} ${selectedDay === key ? 'is-selected' : ''} ${key > today ? 'is-future' : ''}`} onClick={() => onDay(key)} aria-label={`${day}日${isToday ? '，今天' : ''}，我的心情${mine?.mood ? '已记录' : '未记录'}，${partnerLabel}的心情${theirs?.mood ? '已记录' : '未记录'}`} aria-current={isToday ? 'date' : undefined}>
         <span className="day-number">{isToday ? '今天' : String(day).padStart(2, '0')}</span>
         <span className="day-mood">{mine && author !== 'partner' ? <MoodFace mood={mine.mood} size={30}/> : <span className="empty-mood"/>}</span>
         <span className="day-mood">{theirs && author !== 'me' ? <MoodFace mood={theirs.mood} size={30}/> : <span className="empty-mood"/>}</span>

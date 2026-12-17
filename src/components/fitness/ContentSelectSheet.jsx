@@ -37,9 +37,9 @@ export function ContentSelectSheet({ mode = 'manual', user = 'me', date = dateKe
   }
 
   return <Sheet title={title} onClose={onClose} className="ft-content-sheet"><form className="dr-form ft-form" onSubmit={submit}>
-    {!live && <div className="dr-form-row"><label>记录给谁<select value={owner} onChange={(event) => setOwner(event.target.value)}><option value="me">我 · {people.me.name}</option>{!cloud && <option value="partner">他 · {people.partner.name}</option>}</select></label><label>训练日期<input aria-label="训练日期" type="date" value={selectedDate} max={dateKey(new Date())} onChange={(event) => setSelectedDate(event.target.value)} required/></label></div>}
+    {!live && <div className="dr-form-row"><label>记录给谁<select value={owner} onChange={(event) => setOwner(event.target.value)}><option value="me">我 · {people.me.name}</option>{!cloud && <option value="partner">{people.partner.label} · {people.partner.name}</option>}</select></label><label>训练日期<input aria-label="训练日期" type="date" value={selectedDate} max={dateKey(new Date())} onChange={(event) => setSelectedDate(event.target.value)} required/></label></div>}
     <label>训练内容<div className="ft-select-wrap"><select aria-label="训练内容" value={category} onChange={(event) => { setCategory(event.target.value); setSubTags(fitnessOption(event.target.value).tags.join('，')); setError('') }}>{FITNESS_GROUPS.map((group) => {
-      const options = group.items.filter((item) => mode !== 'active' || !isSpecialCategory(item.id))
+      const options = group.items.filter(item => (mode!=='active' || !isSpecialCategory(item.id)) && (item.id!=='period' || people.me.gender==='female'))
       return !!options.length && <optgroup key={group.label} label={group.label}>{options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</optgroup>
     })}</select><ChevronDown size={14}/></div></label>
     {category === 'custom' && <label>自定义训练<input aria-label="自定义训练" value={customContent} onChange={(event) => setCustomContent(event.target.value)} maxLength={80} placeholder="比如，今天一起打网球" required/></label>}

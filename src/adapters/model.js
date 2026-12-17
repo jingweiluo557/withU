@@ -1,5 +1,6 @@
 import { createEmptyDay, defaultPomodoroSettings } from '../data/dailyMock.js'
-import { initialQaQuestions } from '../data/qaMock.js'
+import { partnerLabel } from '../lib/profile.js'
+import { cloudQuestions } from '../lib/questions.js'
 import { dateKey } from '../lib/diary.js'
 import { daysBetween, isDate } from '../lib/daily.js'
 
@@ -12,7 +13,7 @@ export function project(snapshot, uid) {
   const who = row => row.user_id === uid ? 'me' : 'partner'
   const people = {
     me: { ...mine, label: '我', name: mine.nickname, color: mine.role === 'owner' ? 'cream' : 'ginger' },
-    partner: { ...other, label: '他', name: other?.nickname || '等待加入', color: mine.role === 'owner' ? 'ginger' : 'cream' },
+    partner: { ...other, label: partnerLabel(mine.gender), name: other?.nickname || '等待加入', color: mine.role === 'owner' ? 'ginger' : 'cream' },
   }
   const entries = rows.mood_diaries.map(r => ({
     ...r.payload, author: who(r), date: r.id,
@@ -21,13 +22,7 @@ export function project(snapshot, uid) {
     comments: rows.diary_comments.filter(c => c.payload.entryId === r.payload.id)
       .map(c => ({ id:c.id, text:c.payload.text, author:who(c) })),
   }))
-  const questions = initialQaQuestions.map(({id, question, date}) => {
-    const answers = { me:null, partner:null }
-    for (const r of rows.qa_answers.filter(r => r.id === String(id))) {
-      answers[who(r)] = { text:r.payload.text, updatedAt:r.updated_at }
-    }
-    return {id,question,date,answers,unlocked:true}
-  })
+  const {questions,archive}=cloudQuestions(rows,uid)
   const settings = id => rows.user_settings.find(r => r.id === id)?.payload
   const daily = { version:1, days:{}, weight:[], period:emptyPeriod(), partnerPeriod:emptyPeriod(),
     pomodoroSettings:settings('focus') || {...defaultPomodoroSettings}, pomodoroBg:settings('background')?.path || 'default',
@@ -67,7 +62,7 @@ export function project(snapshot, uid) {
   const fitness = { records:workouts('fitness_records'),specialDays:workouts('special_days'),
     active:{me:null,partner:null},settings:settings('fitness') || {weekStartsOn:1,showMetrics:true} }
   for (const r of rows.fitness_active) fitness.active[who(r)] = r.payload
-  return {rows,space,people,uid,entries,questions,daily,fitness,
+  return {rows,space,people,uid,entries,questions,archive,daily,fitness,
     days:Math.max(1,daysBetween(space.together_since,dateKey(new Date()))+1)}
 }
 
