@@ -280,3 +280,5 @@
 .focus-length [role=group] button {flex:1;background:#fffaf5d9;border-radius:13px;border:1px solid #e8d7cd}
 .focus-length [aria-pressed=true] {background:#f6dcdc!important;border-color:#dcaaad!important;color:#9d5668;font-weight:600}
 .focus-length>div:first-child button {color:#9f5b68;font-weight:600}
+.focus-reminders { padding:14px;border-radius:15px;background:#f9eeeb; }
+.focus-reminders p { margin:5px 0 0 23px;color:#986e68;font-size:11px;line-height:1.7; }
