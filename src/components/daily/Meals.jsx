@@ -1,3 +1,4 @@
+import { compressImage } from '../../lib/compressImage.js'
 import {usePartnerLabel} from '../../context/SpaceContext.jsx'
 import { useSpace, useImage } from '../../context/SpaceContext.jsx'
 import { uploadImage, removeImage } from '../../services/media.js'
@@ -10,7 +11,7 @@ import { DailyDate, DailyHeader, Perspective, PersonLabel } from './DailyShared.
 
 function MealPhoto({path,...props}) {
   const url=useImage(path)
-  return url?<img {...props} src={url}/>:<span>正在加载照片…</span>
+  return url?<img {...props} decoding="async" loading="lazy" src={url}/>:<span>正在加载照片…</span>
 }
 const MEAL_ICONS = [Sunrise, Sun, Moon]
 
@@ -36,9 +37,11 @@ export function MealEditor({ date, owner, meal, onClose, notify }) {
   async function change(event) {
     const file = event.target.files?.[0]
     event.target.value = ''
-    if (!file) return
+    if (!file || busy) return
     setBusy(true)
-    try { const next = room.cloud?await uploadImage(room,file,'meal'):await readImage(file)
+    try {
+      const next = room.cloud ? await uploadImage(room,file,'meal')
+        : await readImage(await compressImage(file,{edge:1200,maxBytes:280 * 1024}))
       if (await setMeal(date, owner, meal, next)) {
         if(room.cloud && image) await removeImage(image)
         onClose(); notify('这一餐的美好，已收藏 ♡') } }
@@ -46,7 +49,7 @@ export function MealEditor({ date, owner, meal, onClose, notify }) {
     finally { setBusy(false) }
   }
   if(room.cloud && owner==='partner') return <Sheet title={label} onClose={onClose}>{image?<MealPhoto path={image} className="dr-meal-preview" alt={label}/>:<p className="cloud-note">{pronoun}还没记录这一餐。</p>}</Sheet>
-  return <Sheet title={`${label} · 图片打卡`} subtitle="一张照片，留住今天好好吃饭的瞬间。" onClose={onClose}><input className="sr-only" type="file" ref={upload} accept="image/jpeg,image/png,image/webp,image/gif" onChange={change} aria-label="上传三餐图片"/><input className="sr-only" type="file" ref={camera} accept="image/*" capture="environment" onChange={change} aria-label="拍摄三餐图片"/>{image && <MealPhoto className="dr-meal-preview" path={image} alt={label}/>}<button className="action-row" onClick={() => camera.current?.click()} disabled={busy}><Camera size={19}/>拍照</button><button className="action-row" onClick={() => upload.current?.click()} disabled={busy}><ImagePlus size={19}/>{busy ? '正在收藏…' : '上传图片'}</button>{image && <button className="action-row danger" onClick={async () => { if (await setMeal(date, owner, meal, null)) { onClose(); notify('图片已移除'); if(room.cloud) await removeImage(image).catch(e=>notify(e.message)) } }} disabled={busy}><Trash2 size={19}/>删除图片</button>}<button className="cancel-button" onClick={onClose}>取消</button><p className="local-hint">{room.cloud?'仅空间成员可见 · 自动压缩 · 原图 ≤ 15 MB':'仅保存图片到此浏览器 · 每张小于 1.5MB'}</p></Sheet>
+  return <Sheet title={`${label} · 图片打卡`} subtitle="一张照片，留住今天好好吃饭的瞬间。" onClose={onClose}><input className="sr-only" type="file" ref={upload} accept="image/jpeg,image/png,image/webp,image/gif" onChange={change} aria-label="上传三餐图片"/><input className="sr-only" type="file" ref={camera} accept="image/*" capture="environment" onChange={change} aria-label="拍摄三餐图片"/>{image && <MealPhoto className="dr-meal-preview" path={image} alt={label}/>}<button className="action-row" onClick={() => camera.current?.click()} disabled={busy}><Camera size={19}/>拍照</button><button className="action-row" onClick={() => upload.current?.click()} disabled={busy}><ImagePlus size={19}/>{busy ? '正在收藏…' : '上传图片'}</button>{image && <button className="action-row danger" onClick={async () => { if (await setMeal(date, owner, meal, null)) { onClose(); notify('图片已移除'); if(room.cloud) await removeImage(image).catch(e=>notify(e.message)) } }} disabled={busy}><Trash2 size={19}/>删除图片</button>}<button className="cancel-button" onClick={onClose}>取消</button><p className="local-hint">{room.cloud?'仅空间成员可见 · 自动压缩 · 原图 ≤ 15 MB':'仅保存到此浏览器 · 自动压缩 · 原图 ≤ 15 MB'}</p></Sheet>
 }
 
 export function Meals({ date, onDate, perspective, onPerspective, onMeal, onBack, onFeedback }) {
