@@ -1,3 +1,4 @@
+import { ringTimer, showTimerNotification } from '../lib/timerReminders.js'
 import { periodView } from '../lib/profile.js'
 import { LocalAdapter } from '../adapters/LocalAdapter.js'
 import { useSpace } from './SpaceContext.jsx'
@@ -21,6 +22,8 @@ export function DailyProvider({ children }) {
   const settling=useRef(false)
   const retryAt=useRef(0)
   const audioRef = useRef(null)
+  const alerted = useRef(null)
+  const pendingNotice = useRef(null)
   const [storageError, setStorageError] = useState('')
   const [notice, setNotice] = useState(null)
 
@@ -47,32 +50,53 @@ export function DailyProvider({ children }) {
     const current = dataRef.current
     const next = finishTimer(current, Date.now(), early)
     if(next === current) return false
-    settling.current=true
-    const saved=await commit(resetMode ? {...next, timer:createTimer(next.pomodoroSettings,resetMode)} : next)
-    settling.current=false
-    retryAt.current=saved?0:Date.now()+10000
-    if (saved) {
-      const minutes = Math.floor((current.timer.totalSec - (early ? remainingSeconds(current.timer) : 0)) / 60)
-      setNotice({ id: current.timer.id, message: current.timer.mode === 'focus' ? minutes > 0 ? `这 ${minutes} 分钟的认真，已记进学习时长 ♡` : '这一小段专注已结束，不满 1 分钟不计入时长。' : '休息结束，准备好再慢慢出发吧 ♡' })
-      if (current.pomodoroSettings.soundEnabled && audioRef.current?.state === 'running') {
-        const ctx = audioRef.current
-        const oscillator = ctx.createOscillator(), gain = ctx.createGain()
-        oscillator.connect(gain); gain.connect(ctx.destination)
-        oscillator.frequency.value = 660
-        gain.gain.setValueAtTime(.055, ctx.currentTime)
-        gain.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .7)
-        oscillator.start(); oscillator.stop(ctx.currentTime + .7)
-      }
+    const {timer,pomodoroSettings} = current
+    const minutes = Math.floor((timer.totalSec - (early ? remainingSeconds(timer) : 0)) / 60)
+    if (!early && alerted.current !== timer.id) {
+      alerted.current = timer.id
+      const message = timer.mode === 'focus'
+        ? `专注 ${minutes} 分钟完成，起来活动一下吧 ♡`
+        : '休息结束，准备好再慢慢出发吧 ♡'
+      const nextNotice = {id:timer.id,message}
+      if (document.hidden) pendingNotice.current = nextNotice
+      else setNotice(nextNotice)
+      if (pomodoroSettings.soundEnabled) ringTimer(audioRef.current)
+      if (pomodoroSettings.notificationsEnabled) void showTimerNotification(timer,message)
     }
-    return saved
+    // A slow or offline save must not silence the reminder or play it again on retry.
+    settling.current=true
+    try {
+      const saved = await commit(resetMode ? {...next, timer:createTimer(next.pomodoroSettings,resetMode)} : next)
+      retryAt.current = saved ? 0 : Date.now()+10000
+      if (saved && early) {
+        const message = timer.mode !== 'focus' ? '本轮休息已结束' : minutes > 0
+          ? `这 ${minutes} 分钟的认真，已记进学习时长 ♡` : '这一小段专注已结束，不满 1 分钟不计入时长。'
+        setNotice({id:timer.id,message})
+      }
+      return saved
+    } finally { settling.current=false }
   }, [commit])
 
   useEffect(() => {
-    if (!data.timer?.running) return
-    const check = () => { if (remainingSeconds(dataRef.current.timer) === 0) completeTimer() }
+    function check() {
+      if (!document.hidden && pendingNotice.current) {
+        setNotice(pendingNotice.current)
+        pendingNotice.current = null
+      }
+      const timer = dataRef.current.timer
+      if (timer?.running && remainingSeconds(timer) === 0) completeTimer()
+    }
     check()
-    const timer = setInterval(check, 500)
-    return () => clearInterval(timer)
+    const interval = data.timer?.running ? setInterval(check, 500) : null
+    document.addEventListener('visibilitychange',check)
+    window.addEventListener('pageshow',check)
+    window.addEventListener('focus',check)
+    return () => {
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange',check)
+      window.removeEventListener('pageshow',check)
+      window.removeEventListener('focus',check)
+    }
   }, [data.timer?.running, data.timer?.id, completeTimer])
 
   function updateDay(date, updater) { return commit((previous) => changeDay(previous, date, updater)) }
@@ -102,7 +126,9 @@ export function DailyProvider({ children }) {
     const current = dataRef.current
     if (current.pomodoroSettings.soundEnabled) {
       const Audio = window.AudioContext || window.webkitAudioContext
-      if (Audio) { audioRef.current ||= new Audio(); audioRef.current.resume().catch(() => {}) }
+      try {
+        if (Audio) { audioRef.current ||= new Audio(); audioRef.current.resume().catch(() => {}) }
+      } catch { /* Keep the timer available without an audio device. */ }
     }
     return commit((previous) => {
       const timer = !previous.timer || previous.timer.status === 'completed' ? createTimer(previous.pomodoroSettings, previous.timer?.mode || 'focus', previous.timer?.taskId) : previous.timer
