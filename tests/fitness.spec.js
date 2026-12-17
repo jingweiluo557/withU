@@ -24,10 +24,15 @@ test('fitness card is between study and weight, paired training survives refresh
   await expect(page.locator('.dr-card-title')).toHaveText(['今日三餐', '学习规划与完成', '健身记录', '体重记录', '生理期记录'])
   await page.getByRole('button', { name: '开始我的训练', exact: true }).click()
   await expect(page.locator('.ft-picker [role=group]')).toHaveCount(4)
+  await expect(page.locator('.ft-picker [role=group]').first().getByRole('button')).toHaveText([
+    '胸','背','手臂','肩','臀腿','核心/腹部','全身力量','帕梅拉/跟练塑形','拉伸放松',
+  ])
   await choose(page, '胸')
   await choose(page, '手臂')
   await choose(page, '有氧')
   await capture(page, 'fitness-multi-picker', false)
+  // Keep elapsed time deterministic even if the reload takes over a second.
+  await page.clock.pauseAt(new Date('2026-12-16T10:01:00+08:00'))
   await page.getByRole('button', { name: '开始计时' }).click()
   await page.clock.fastForward(65000)
   await expect(page.getByRole('timer', { name: '我的训练计时' })).toHaveText('01:05')

@@ -3,7 +3,7 @@ import { dateKey } from '../lib/diary.js'
 export const FITNESS_GROUPS = [
   { label: '力量塑形', items: [
     ['chest', '胸', 'strength', ['胸']], ['back', '背', 'strength', ['背']], ['arms', '手臂', 'strength', ['手臂']],
-    ['shoulders', '肩部训练', 'strength', ['肩部']], ['legs', '臀腿训练', 'strength', ['臀腿']],
+    ['shoulders', '肩', 'strength', ['肩']], ['legs', '臀腿', 'strength', ['臀腿']],
     ['core', '核心/腹部', 'strength', ['核心']], ['strength', '全身力量', 'strength', ['全身']],
     ['follow', '帕梅拉/跟练塑形', 'strength', ['跟练塑形']], ['stretch', '拉伸放松', 'custom', ['拉伸']],
   ] },

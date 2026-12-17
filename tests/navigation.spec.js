@@ -1,17 +1,21 @@
 import { test, expect } from '@playwright/test'
 
-test('five tabs, card destinations, deep links and fixed controls on a narrow screen', async ({ page }) => {
+test('four tabs, home album, deep links and fixed controls on a narrow screen', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 680 })
   await page.goto('/')
   const tabs = page.getByRole('navigation', { name: '主导航' })
   const selected = tabs.locator('[aria-current=page]')
   const aligned = async () => expect.poll(() => tabs.evaluate(el =>
     Math.abs(el.getBoundingClientRect().bottom - visualViewport.height - visualViewport.offsetTop))).toBeLessThan(2)
-  await expect(tabs.getByRole('button')).toHaveText(['首页','记录','发现','相册','我们'])
+  await expect(tabs.getByRole('button')).toHaveText(['首页','记录','发现','我们'])
+  const columns = await tabs.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' '))
+  expect(columns).toHaveLength(4)
+  expect(new Set(columns).size).toBe(1)
   await page.locator('.feature-record').click()
   await expect(page).toHaveURL(/\/album$/)
-  await expect(selected).toHaveText('相册')
-  for (const [label,route] of [['记录','daily'],['发现','discover'],['相册','album'],['我们','us'],['首页','']]) {
+  await expect(page.getByRole('heading',{name:/我们的时光相册/})).toBeVisible()
+  await expect(selected).toHaveText('首页')
+  for (const [label,route] of [['记录','daily'],['发现','discover'],['我们','us'],['首页','']]) {
     await tabs.getByRole('button',{name:label}).click()
     await expect(page).toHaveURL('/'+route)
     await expect(selected).toHaveText(label)
@@ -32,8 +36,11 @@ test('five tabs, card destinations, deep links and fixed controls on a narrow sc
   await page.goto('/#/daily/fitness/calendar')
   await expect(selected).toHaveText('记录')
   await expect(page.locator('.ft-calendar-card')).toBeVisible()
-  await tabs.getByText('相册').click()
+  await tabs.getByText('首页').click()
+  await page.getByRole('button',{name:'打开相册'}).click()
   await expect(page).toHaveURL(/#\/album$/)
+  await page.reload()
+  await expect(page.getByRole('heading',{name:/我们的时光相册/})).toBeVisible()
 })
 
 test('keyboard pans and resizes only the visual viewport, then returns to full height', async ({page})=>{

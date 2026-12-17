@@ -2,7 +2,7 @@ import { useViewportInsets } from './hooks/useViewportInsets.js'
 import { useSpace } from './context/SpaceContext.jsx'
 import { LocalAdapter } from './adapters/LocalAdapter.js'
 import { useEffect, useRef, useState } from 'react'
-import { Check, Compass, Heart, House, Images, NotebookPen, Sparkles, UsersRound } from 'lucide-react'
+import { Check, Compass, Heart, House, NotebookPen, Sparkles, UsersRound } from 'lucide-react'
 import { Home } from './components/Home.jsx'
 import { MoodDiary } from './components/MoodDiary.jsx'
 import { DiaryComposer } from './components/MoodPicker.jsx'
@@ -22,7 +22,6 @@ const TABS = [
   { id: 'home', label: '首页', icon: House },
   { id: 'daily', label: '记录', icon: NotebookPen },
   { id: 'discover', label: '发现', icon: Compass },
-  { id: 'album', label: '相册', icon: Images },
   { id: 'us', label: '我们', icon: UsersRound },
 ]
 
@@ -69,7 +68,7 @@ export function App() {
   const shared = { openDiary, openQa, openDaily, openPlaceholder, notify }
   return <><div className="desktop-decoration decoration-left" aria-hidden="true"><span className="handwritten">life is better</span><span>with you.</span><svg viewBox="0 0 180 70"><path d="M10 38q70 30 148-8m-30-9q12-24 23-9c14-13 30 1 11 17l-14 10-20-18Z" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg><p>把平凡的日子<br/>过成我们的纪念日。</p></div><div className="desktop-decoration decoration-right" aria-hidden="true"><span className="decoration-spark">✧</span><span className="handwritten">a place for<br/>our little moments.</span><span className="vertical-note">JUST US, AND ALL THE LITTLE THINGS.</span></div>
     <div className="app-shell"><div className="app-paper"/>{(storageError || qaStorageError || dailyStorageError || fitnessStorageError) && <div className="storage-warning" role="alert">{storageError || qaStorageError || dailyStorageError || fitnessStorageError}</div>}
-      <main id="main-content">{isDaily ? <DailyRecord path={path} notify={notify} onFeedback={() => openPlaceholder('想听听你的声音', '', 'feedback')}/> : isQa ? <SweetQA path={path} notify={notify} onFeedback={() => openPlaceholder('想听听你的声音', '', 'feedback')}/> : diary ? <MoodDiary key={diary} initialView={diary} onBack={() => setDiary(null)} onWrite={onWrite} notify={notify}/> : tab === 'home' ? <Home {...shared} setTab={setTab} writeDiary={() => onWrite()}/> : tab === 'discover' ? <Discover {...shared}/> : tab === 'album' ? <Album notify={notify}/> : <Us {...shared}/>}</main>
+      <main id="main-content">{isDaily ? <DailyRecord path={path} notify={notify} onFeedback={() => openPlaceholder('想听听你的声音', '', 'feedback')}/> : isQa ? <SweetQA path={path} notify={notify} onFeedback={() => openPlaceholder('想听听你的声音', '', 'feedback')}/> : diary ? <MoodDiary key={diary} initialView={diary} onBack={() => setDiary(null)} onWrite={onWrite} notify={notify}/> : path === '/album' ? <Album notify={notify}/> : tab === 'home' ? <Home {...shared} setTab={setTab} writeDiary={() => onWrite()}/> : tab === 'discover' ? <Discover {...shared}/> : <Us {...shared}/>}</main>
     </div>
     <nav className="bottom-nav" aria-label="主导航">{TABS.map(({ id, label, icon: Icon }) => <button key={id} onClick={() => setTab(id)} className={tab === id ? 'active' : ''} aria-current={tab === id ? 'page' : undefined}><span className="nav-icon"><Icon size={21} strokeWidth={tab === id ? 1.9 : 1.5}/>{tab === id && <span className="nav-dot"/>}</span><span>{label}</span></button>)}</nav>
     {composer && <DiaryComposer key={composer.date} {...composer} onClose={() => setComposer(null)} onSaved={() => { setComposer(null); notify('这份心情已收藏，日历和日记都更新啦 ♡') }}/>}

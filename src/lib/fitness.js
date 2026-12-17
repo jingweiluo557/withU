@@ -10,8 +10,9 @@ export const specialOption = (type) => FITNESS_OPTIONS.find((item) => item.label
 export const elapsedSeconds = (active, now = Date.now()) => Math.max(0, Math.floor((now - active.startTime) / 1000))
 export const trainingClock = (seconds) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
 
-// Resolve the old combined labels on read. Never rewrite history just for viewing it.
+// Resolve older labels on read. Never rewrite history just for viewing it.
 const legacy = new Map([
+  ['肩部训练', ['shoulders']], ['肩部', ['shoulders']], ['臀腿训练', ['legs']],
   ['胸+三头', ['chest', 'arms']], ['背+二头', ['back', 'arms']],
   ['二头', ['arms']], ['三头', ['arms']], ['biceps', ['arms']], ['triceps', ['arms']],
 ])

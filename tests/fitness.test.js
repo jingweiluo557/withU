@@ -92,6 +92,19 @@ test('calendar handles Monday/Sunday starts and four/six-week months; corrupt ac
   assert.equal(restoreFitness('{invalid').active.me, null)
 })
 
+test('old shoulder and leg names display once in the dashboard and calendar without rewriting records',()=>{
+  const records = [
+    {category:'shoulders', mainTag:'肩部训练', subTags:['肩部']},
+    {category:'legs', mainTag:'臀腿训练', subTags:['臀腿']},
+    {categories:['肩部训练','臀腿训练'], subTags:['肩部','臀腿训练']},
+  ]
+  for (const compact of [false,true]) {
+    assert.deepEqual(summaryTags(records,compact).map(tag=>tag.label),['肩','臀腿'])
+  }
+  assert.deepEqual(trainingIds(records[2]),['shoulders','legs'])
+  assert.equal(records[0].mainTag,'肩部训练')
+})
+
 test('legacy labels map on read and multiple categories only count as one session',()=>{
   const state=seed()
   const record={...state.records[0],mainTag:'胸+三头',subTags:['胸','三头']}
