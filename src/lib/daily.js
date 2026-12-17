@@ -84,12 +84,24 @@ function validStudy(study) {
     && Array.isArray(study.tasks) && study.tasks.every((task) => task && typeof task.id === 'string' && typeof task.title === 'string' && task.title.length <= 100 && Number.isFinite(task.durationMin) && task.durationMin > 0 && typeof task.done === 'boolean' && ['me', 'partner', 'shared'].includes(task.owner))
 }
 
+// Photo-only records originally used a single string. Keep those readable without rewriting them.
+export function mealParts(value) {
+  if (typeof value === 'string') return {path:value, text:''}
+  return {path:typeof value?.path === 'string' ? value.path : null,
+    text:typeof value?.text === 'string' ? value.text : ''}
+}
+
+function validMeal(value) {
+  return value === null || isImage(value) || (typeof value?.text === 'string' &&
+    value.text.length <= 300 && !!value.text.trim() && (value.path == null || isImage(value.path)))
+}
+
 export function restoreDaily(serialized, background) {
   try {
     if (!serialized) return initialDailyRecords
     const value = JSON.parse(serialized)
     const validDays = value.days && Object.entries(value.days).every(([date, day]) => isDate(date) && validStudy(day.study)
-      && ['me', 'partner'].every((owner) => day.meals?.[owner] && MEALS.every(({ id }) => day.meals[owner][id] === null || isImage(day.meals[owner][id]))))
+      && ['me', 'partner'].every((owner) => day.meals?.[owner] && MEALS.every(({ id }) => validMeal(day.meals[owner][id]))))
     const validWeight = Array.isArray(value.weight) && value.weight.every((record) => isDate(record.date) && ['me', 'partner'].every((key) => record[key] === null || Number.isFinite(record[key]) && record[key] > 0 && record[key] <= 500))
     const period = value.period
     const validPeriod = period && isDate(period.lastStart) && period.cycleDays >= 7 && period.cycleDays <= 90 && period.durationDays >= 1 && period.durationDays <= 20 && Array.isArray(period.records) && period.records.every((record) => record && typeof record.id === 'string' && isDate(record.start) && (record.end === null || isDate(record.end) && record.end >= record.start))

@@ -100,8 +100,9 @@ export function DailyProvider({ children }) {
   }, [data.timer?.running, data.timer?.id, completeTimer])
 
   function updateDay(date, updater) { return commit((previous) => changeDay(previous, date, updater)) }
-  function setMeal(date, owner, meal, image) {
-    return updateDay(date, (day) => ({ ...day, meals: { ...day.meals, [owner]: { ...day.meals[owner], [meal]: image } } }))
+  function setMeal(date, owner, meal, value) {
+    if (space.cloud && owner !== 'me') return false
+    return updateDay(date, (day) => ({ ...day, meals: { ...day.meals, [owner]: { ...day.meals[owner], [meal]: value } } }))
   }
   function addTask(date, task) {
     return updateDay(date, (day) => ({ ...day, study: { ...day.study, tasks: [...day.study.tasks, { ...task, id: crypto.randomUUID(), done: false }] } }))

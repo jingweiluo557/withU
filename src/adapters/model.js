@@ -3,7 +3,7 @@ import { createEmptyDay, defaultPomodoroSettings } from '../data/dailyMock.js'
 import { partnerLabel, periodView } from '../lib/profile.js'
 import { cloudQuestions } from '../lib/questions.js'
 import { dateKey } from '../lib/diary.js'
-import { daysBetween, isDate } from '../lib/daily.js'
+import { daysBetween, isDate, mealParts } from '../lib/daily.js'
 
 const emptyPeriod = () => ({ records: [], lastStart: null, cycleDays: 28, durationDays: 5 })
 export function project(snapshot, uid) {
@@ -31,7 +31,7 @@ export function project(snapshot, uid) {
   const day = date => daily.days[date] ||= createEmptyDay()
   for (const r of rows.meal_records) {
     const [date,meal] = r.id.split('/')
-    if (isDate(date) && ['breakfast','lunch','dinner'].includes(meal)) day(date).meals[who(r)][meal] = r.payload.path
+    if (isDate(date) && ['breakfast','lunch','dinner'].includes(meal)) day(date).meals[who(r)][meal] = mealParts(r.payload)
   }
   for (const r of rows.study_days) {
     if (!isDate(r.id)) continue
@@ -73,7 +73,10 @@ function serialize(section, data, {uid, people}) {
   const put = (table,id,payload,user_id=uid) => result.set([table,user_id,id].join(':'),{table,user_id,id,payload})
   if (section==='daily') {
     for (const [date,{ meals,study }] of Object.entries(data.days)) {
-      for (const [meal,path] of Object.entries(meals.me)) if (path) put('meal_records',date+'/'+meal,{path})
+      for (const [meal,value] of Object.entries(meals.me)) {
+        const {path,text}=mealParts(value)
+        if (path || text) put('meal_records',date+'/'+meal,{...(path && {path}),...(text && {text})})
+      }
       const {targetMin,focusedMin,pomodoroCount}=study
       if (targetMin!==180 || focusedMin || pomodoroCount) put('study_days',date,{targetMin,focusedMin,pomodoroCount})
       for (const { id,creator,owner,title,durationMin,done } of study.tasks) {
