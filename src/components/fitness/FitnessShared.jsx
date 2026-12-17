@@ -1,15 +1,14 @@
 import {usePartnerLabel} from '../../context/SpaceContext.jsx'
 import { useEffect, useState } from 'react'
 import { CalendarDays, History } from 'lucide-react'
-import { FITNESS_OWNERS, fitnessOption, specialOption } from '../../lib/fitness.js'
+import { FITNESS_OWNERS, summaryTags } from '../../lib/fitness.js'
 
 export function FitnessTag({ kind = 'custom', children, className = '' }) {
   return <span className={`ft-tag ft-${kind} ${className}`}>{children}</span>
 }
 
 export function RecordTags({ record, metrics = true }) {
-  const kind = record.special ? specialOption(record.type)?.kind : fitnessOption(record.category).kind
-  return <div className="ft-record-tags"><FitnessTag kind={kind}>{record.special ? record.type : record.mainTag}</FitnessTag>{!record.special && record.subTags.filter((tag) => tag !== record.mainTag).map((tag) => <FitnessTag key={tag} kind={kind}>{tag}</FitnessTag>)}{metrics && record.distanceKm && <FitnessTag kind="metric">{record.distanceKm}km</FitnessTag>}{metrics && record.steps && <FitnessTag kind="metric">{record.steps}步</FitnessTag>}</div>
+  return <div className="ft-record-tags">{summaryTags([record]).map(({label,kind}) => <FitnessTag key={label} kind={kind}>{label}</FitnessTag>)}{metrics && record.distanceKm && <FitnessTag kind="metric">{record.distanceKm}km</FitnessTag>}{metrics && record.steps && <FitnessTag kind="metric">{record.steps}步</FitnessTag>}</div>
 }
 
 export function FitnessPerspective({ value, onChange, both = true }) {

@@ -1,3 +1,4 @@
+import { fitnessComments } from '../lib/fitness.js'
 import { createEmptyDay, defaultPomodoroSettings } from '../data/dailyMock.js'
 import { partnerLabel, periodView } from '../lib/profile.js'
 import { cloudQuestions } from '../lib/questions.js'
@@ -59,7 +60,7 @@ export function project(snapshot, uid) {
     }
   }
   const workouts = table => rows[table].map(r=>({...r.payload,id:r.id,user:who(r)}))
-  const fitness = { records:workouts('fitness_records'),specialDays:workouts('special_days'),
+  const fitness = { comments:fitnessComments(rows.notifications,uid), records:workouts('fitness_records'),specialDays:workouts('special_days'),
     active:{me:null,partner:null},settings:settings('fitness') || {weekStartsOn:1,showMetrics:true} }
   for (const r of rows.fitness_active) fitness.active[who(r)] = r.payload
   return {rows,space,people,uid,entries,questions,archive,daily,fitness,

@@ -2,7 +2,7 @@ import { dateKey } from '../lib/diary.js'
 
 export const FITNESS_GROUPS = [
   { label: '力量塑形', items: [
-    ['chest', '胸+三头', 'strength', ['胸', '三头']], ['back', '背+二头', 'strength', ['背', '二头']],
+    ['chest', '胸', 'strength', ['胸']], ['back', '背', 'strength', ['背']], ['arms', '手臂', 'strength', ['手臂']],
     ['shoulders', '肩部训练', 'strength', ['肩部']], ['legs', '臀腿训练', 'strength', ['臀腿']],
     ['core', '核心/腹部', 'strength', ['核心']], ['strength', '全身力量', 'strength', ['全身']],
     ['follow', '帕梅拉/跟练塑形', 'strength', ['跟练塑形']], ['stretch', '拉伸放松', 'custom', ['拉伸']],
@@ -35,7 +35,7 @@ export function createFitnessMock(reference = new Date()) {
     [-1, 'me', 'chest', 45], [-1, 'partner', 'run', 30], [0, 'partner', 'run', 45],
   ]
   return {
-    active: { me: null, partner: null },
+    active: { me: null, partner: null }, comments: [],
     records: examples.map(([offset, user, category, durationMin], index) => {
       const option = FITNESS_OPTIONS.find((item) => item.id === category)
       return { id: `fitness-seed-${index}`, date: day(offset), user, category, mainTag: option.label,

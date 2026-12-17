@@ -1,3 +1,4 @@
+import { trainingTitle } from '../lib/fitness.js'
 import {DAILY_QA_KEY,keyOf} from '../lib/questions.js'
 import { useState } from 'react'
 import { Download, Upload } from 'lucide-react'
@@ -49,7 +50,7 @@ function candidates(data,room) {
   }
   for(const r of data.fitness?.records||[]) {
     if(r.user==='me' && typeof r.id==='string' && !r.id.startsWith('fitness-') && isDate(r.date) && typeof r.mainTag==='string' && Array.isArray(r.subTags) && r.subTags.every(v=>typeof v==='string') && Number.isFinite(r.durationMin))
-      add('fitness_records',r.id,r,r.date+' · '+r.mainTag)
+      add('fitness_records',r.id,r,r.date+' · '+trainingTitle(r))
   }
   return list
 }
