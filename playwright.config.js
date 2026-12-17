@@ -7,6 +7,12 @@ export default defineConfig({
   workers: 1,
   timeout: 45000,
   reporter: 'list',
-  use: { baseURL: 'http://127.0.0.1:5173', browserName: 'chromium', channel: 'chrome', timezoneId: 'Asia/Shanghai', trace: 'retain-on-failure' },
-  webServer: { command: 'npm run dev -- --port 5173 --strictPort', url: 'http://127.0.0.1:5173', reuseExistingServer: !process.env.CI },
+  use: { baseURL: 'http://127.0.0.1:5183', browserName: 'chromium', channel: 'chrome', timezoneId: 'Asia/Shanghai', trace: 'retain-on-failure' },
+  // Never reuse a developer's signed-in dev server or their Supabase configuration.
+  webServer: {
+    command: 'npm run dev -- --host 127.0.0.1 --port 5183 --strictPort',
+    url: 'http://127.0.0.1:5183',
+    reuseExistingServer: false,
+    env: { VITE_SUPABASE_URL: '', VITE_SUPABASE_PUBLISHABLE_KEY: '', VITE_SUPABASE_ANON_KEY: '', VITE_IS_TEST_ENV: 'false' },
+  },
 })

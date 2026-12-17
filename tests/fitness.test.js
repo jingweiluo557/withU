@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createFitnessMock } from '../src/data/fitnessMock.js'
-import { finishTraining, fitnessStats, fitnessSummary, fitnessWeeks, historyItems, restoreFitness, saveFitnessRecord, startTraining, trainingClock, updateTraining } from '../src/lib/fitness.js'
+import { summaryTags, trainingIds, validateContent, finishTraining, fitnessStats, fitnessSummary, fitnessWeeks, historyItems, restoreFitness, saveFitnessRecord, startTraining, trainingClock, updateTraining } from '../src/lib/fitness.js'
 
 const reference = new Date(2026, 11, 16, 12)
 const seed = () => createFitnessMock(reference)
@@ -90,4 +90,37 @@ test('calendar handles Monday/Sunday starts and four/six-week months; corrupt ac
   badNote.active.me.note = 42
   assert.equal(restoreFitness(JSON.stringify(badNote)).active.me, null)
   assert.equal(restoreFitness('{invalid').active.me, null)
+})
+
+test('old shoulder and leg names display once in the dashboard and calendar without rewriting records',()=>{
+  const records = [
+    {category:'shoulders', mainTag:'肩部训练', subTags:['肩部']},
+    {category:'legs', mainTag:'臀腿训练', subTags:['臀腿']},
+    {categories:['肩部训练','臀腿训练'], subTags:['肩部','臀腿训练']},
+  ]
+  for (const compact of [false,true]) {
+    assert.deepEqual(summaryTags(records,compact).map(tag=>tag.label),['肩','臀腿'])
+  }
+  assert.deepEqual(trainingIds(records[2]),['shoulders','legs'])
+  assert.equal(records[0].mainTag,'肩部训练')
+})
+
+test('legacy labels map on read and multiple categories only count as one session',()=>{
+  const state=seed()
+  const record={...state.records[0],mainTag:'胸+三头',subTags:['胸','三头']}
+  state.records=[record,{...record,id:'two',category:'back',mainTag:'背+二头',subTags:['背','二头']}]
+  const restored=restoreFitness(JSON.stringify(state))
+  assert.deepEqual(summaryTags(restored.records).map(item=>item.label),['胸','手臂','背'])
+  for (const label of ['二头','三头']) assert.deepEqual(trainingIds({category:label,mainTag:label}),['arms'])
+  assert.deepEqual(trainingIds({category:'custom',customContent:'三头',mainTag:'三头'}),['arms'])
+  assert.deepEqual(trainingIds({category:'custom',customContent:'背+二头',mainTag:'背+二头'}),['back','arms'])
+  assert.deepEqual(summaryTags([{category:'chest',categories:['chest'],subTags:['三头','二头']}]).map(t=>t.label),['胸','手臂'])
+  assert.equal(restored.records[0].mainTag,'胸+三头')
+  assert.ok(validateContent({category:'run',categories:['run','rest']}))
+  const combined={category:'chest',categories:['chest','arms','cardio']}
+  const live=startTraining(restored,'me',combined,reference.getTime())
+  const done=finishTraining(restoreFitness(JSON.stringify(live)),'me',reference.getTime()+120000)
+  assert.deepEqual(done.records.at(-1).categories,combined.categories)
+  assert.deepEqual(fitnessStats(done,reference),{days:2,count:3,minutes:92})
+  assert.deepEqual(trainingIds(saveFitnessRecord(restored,record).records.at(-1)),['chest','arms'])
 })

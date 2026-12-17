@@ -1,19 +1,19 @@
 import { useSpace } from '../../context/SpaceContext.jsx'
 import { useState } from 'react'
-import { Check, ChevronDown, Play } from 'lucide-react'
+import { Check, Play } from 'lucide-react'
 import { Sheet } from '../Sheet.jsx'
 import { FITNESS_GROUPS } from '../../data/fitnessMock.js'
-import { fitnessOption, isSpecialCategory, validateContent } from '../../lib/fitness.js'
+import { extraTags, fitnessOption, isSpecialCategory, trainingIds, validateContent } from '../../lib/fitness.js'
 import { dateKey } from '../../lib/diary.js'
 
 export function ContentSelectSheet({ mode = 'manual', user = 'me', date = dateKey(new Date()), record, onSave, onClose }) {
   const {cloud,people}=useSpace()
-  const initialCategory = record?.special ? FITNESS_GROUPS.flatMap((group) => group.items).find((item) => item.label === record.type)?.id : record?.category
   const [owner, setOwner] = useState(cloud?'me':record?.user || user)
   const [selectedDate, setSelectedDate] = useState(record?.date || date)
-  const [category, setCategory] = useState(initialCategory || 'chest')
+  const [categories, setCategories] = useState(() => record ? trainingIds(record) : [])
+  const category = categories[0]
   const [customContent, setCustomContent] = useState(record?.customContent || (record?.category === 'custom' ? record.mainTag : ''))
-  const [subTags, setSubTags] = useState((record?.subTags || fitnessOption(initialCategory || 'chest').tags).join('，'))
+  const [subTags, setSubTags] = useState(() => record ? extraTags(record).join('，') : '')
   const [duration, setDuration] = useState(String(record?.durationMin || 30))
   const [distance, setDistance] = useState(record?.distanceKm == null ? '' : String(record.distanceKm))
   const [steps, setSteps] = useState(record?.steps == null ? '' : String(record.steps))
@@ -23,13 +23,21 @@ export function ContentSelectSheet({ mode = 'manual', user = 'me', date = dateKe
   const live = mode === 'start' || mode === 'active'
   const title = mode === 'start' ? '开始一小段训练' : mode === 'active' ? '调整训练内容' : mode === 'edit' ? '编辑健身记录' : '补录一份认真'
 
+  function toggle(id) {
+    setError('')
+    setCategories(current => {
+      if (current.includes(id)) return current.filter(value => value !== id)
+      if (isSpecialCategory(id)) return [id]
+      return [...current.filter(value => !isSpecialCategory(value)),id]
+    })
+  }
+
   async function submit(event) {
     event.preventDefault()
-    const content = { category, customContent, subTags: subTags.split(/[,，、]/).map((tag) => tag.trim()).filter(Boolean).slice(0, 6),
+    const content = { category, categories, customContent, subTags: subTags.split(/[,，、]/).map((tag) => tag.trim()).filter(Boolean),
       distanceKm: distance === '' ? null : Number(distance), steps: steps === '' ? null : Number(steps), note }
     const message = validateContent(content)
     if (message) { setError(message); return }
-    if (content.subTags.some((tag) => tag.length > 30)) { setError('每个细分标签最多 30 个字。'); return }
     if (!live && (!selectedDate || selectedDate > dateKey(new Date()))) { setError('请选择今天或之前的日期。'); return }
     if (!live && !special && (!Number.isInteger(Number(duration)) || Number(duration) < 1 || Number(duration) > 1440)) { setError('时长请填写 1–1440 分钟的整数。'); return }
     const result = await onSave({ ...content, id: record?.id, user: owner, date: live ? dateKey(new Date()) : selectedDate, durationMin: Number(duration) })
@@ -38,13 +46,22 @@ export function ContentSelectSheet({ mode = 'manual', user = 'me', date = dateKe
 
   return <Sheet title={title} onClose={onClose} className="ft-content-sheet"><form className="dr-form ft-form" onSubmit={submit}>
     {!live && <div className="dr-form-row"><label>记录给谁<select value={owner} onChange={(event) => setOwner(event.target.value)}><option value="me">我 · {people.me.name}</option>{!cloud && <option value="partner">{people.partner.label} · {people.partner.name}</option>}</select></label><label>训练日期<input aria-label="训练日期" type="date" value={selectedDate} max={dateKey(new Date())} onChange={(event) => setSelectedDate(event.target.value)} required/></label></div>}
-    <label>训练内容<div className="ft-select-wrap"><select aria-label="训练内容" value={category} onChange={(event) => { setCategory(event.target.value); setSubTags(fitnessOption(event.target.value).tags.join('，')); setError('') }}>{FITNESS_GROUPS.map((group) => {
-      const options = group.items.filter(item => (mode!=='active' || !isSpecialCategory(item.id)) && (item.id!=='period' || people.me.gender==='female'))
-      return !!options.length && <optgroup key={group.label} label={group.label}>{options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</optgroup>
-    })}</select><ChevronDown size={14}/></div></label>
-    {category === 'custom' && <label>自定义训练<input aria-label="自定义训练" value={customContent} onChange={(event) => setCustomContent(event.target.value)} maxLength={80} placeholder="比如，今天一起打网球" required/></label>}
+    <fieldset className="ft-picker">
+      <legend>训练内容 <small>可多选 · 已选 {categories.length} 项</small></legend>
+      {FITNESS_GROUPS.map(group => {
+        const options = group.items.filter(item => (mode !== 'active' || !isSpecialCategory(item.id)) && (item.id !== 'period' || people.me.gender === 'female'))
+        return options.length > 0 && <div role="group" aria-label={group.label} key={group.label}>
+          <h3>{group.label}{isSpecialCategory(options[0].id) && ' · 单独记录'}</h3>
+          <div>{options.map(({id,label,kind}) => <button type="button" key={id}
+            className={'ft-' + kind} aria-pressed={categories.includes(id)} onClick={() => toggle(id)}>
+            <Check size={13} aria-hidden="true"/>{label}
+          </button>)}</div>
+        </div>
+      })}
+    </fieldset>
+    {categories.includes('custom') && <label>自定义训练<input aria-label="自定义训练" value={customContent} onChange={(event) => setCustomContent(event.target.value)} maxLength={80} placeholder="比如，今天一起打网球" required/></label>}
     {special ? <p className="ft-form-hint">这一天会标记为「{fitnessOption(category).label}」，不计训练时长。</p> : !live && <label>训练时长（分钟）<input aria-label="训练时长（分钟）" type="number" min={1} max={1440} step={1} value={duration} onChange={(event) => setDuration(event.target.value)} required/></label>}
-    {!special && <details className="ft-extra-fields"><summary>细分内容、距离与备注</summary><div className="ft-extra-body"><label>细分内容<input aria-label="细分内容" value={subTags} onChange={(event) => setSubTags(event.target.value)} maxLength={150} placeholder="用逗号分隔，例如胸、三头"/></label><div className="dr-form-row"><label>距离（km）<input type="number" min={.01} max={1000} step={.01} aria-label="训练距离（km）" value={distance} onChange={(event) => setDistance(event.target.value)}/></label><label>步数<input type="number" min={1} max={200000} step={1} aria-label="训练步数" value={steps} onChange={(event) => setSteps(event.target.value)}/></label></div><label>备注<textarea rows={2} value={note} onChange={(event) => setNote(event.target.value)} maxLength={300} placeholder="可选，留一点今天的感受"/></label></div></details>}
+    {!special && <details className="ft-extra-fields"><summary>细分内容、距离与备注</summary><div className="ft-extra-body"><label>细分内容<input aria-label="细分内容" value={subTags} onChange={(event) => setSubTags(event.target.value)} maxLength={150} placeholder="用逗号分隔，例如卧推、飞鸟"/></label><div className="dr-form-row"><label>距离（km）<input type="number" min={.01} max={1000} step={.01} aria-label="训练距离（km）" value={distance} onChange={(event) => setDistance(event.target.value)}/></label><label>步数<input type="number" min={1} max={200000} step={1} aria-label="训练步数" value={steps} onChange={(event) => setSteps(event.target.value)}/></label></div><label>备注<textarea rows={2} value={note} onChange={(event) => setNote(event.target.value)} maxLength={300} placeholder="可选，留一点今天的感受"/></label></div></details>}
     {error && <p className="form-error" role="alert">{error}</p>}
     <button className="primary-button" type="submit">{mode === 'start' && !special ? <Play size={15}/> : <Check size={15}/>} {special ? '保存日常标签' : mode === 'start' ? '开始计时' : mode === 'active' ? '更新训练内容' : '保存健身记录'}</button><button className="cancel-button" type="button" onClick={onClose}>取消</button>
   </form></Sheet>

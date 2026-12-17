@@ -31,9 +31,26 @@ export function FitnessProvider({ children }) {
   const updateActive = (user, content) => commit((previous) => updateTraining(previous, user, content))
   const finish = (user) => commit((previous) => finishTraining(previous, user))
   const save = (values) => commit((previous) => saveFitnessRecord(previous, values))
-  const remove = (id) => commit((previous) => ({ ...previous, records: previous.records.filter((item) => item.id !== id), specialDays: previous.specialDays.filter((item) => item.id !== id) }))
+  async function addComment(record, value) {
+    const text = value.trim()
+    const current = reference.current
+    const items = record.special ? current.specialDays : current.records
+    if (!text || text.length > 300 || !items.some(item => item.id === record.id && item.user === record.user)) return false
+    const id = crypto.randomUUID()
+    if (space.cloud) {
+      const ownerId = space.people[record.user]?.user_id
+      if (!ownerId) return false
+      return space.put('notifications', id, {
+        kind: 'fitness-comment', recordId: record.id, ownerId, text,
+        message: '在 ' + record.date.slice(5).replace('-', '/') + ' 的训练小记里留了言',
+      })
+    }
+    const comment = {id, text, recordId:record.id, owner:record.user, author:'me', time:new Date().toISOString()}
+    return commit(previous => ({ ...previous, comments:[...previous.comments,comment] }))
+  }
+  const remove = (id) => commit((previous) => ({ ...previous, comments:previous.comments.filter(c => c.recordId !== id), records: previous.records.filter((item) => item.id !== id), specialDays: previous.specialDays.filter((item) => item.id !== id) }))
   const setSettings = (settings) => commit((previous) => ({ ...previous, settings }))
 
-  return <FitnessContext.Provider value={{ fitness, storageError, start, updateActive, finish, save, remove, setSettings }}>{children}</FitnessContext.Provider>
+  return <FitnessContext.Provider value={{ fitness, storageError, start, updateActive, finish, save, remove, addComment, setSettings }}>{children}</FitnessContext.Provider>
 }
 export const useFitness = () => useContext(FitnessContext)

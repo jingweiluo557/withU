@@ -7,7 +7,7 @@
 .dr-header p { color:#ad9687;font-size:8px;letter-spacing:.4px;margin-top:5px;white-space:nowrap; }
 .dr-header .feedback-button { padding:8px 9px;font-size:10px;gap:4px; }
 .dr-header-more { display:flex;align-items:center;justify-content:center;width:22px;min-height:33px;color:#ab9384;margin-left:-5px; }
-.dr-page-body { padding:0 20px 16px; }
+.dr-page-body { padding:0 20px 66px; }
 .dr-couple-and-view { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 3px 15px;border-bottom:1px dashed #e8d9d0; }
 .dr-couple-names { display:flex;flex-direction:column;gap:8px; }
 .dr-couple-names>div { display:flex;align-items:center;gap:6px; }
@@ -193,7 +193,7 @@
 .dr-form .dr-checkbox-label { flex-direction:row;align-items:center;gap:9px;font-size:10px; }
 .dr-checkbox-label input { accent-color:#b98d96; }
 .dr-center { margin:8px auto 0; }
-.dr-fab { position:fixed;bottom:100px;right:max(19px,calc((100vw - 480px)/2 + 20px));z-index:35;width:47px;height:47px;display:flex;align-items:center;justify-content:center;background:#c1909b;color:#fffaf7;border:4px solid #fcf7f3;border-radius:50%;box-shadow:0 5px 13px #9b6c7426; }
+.dr-fab { position:fixed;bottom:calc(var(--nav-height) + var(--viewport-gap) + 16px);right:max(19px,calc((100vw - 480px)/2 + 20px));z-index:35;width:47px;height:47px;display:flex;align-items:center;justify-content:center;background:#c1909b;color:#fffaf7;border:4px solid #fcf7f3;border-radius:50%;box-shadow:0 5px 13px #9b6c7426; }
 .dr-fab:hover { background:#b9818e; }
 .dr-quick-menu { display:flex;flex-direction:column;gap:8px; }
 .dr-quick-menu>button { display:flex;gap:12px;align-items:center;border:1px solid #ebdcd0;border-radius:14px;padding:12px;text-align:left; }
@@ -280,3 +280,5 @@
 .focus-length [role=group] button {flex:1;background:#fffaf5d9;border-radius:13px;border:1px solid #e8d7cd}
 .focus-length [aria-pressed=true] {background:#f6dcdc!important;border-color:#dcaaad!important;color:#9d5668;font-weight:600}
 .focus-length>div:first-child button {color:#9f5b68;font-weight:600}
+.focus-reminders { padding:14px;border-radius:15px;background:#f9eeeb; }
+.focus-reminders p { margin:5px 0 0 23px;color:#986e68;font-size:11px;line-height:1.7; }

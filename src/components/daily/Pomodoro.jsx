@@ -1,3 +1,4 @@
+import { notificationPermission, requestTimerPermission } from '../../lib/timerReminders.js'
 import { useSpace, useImage } from '../../context/SpaceContext.jsx'
 import { uploadImage, removeImage } from '../../services/media.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -14,6 +15,8 @@ export function Pomodoro({ onBack, onFeedback, onGoal, notify }) {
   const [now, setNow] = useState(Date.now())
   const [sheet, setSheet] = useState(null)
   const [settings, setSettings] = useState(data.pomodoroSettings)
+  const [permission, setPermission] = useState(notificationPermission)
+  const [asking, setAsking] = useState(false)
   const [uploading, setUploading] = useState(false)
   const imageInput = useRef(null)
   useEffect(() => {
@@ -42,8 +45,20 @@ export function Pomodoro({ onBack, onFeedback, onGoal, notify }) {
 
   const inProgress=timer.running || timer.status==='paused'
   function editMinutes() {
+    setPermission(notificationPermission())
     setSettings(data.pomodoroSettings)
     setSheet({type:'settings'})
+  }
+  async function toggleNotifications(enabled) {
+    if (!enabled) {
+      setSettings(previous => ({...previous, notificationsEnabled:false}))
+      return
+    }
+    setAsking(true)
+    const result = await requestTimerPermission()
+    setPermission(result)
+    setSettings(previous => ({...previous, notificationsEnabled:result === 'granted'}))
+    setAsking(false)
   }
   async function usePreset(focusMin) {
     if(focusMin===data.pomodoroSettings.focusMin) return
@@ -87,7 +102,19 @@ export function Pomodoro({ onBack, onFeedback, onGoal, notify }) {
       <section className="dr-focus-summary"><div><span>今天已经认真了 <b>{formatMinutes(study.focusedMin)}</b></span><button onClick={() => onGoal(today)}>目标 {formatMinutes(study.targetMin)}<Settings2 size={11}/></button></div><div className="dr-progress-track"><span style={{ width: `${percent}%` }}/></div><footer><span><Timer size={12}/>× {study.pomodoroCount}<small>完成番茄</small></span><span>{room.people.partner.label}也专注了 {formatMinutes(study.partnerFocusedMin)}<Heart size={11}/></span></footer></section>
     </div>
     {sheet?.type === 'background' && <Sheet title="选一片喜欢的风景" subtitle="背景会加上柔光，让每一秒都清楚可见。" onClose={() => setSheet(null)}><input ref={imageInput} className="sr-only" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={upload} aria-label="上传番茄钟背景"/><button className="dr-upload-background" onClick={() => imageInput.current?.click()} disabled={uploading}><ImagePlus size={19}/>{uploading ? '正在收藏风景…' : '上传本地图片'}<span>{room.cloud?'自动压缩':'小于 1.5MB'}</span></button><div className="dr-background-options">{BG_PRESETS.map((background) => <button key={background.id} onClick={async () => { if (await changeBackground(background.id)) { setSheet(null); notify('专注的小风景已更换') } }} className={data.pomodoroBg === background.id ? 'active' : ''}><span className={`dr-background-swatch dr-bg-${background.id}`}>{background.id === data.pomodoroBg && <Check size={18}/>}</span>{background.label}</button>)}</div><button className="cancel-button" onClick={async () => { if (await changeBackground('default')) { setSheet(null); notify('已恢复粉白默认背景') } }}><RotateCcw size={13}/>恢复默认</button></Sheet>}
-    {sheet?.type === 'settings' && <Sheet title="按你的节奏，认真一会儿" subtitle={inProgress ? '本轮不变，下轮使用新时长（1–180 分钟）。' : '每轮 1–180 分钟，选择舒服的节奏。'} onClose={() => setSheet(null)}><form className="dr-form" onSubmit={async (event) => { event.preventDefault(); const next = { ...settings }; for (const item of Object.values(TIMER_MODES)) next[item.field] = Number(next[item.field]); if (Object.values(TIMER_MODES).every((item) => Number.isInteger(next[item.field]) && next[item.field] >= 1 && next[item.field] <= 180) && await setPomodoroSettings(next)) { setSheet(null); notify('番茄钟设置已更新') } }}><div className="dr-form-row dr-three-fields">{Object.values(TIMER_MODES).map((item) => <label key={item.field}>{item.label}（分钟）<input type="number" inputMode="numeric" step={1} min={1} max={180} value={settings[item.field]} onChange={(event) => setSettings({ ...settings, [item.field]: event.target.value })} required/></label>)}</div><label className="dr-checkbox-label"><input type="checkbox" checked={settings.autoComplete} onChange={(event) => setSettings({ ...settings, autoComplete: event.target.checked })}/><span>完整专注结束后，自动完成关联任务</span></label><button className="primary-button" type="submit"><Check size={16}/>保存番茄钟设置</button></form></Sheet>}
+    {sheet?.type === 'settings' && <Sheet title="按你的节奏，认真一会儿" subtitle={inProgress ? '本轮不变，下轮使用新时长（1–180 分钟）。' : '每轮 1–180 分钟，选择舒服的节奏。'} onClose={() => setSheet(null)}><form className="dr-form" onSubmit={async (event) => { event.preventDefault(); const next = { ...settings }; for (const item of Object.values(TIMER_MODES)) next[item.field] = Number(next[item.field]); if (Object.values(TIMER_MODES).every((item) => Number.isInteger(next[item.field]) && next[item.field] >= 1 && next[item.field] <= 180) && await setPomodoroSettings(next)) { setSheet(null); notify('番茄钟设置已更新') } }}><div className="dr-form-row dr-three-fields">{Object.values(TIMER_MODES).map((item) => <label key={item.field}>{item.label}（分钟）<input type="number" inputMode="numeric" step={1} min={1} max={180} value={settings[item.field]} onChange={(event) => setSettings({ ...settings, [item.field]: event.target.value })} required/></label>)}</div><label className="dr-checkbox-label"><input type="checkbox" checked={settings.autoComplete} onChange={(event) => setSettings({ ...settings, autoComplete: event.target.checked })}/><span>完整专注结束后，自动完成关联任务</span></label>
+      <div className="focus-reminders">
+        <label className="dr-checkbox-label">
+          <input type="checkbox" checked={Boolean(settings.notificationsEnabled && permission==='granted')}
+            disabled={asking || permission==='unsupported' || permission==='denied'}
+            onChange={event=>toggleNotifications(event.target.checked)}/>
+          <span>专注和休息结束时发送系统通知</span>
+        </label>
+        <p>{permission==='unsupported' ? '当前浏览器暂不支持系统通知，站内提醒仍会显示。'
+          : permission==='denied' ? '浏览器已关闭通知，可在网站权限中开启。站内提醒仍会显示。'
+          : '请保持网页打开。浏览器暂停后台运行时，返回页面会补提醒。'}</p>
+      </div>
+      <button className="primary-button" type="submit" disabled={asking}><Check size={16}/>保存番茄钟设置</button></form></Sheet>}
     {sheet?.type === 'reset' && <Sheet title="给这一轮画个小句号？" subtitle="重置会清空本轮计时，之前累计的学习时长会保留。" onClose={() => setSheet(null)}><button className="primary-button" onClick={async () => { if(await completeTimer(true, sheet.mode)) setSheet(null) }}>记录已专注时间并重置</button><button className="cancel-button" onClick={() => { resetTimer(sheet.mode); setSheet(null); notify('本轮已重置') }}>直接重置这一轮</button><button className="text-button dr-center" onClick={() => setSheet(null)}>继续留在这一刻</button></Sheet>}
   </div>
 }

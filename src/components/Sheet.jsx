@@ -10,7 +10,7 @@ export function Sheet({ title, subtitle, children, onClose, className = '' }) {
     const previous = document.activeElement
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    panel.current?.focus()
+    panel.current?.focus({ preventScroll: true })
     const onKey = (event) => {
       if (event.key === 'Escape') closeRef.current()
       if (event.key === 'Tab') {
@@ -22,7 +22,7 @@ export function Sheet({ title, subtitle, children, onClose, className = '' }) {
       }
     }
     document.addEventListener('keydown', onKey)
-    return () => { document.body.style.overflow = previousOverflow; document.removeEventListener('keydown', onKey); previous?.focus() }
+    return () => { document.body.style.overflow = previousOverflow; document.removeEventListener('keydown', onKey); previous?.focus({ preventScroll: true }) }
   }, [])
   return createPortal(<div className="sheet-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
     <section ref={panel} tabIndex={-1} className={`sheet ${className}`} role="dialog" aria-modal="true" aria-label={title}>
