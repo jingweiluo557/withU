@@ -22,6 +22,7 @@ export async function createDb() {
   `)
   await db.exec(await readFile(new URL('../supabase/migrations/001_with_u.sql',import.meta.url),'utf8'))
   await db.exec(await readFile(new URL('../supabase/migrations/002_daily_and_profiles.sql',import.meta.url),'utf8'))
+  await db.exec(await readFile(new URL('../supabase/migrations/004_partner_period.sql',import.meta.url),'utf8'))
   await db.exec('set role authenticated')
   return db
 }

@@ -2,14 +2,16 @@ export function partnerLabel(gender) {
   return gender==='female'?'他':gender==='male'?'她':'对方'
 }
 
-const emptyPeriod={records:[],cycleDays:28,durationDays:5,lastStart:null}
-
-export function periodView(data,gender) {
-  const mine=gender==='female'
+export function periodView(data, gender, partner) {
+  const helping = gender === 'male'
+  // Local demo profiles share a single calendar. Cloud calendars are member-owned.
+  const key = helping && data.partnerPeriod ? 'partnerPeriod' : 'period'
+  const canHelp = !data.partnerPeriod || (partner?.gender === 'female' && !!partner.user_id)
   return {
-    editable:mine,
-    title:gender==='male'?'她的生理期':'生理期记录',
-    period:gender==='male'?data.partnerPeriod || emptyPeriod:data.period,
-    needsProfile:!gender,
+    key, helping,
+    editable: gender === 'female' || (helping && canHelp),
+    title: helping ? '她的生理期' : '生理期记录',
+    period: data[key],
+    needsProfile: !gender,
   }
 }

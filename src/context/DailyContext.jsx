@@ -1,3 +1,4 @@
+import { periodView } from '../lib/profile.js'
 import { LocalAdapter } from '../adapters/LocalAdapter.js'
 import { useSpace } from './SpaceContext.jsx'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
@@ -132,28 +133,34 @@ export function DailyProvider({ children }) {
       return saved
     } catch { setStorageError('背景图片未能保存，请选择更小的图片后重试。'); return false }
   }
-  const canRecord=space.people.me.gender==='female'
+  const cycle = periodView(data, space.people.me.gender, space.people.partner)
+  const updatePeriod = (update) => cycle.editable && commit(previous => ({
+    ...previous, [cycle.key]: update(previous[cycle.key]),
+  }))
   async function startPeriod(date) {
-    if(!canRecord) return {error:'当前仅可查看记录。'}
-    if (dataRef.current.period.records.some((record) => !record.end)) return { error: '先记录这一次的结束日期，再开启新的记录吧。' }
-    if (dataRef.current.period.records.some((record) => date >= record.start && date <= record.end)) return { error: '这一天已经有经期记录啦。' }
-    const latest = [...dataRef.current.period.records].sort((a, b) => b.start.localeCompare(a.start))[0]
+    if(!cycle.editable) return {error:'当前仅可查看记录。'}
+    if (dataRef.current[cycle.key].records.some((record) => !record.end)) return { error: '先记录这一次的结束日期，再开启新的记录吧。' }
+    if (dataRef.current[cycle.key].records.some((record) => date >= record.start && date <= record.end)) return { error: '这一天已经有经期记录啦。' }
+    const latest = [...dataRef.current[cycle.key].records].sort((a, b) => b.start.localeCompare(a.start))[0]
     if (latest && date <= latest.end) return { error: '新一轮开始日期应晚于上一轮结束日期。' }
-    const ok = await commit((previous) => {
-      const records = [...previous.period.records, { id: crypto.randomUUID(), start: date, end: null }].sort((a, b) => a.start.localeCompare(b.start))
-      return { ...previous, period: { ...previous.period, records, lastStart: records.at(-1).start } }
+    const ok = await updatePeriod(period => {
+      const records = [...period.records, { id: crypto.randomUUID(), start: date, end: null }].sort((a, b) => a.start.localeCompare(b.start))
+      return { ...period, records, lastStart: records.at(-1).start }
     })
     return { ok }
   }
   async function endPeriod(date) {
-    if(!canRecord) return {error:'当前仅可查看记录。'}
-    const current = dataRef.current.period.records.find((record) => !record.end && record.start <= date)
+    if(!cycle.editable) return {error:'当前仅可查看记录。'}
+    const current = dataRef.current[cycle.key].records.find((record) => !record.end && record.start <= date)
     if (!current) return { error: '这一天没有正在进行的记录，先标记开始日期吧。' }
-    return { ok: await commit((previous) => ({ ...previous, period: { ...previous.period, records: previous.period.records.map((record) => record.id === current.id ? { ...record, end: date } : record) } })) }
+    const ok = await updatePeriod(period => ({
+      ...period, records: period.records.map(record => record.id === current.id ? { ...record, end: date } : record),
+    }))
+    return { ok }
   }
-  const setPeriodSettings = (cycleDays, durationDays) => canRecord && commit((previous) => ({ ...previous, period: { ...previous.period, cycleDays, durationDays } }))
+  const setPeriodSettings = (cycleDays, durationDays) => updatePeriod(period => ({ ...period, cycleDays, durationDays }))
 
-  return <DailyContext.Provider value={{ data, getDay: (date) => getDay(data, date), storageError, notice, setMeal, addTask, toggleTask, removeTask, setGoal, setWeight, startTimer, pauseTimer, resetTimer, completeTimer, linkTask, setPomodoroSettings, setBackground, startPeriod, endPeriod, setPeriodSettings }}>{children}</DailyContext.Provider>
+  return <DailyContext.Provider value={{ data, cycle, getDay: (date) => getDay(data, date), storageError, notice, setMeal, addTask, toggleTask, removeTask, setGoal, setWeight, startTimer, pauseTimer, resetTimer, completeTimer, linkTask, setPomodoroSettings, setBackground, startPeriod, endPeriod, setPeriodSettings }}>{children}</DailyContext.Provider>
 }
 
 export const useDaily = () => useContext(DailyContext)

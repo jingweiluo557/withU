@@ -68,15 +68,25 @@ test('Pair day, midnight catch-up, no unissued answers and gender-based period w
   const period={table:'period_records',id:'record',payload:{start:'2026-01-02',end:null}}
   await assert.rejects(write(alice,period),/row-level security/)
   await assert.rejects(write(alice,{table:'special_days',id:'1',payload:{type:'生理期'}}),/row-level security/)
-  await write(bob,period)
+  await write(alice,{...period,user_id:bob})
+  await assert.rejects(write(bob,{...period,id:'duplicate'}),/STALE_OR_FORBIDDEN/)
   const partnerRecord=(await snapshot(alice)).rows.period_records[0]
   assert.equal(partnerRecord.user_id,bob)
+  assert.deepEqual((await snapshot(bob)).rows.period_records,[partnerRecord])
   await assert.rejects(write(alice,{...period,...partnerRecord,op:'delete'}),/STALE_OR_FORBIDDEN/)
   await manage(bob,'profile','male')
   await assert.rejects(write(bob,{...period,...partnerRecord,op:'delete'}),/STALE_OR_FORBIDDEN/)
+  await assert.rejects(write(alice,{...period,...partnerRecord}),/STALE_OR_FORBIDDEN/)
   await manage(bob,'profile','female')
   await write(bob,{...period,...partnerRecord,payload:{...period.payload,end:'2026-01-03'}})
+  await assert.rejects(write(alice,{...period,...partnerRecord}),/STALE_OR_FORBIDDEN/)
+  await write(bob,{...period,id:'next',payload:{start:'2026-02-01',end:null}})
+  const next=(await snapshot(alice)).rows.period_records.find(r=>r.id==='next')
+  await write(alice,{...period,...next,payload:{...next.payload,end:'2026-02-06'}})
+  assert.equal((await snapshot(bob)).rows.period_records.find(r=>r.id==='next').payload.end,'2026-02-06')
   await manage(eve,'create','female')
+  await assert.rejects(write(alice,{...period,user_id:eve}),/row-level security/)
+  await assert.rejects(write(alice,{table:'weight_records',id:'2026-02-06',user_id:bob,payload:{kg:52}}),/row-level security/)
   assert.equal((await snapshot(eve)).rows.daily_questions.length,0)
   await db.exec(`reset role;
     update public.daily_questions set published_on=published_on-2;

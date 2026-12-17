@@ -1,7 +1,7 @@
 # Supabase 配置
 
 1. 在 [Supabase Dashboard](https://supabase.com/dashboard) 使用 GitHub 登录并创建 Free 组织和新项目。选择实际网络延迟较低的区域，数据库密码保存在本人的密码管理器中。项目管理账号和应用内用户账号分别授权，另一位用户不需要成为项目管理员。
-2. 打开 SQL Editor，新建查询，在新项目完整运行 [001_with_u.sql](../supabase/migrations/001_with_u.sql) 一次。然后依次运行 [002_daily_and_profiles.sql](../supabase/migrations/002_daily_and_profiles.sql) 和 [003_midnight.sql](../supabase/migrations/003_midnight.sql)。已有数据库只执行尚未应用的增量脚本。
+2. 打开 SQL Editor，新建查询，在新项目完整运行 [001_with_u.sql](../supabase/migrations/001_with_u.sql) 一次。然后依次运行 [002_daily_and_profiles.sql](../supabase/migrations/002_daily_and_profiles.sql)、[003_midnight.sql](../supabase/migrations/003_midnight.sql) 和 [004_partner_period.sql](../supabase/migrations/004_partner_period.sql)。已有数据库只执行尚未应用的增量脚本。
 3. 在 Storage 检查私有桶 withu。允许 WebP、PNG、JPEG，单文件上限 2 MiB。访问规则在 storage.objects，路径依次为房间 ID、上传者 ID、用途、文件名。文件读取使用 30 分钟签名链接，获取链接者在有效期内可访问，请勿转发。禁止改为公共桶。
 4. 在 Database 的 Publications 检查 supabase_realtime 包含 public.spaces。每次个人记录变动都由同一事务更新所属空间的 revision。浏览器订阅这一行，收到变化再按权限读取数据，避免将整篇日记放进广播。前台每 10 秒检查版本并在恢复连接、返回前台时补查。
 5. 在 Authentication 的 URL Configuration 中设置 Site URL 为 Pages 站点根地址，包含仓库路径和末尾斜杠。将同一地址加入 Redirect URLs。本地调试按需单独加入 http://127.0.0.1:5173/ 。正式环境不要使用宽泛通配符。

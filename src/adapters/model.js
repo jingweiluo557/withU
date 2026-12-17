@@ -1,5 +1,5 @@
 import { createEmptyDay, defaultPomodoroSettings } from '../data/dailyMock.js'
-import { partnerLabel } from '../lib/profile.js'
+import { partnerLabel, periodView } from '../lib/profile.js'
 import { cloudQuestions } from '../lib/questions.js'
 import { dateKey } from '../lib/diary.js'
 import { daysBetween, isDate } from '../lib/daily.js'
@@ -66,8 +66,8 @@ export function project(snapshot, uid) {
     days:Math.max(1,daysBetween(space.together_since,dateKey(new Date()))+1)}
 }
 
-// Flatten only editable fields. The other person's data never enters a personal write.
-function serialize(section, data, uid) {
+// Flatten only editable fields, keeping the original owner for shared records.
+function serialize(section, data, {uid, people}) {
   const result = new Map()
   const put = (table,id,payload,user_id=uid) => result.set([table,user_id,id].join(':'),{table,user_id,id,payload})
   if (section==='daily') {
@@ -80,8 +80,12 @@ function serialize(section, data, uid) {
       }
     }
     for (const r of data.weight) if (r.me!=null) put('weight_records',r.date,{kg:r.me})
-    for (const {id,start,end} of data.period.records) put('period_records',id,{start,end})
-    put('period_records','preferences',{cycleDays:data.period.cycleDays,durationDays:data.period.durationDays})
+    const { editable, helping, period } = periodView(data, people.me.gender, people.partner)
+    if (editable) {
+      const owner = helping ? people.partner.user_id : uid
+      for (const {id,start,end} of period.records) put('period_records',id,{start,end},owner)
+      put('period_records','preferences',{cycleDays:period.cycleDays,durationDays:period.durationDays},owner)
+    }
     if (data.timer) put('study_sessions','current',data.timer)
     put('user_settings','focus',data.pomodoroSettings)
     put('user_settings','background',{path:data.pomodoroBg})
@@ -100,8 +104,8 @@ export function mutation(model,table,id,payload,user_id=model.uid) {
   return {table,id,user_id,version:row?.version,op:payload==null?'delete':'save',payload}
 }
 export function changesFor(model,section,next) {
-  const previous=serialize(section,model[section],model.uid)
-  const current=serialize(section,next,model.uid)
+  const previous=serialize(section,model[section],model)
+  const current=serialize(section,next,model)
   const changes=[]
   for (const key of new Set([...previous.keys(),...current.keys()])) {
     const old=previous.get(key), value=current.get(key)
