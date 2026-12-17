@@ -1,5 +1,6 @@
 import {usePartnerLabel} from '../../context/SpaceContext.jsx'
 import { cloud } from '../../services/supabase.js'
+import { kinds } from '../../lib/planner.js'
 import { useState } from 'react'
 import { Check, Heart, Plus } from 'lucide-react'
 import { Sheet } from '../Sheet.jsx'
@@ -9,13 +10,24 @@ export function TaskForm({ date, perspective, onClose, notify }) {
   const pronoun=usePartnerLabel()
   const { addTask } = useDaily()
   const [title, setTitle] = useState(''), [duration, setDuration] = useState('30')
-  const [owner, setOwner] = useState(perspective === 'both' ? 'shared' : cloud?'me':perspective)
+  const [owner, setOwner] = useState(!cloud && perspective==='partner'?'partner':'me')
+  const [kind,setKind]=useState('study')
+  const [priority,setPriority]=useState(false)
+  const [continuous,setContinuous]=useState(false)
   const [error, setError] = useState('')
   return <Sheet title="给今天一个小目标" subtitle={`${date} · 一点点认真，也会有回响。`} onClose={onClose}><form className="dr-form" onSubmit={async (event) => {
     event.preventDefault()
     if (!title.trim() || !Number.isInteger(Number(duration)) || Number(duration) < 1 || Number(duration) > 480) { setError('写下任务名称，预计时长填 1–480 分钟的整数吧。'); return }
-    if (await addTask(date, { title: title.trim(), durationMin: Number(duration), owner })) { onClose(); notify('今天的小目标，已认真记下 ♡') }
-  }}><label>想认真做的一件事<input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="比如，读完喜欢的那一章" maxLength={100} required/></label><div className="dr-form-row"><label>预计时长（分钟）<input type="number" value={duration} onChange={(event) => setDuration(event.target.value)} min={1} max={480} required/></label><label>这是谁的小目标<select value={owner} onChange={(event) => setOwner(event.target.value)}><option value="me">我的</option>{!cloud && <option value="partner">{pronoun}的</option>}<option value="shared">共同的</option></select></label></div>{error && <p className="form-error" role="alert">{error}</p>}<button className="primary-button" type="submit"><Plus size={16}/>添加学习任务</button><button className="cancel-button" type="button" onClick={onClose}>取消</button></form></Sheet>
+    if (await addTask(date, { title: title.trim(), durationMin: Number(duration), kind,priority,continuous,owner })) { onClose(); notify('今天的小目标，已认真记下 ♡') }
+  }}><label>想认真做的一件事<input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="比如，读完喜欢的那一章" maxLength={100} required/></label>
+    <div className="plan-switch" role="group" aria-label="任务分类">
+      {Object.entries(kinds).map(([key,label])=><button key={key} type="button" aria-pressed={kind===key}
+        onClick={()=>{setKind(key);setContinuous(key==='fitness')}}>{label}</button>)}
+    </div>
+    <label className="dr-checkbox-label"><input type="checkbox" checked={priority} onChange={e=>setPriority(e.target.checked)}/>★ 今日优先</label>
+    <label className="dr-checkbox-label"><input type="checkbox" checked={continuous} onChange={e=>setContinuous(e.target.checked)}/>需要连续完成</label>
+    <div className="dr-form-row"><label>预计时长（分钟）<input type="number" value={duration} onChange={(event) => setDuration(event.target.value)} min={1} max={480} required/></label><label>这是谁的小目标<select value={owner} onChange={(event) => setOwner(event.target.value)}><option value="me">我的</option>{!cloud && <option value="partner">{pronoun}的</option>}<option value="shared">共同的</option></select></label></div>
+    {owner==='shared' && <p className="local-hint">共同任务计入两人的计划，一人勾选即共同完成。专注时长各自累计。</p>}{error && <p className="form-error" role="alert">{error}</p>}<button className="primary-button" type="submit"><Plus size={16}/>添加任务</button><button className="cancel-button" type="button" onClick={onClose}>取消</button></form></Sheet>
 }
 
 export function GoalForm({ date, perspective, onClose, notify }) {
@@ -24,7 +36,7 @@ export function GoalForm({ date, perspective, onClose, notify }) {
   const study = getDay(date).study
   const [hours, setHours] = useState(String((!cloud && perspective === 'partner' ? study.partnerTargetMin : study.targetMin) / 60))
   const [owner, setOwner] = useState(cloud?'me':perspective)
-  return <Sheet title="留一点时间，给成长" subtitle="目标可以很小，按自己的节奏就好。" onClose={onClose}><form className="dr-form" onSubmit={async (event) => { event.preventDefault(); const minutes = Math.round(Number(hours) * 60); if (minutes >= 5 && minutes <= 1440 && await setGoal(date, minutes, owner)) { onClose(); notify('学习目标已更新') } }}><label>每天想专注多久（小时）<input aria-label="目标时长（小时）" type="number" value={hours} onChange={(event) => setHours(event.target.value)} min={.1} max={24} step={.1} required/></label><label>应用到<select value={owner} onChange={(event) => setOwner(event.target.value)}><option value="me">我的目标</option>{!cloud && <><option value="partner">{pronoun}的目标</option><option value="both">我们共同的目标</option></>}</select></label><button className="primary-button" type="submit"><Check size={16}/>保存目标</button></form></Sheet>
+  return <Sheet title="留一点时间，给成长" subtitle="目标可以很小，按自己的节奏就好。" onClose={onClose}><form className="dr-form" onSubmit={async (event) => { event.preventDefault(); const minutes = Math.round(Number(hours) * 60); if (minutes >= 5 && minutes <= 1440 && await setGoal(date, minutes, owner)) { onClose(); notify('专注目标已更新') } }}><label>每天想专注多久（小时）<input aria-label="目标时长（小时）" type="number" value={hours} onChange={(event) => setHours(event.target.value)} min={.1} max={24} step={.1} required/></label><label>应用到<select value={owner} onChange={(event) => setOwner(event.target.value)}><option value="me">我的目标</option>{!cloud && <><option value="partner">{pronoun}的目标</option><option value="both">我们共同的目标</option></>}</select></label><button className="primary-button" type="submit"><Check size={16}/>保存目标</button></form></Sheet>
 }
 
 export function WeightForm({ date, onClose, notify }) {

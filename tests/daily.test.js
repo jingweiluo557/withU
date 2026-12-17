@@ -39,12 +39,13 @@ test('deadline-based countdown supports pause and refresh without resetting elap
   assert.equal(remainingSeconds(restored.timer, now + 960000), 1350)
 })
 
-test('completed focus credits once, completes the linked task and survives another settlement', () => {
+test('completed focus credits once, leaves unfinished work open and survives another settlement', () => {
   const state = { ...initialDailyRecords, timer: running() }
   const completed = finishTimer(state, now + 25 * 60000)
   assert.equal(getDay(completed, '2026-12-15').study.focusedMin, 175)
   assert.equal(getDay(completed, '2026-12-15').study.pomodoroCount, 6)
-  assert.ok(getDay(completed, '2026-12-15').study.tasks.find((task) => task.id === 'task-words').done)
+  assert.equal(getDay(completed, '2026-12-15').study.tasks.find((task) => task.id === 'task-words').done,false)
+  assert.equal(getDay(completed,'2026-12-15').study.work['task-words'],25)
   assert.equal(finishTimer(completed, now + 26 * 60000), completed)
   assert.equal(getDay(state, '2026-12-15').study.focusedMin, 150)
 })

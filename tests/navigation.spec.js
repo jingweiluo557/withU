@@ -24,7 +24,7 @@ test('four tabs, home album, deep links and fixed controls on a narrow screen', 
   await expect(selected).toHaveText('记录')
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
   await aligned()
-  await page.getByRole('button',{name:'添加今日学习任务'}).click()
+  await page.getByRole('button',{name:'添加今日任务'}).click()
   await page.getByLabel('想认真做的一件事').focus()
   await page.setViewportSize({ width:320,height:395 })
   await aligned()
@@ -46,7 +46,7 @@ test('four tabs, home album, deep links and fixed controls on a narrow screen', 
 test('keyboard pans and resizes only the visual viewport, then returns to full height', async ({page})=>{
   await page.setViewportSize({width:390,height:844})
   await page.goto('/daily/study')
-  await page.getByText('添加今日学习任务').click()
+  await page.getByText('添加今日任务').click()
   await page.getByLabel('想认真做的一件事').focus()
   const keyboard = (height, offsetTop) => page.evaluate(([h,y])=>{
     Object.defineProperty(visualViewport,'height',{value:h,configurable:true})

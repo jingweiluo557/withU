@@ -1,0 +1,38 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { gapsFor, timeAdvice, taskProgress, planFor } from '../src/lib/planner.js'
+import { createTimer,finishTimer,getDay } from '../src/lib/daily.js'
+import { initialDailyRecords } from '../src/data/dailyMock.js'
+
+const task=(durationMin,extra={})=>({id:'a',owner:'me',durationMin,title:'上肢训练',kind:'fitness',continuous:true,...extra})
+const prefs={end:'22:30',blocks:[['21:25','21:50']]}
+test('overlapping or elapsed appointments and fragmented slots',()=>{
+  assert.deepEqual(gapsFor(1260,{...prefs,blocks:[['21:40','21:50'],['21:25','21:45'],['18:00','19:00']]}),[[1260,1285],[1310,1350]])
+  const summary=timeAdvice({tasks:[task(45)]},1260,prefs)
+  assert.equal(summary.available,65)
+  assert.match(summary.title,/空档/)
+  assert.match(timeAdvice({tasks:[task(32),task(31)]},1260,prefs).title,/排不开/)
+  assert.equal(timeAdvice({tasks:[task(45)]},1260).available,90)
+  assert.equal(timeAdvice({tasks:[task(45)]},1351).available,0)
+})
+test('planned weights, independent shared effort, manual estimates and rest',()=>{
+  const study={tasks:[task(45,{done:true}),task(55,{id:'b',owner:'shared'})],work:{b:20},partnerWork:{b:7}}
+  assert.equal(planFor(study,'me').percent,45)
+  assert.equal(planFor(study,'partner').tasks[0].left,48)
+  assert.equal(taskProgress(task(40,{id:'b',estimate:{minutes:17,at:12}}),study).left,9)
+  assert.equal(planFor({rest:true,tasks:[]},'me').rest,true)
+  assert.match(timeAdvice({...study,work:{b:60}},1260).title,/预计/)
+  assert.equal(planFor({...study,work:{b:60}},'me').percent,45)
+})
+test('two linked sessions credit once each and only an explicit preference can auto-complete at target',()=>{
+  const now=Date.parse('2026-12-15T10:00:00+08:00')
+  let state=initialDailyRecords
+  for(const [i,min] of [25,5].entries()){
+    const timer={...createTimer({...state.pomodoroSettings,autoComplete:true,focusMin:min},'focus','task-words',now),running:true,endsAt:now}
+    state=finishTimer({...state,timer},now)
+    const study=getDay(state,timer.recordDate).study
+    assert.equal(study.work['task-words'],i===0?25:30)
+    assert.equal(study.tasks.find(t=>t.id==='task-words').done,i===1)
+    assert.equal(finishTimer(state,now),state)
+  }
+})

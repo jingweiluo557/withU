@@ -1,5 +1,6 @@
 import { createEmptyDay, initialDailyRecords } from '../data/dailyMock.js'
 import { dateKey, parseDate } from './diary.js'
+import { taskProgress } from './planner.js'
 
 export const DAILY_STORAGE_KEY = 'with-u.daily.v1'
 export const BACKGROUND_STORAGE_KEY = 'pomodoro_bg'
@@ -44,12 +45,17 @@ export function finishTimer(state, now = Date.now(), early = false) {
   const minutes = Math.floor(seconds / 60)
   let next = state
   if (timer.mode === 'focus' && minutes > 0) {
-    next = changeDay(state, timer.recordDate, (day) => ({ ...day, study: {
-      ...day.study,
-      focusedMin: day.study.focusedMin + minutes,
-      pomodoroCount: day.study.pomodoroCount + 1,
-      tasks: day.study.tasks.map((task) => task.id === timer.taskId && timer.autoComplete && !early ? { ...task, done: true } : task),
-    } }))
+    next = changeDay(state, timer.recordDate, day => {
+      const study={ ...day.study, focusedMin:day.study.focusedMin+minutes, pomodoroCount:day.study.pomodoroCount+1 }
+      const target=study.tasks.find(t=>t.id===timer.taskId && t.owner!=='partner' && !t.done && !t.deferred)
+      if(target) {
+        const {spent,left}=taskProgress(target,study)
+        study.work={...study.work,[target.id]:spent+minutes}
+        if(timer.autoComplete && !early && left>0 && left<=minutes && target.owner==='me')
+          study.tasks=study.tasks.map(t=>t===target?{...t,done:true}:t)
+      }
+      return {...day,study}
+    })
   }
   return { ...next, timer: { ...timer, remainingSec: 0, endsAt: null, running: false, status: 'completed' }, creditedSessions: [...state.creditedSessions, timer.id].slice(-200) }
 }

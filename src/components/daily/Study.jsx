@@ -1,31 +1,197 @@
-import {usePartnerLabel} from '../../context/SpaceContext.jsx'
-import { cloud } from '../../services/supabase.js'
-import { BookOpen, Check, ChevronRight, Clock3, Plus, Timer, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Check, ChevronRight, Plus, SlidersHorizontal, Timer, Trash2 } from 'lucide-react'
+import { useSpace } from '../../context/SpaceContext.jsx'
 import { useDaily } from '../../context/DailyContext.jsx'
-import { formatMinutes, progressPercent } from '../../lib/daily.js'
+import { useFitness } from '../../context/FitnessContext.jsx'
+import { CatAvatar } from '../Illustrations.jsx'
+import { Sheet } from '../Sheet.jsx'
+import { dateKey } from '../../lib/diary.js'
+import { duration, kinds, planFor, taskProgress, timeAdvice, usualHours } from '../../lib/planner.js'
 import { DailyDate, DailyHeader, Perspective } from './DailyShared.jsx'
 import { StudyBars } from './DailyCharts.jsx'
+import './planner.css'
 
-export function StudyProgress({ study, perspective, onGoal }) {
-  const pronoun=usePartnerLabel()
-  const partner = perspective === 'partner'
-  const minutes = partner ? study.partnerFocusedMin : study.focusedMin
-  const target = partner ? study.partnerTargetMin : study.targetMin
-  const percent = progressPercent(minutes, target)
-  return <div className="dr-study-progress"><div><span>{partner ? pronoun+'今日学习' : '今日学习'} <strong>{formatMinutes(minutes)}</strong><button disabled={cloud && partner} onClick={onGoal} aria-label="修改学习目标">/ 目标 {formatMinutes(target)}</button></span><b>{percent}<small>%</small></b></div><div className="dr-progress-track" role="progressbar" aria-label="学习目标完成率" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={{ width: `${percent}%` }}/></div>{perspective === 'both' && <p><span className="dr-soft-dot"/>{pronoun}今日专注 {formatMinutes(study.partnerFocusedMin)}</p>}</div>
+const hoursFor=(schedule,date)=>schedule?.exception?.date===date?schedule.exception.hours:schedule?.usual || usualHours
+
+function Hours({date,onClose}) {
+  const {data,saveHours}=useDaily()
+  const [once,setOnce]=useState(data.schedule?.exception?.date===date)
+  const [hours,setHours]=useState(hoursFor(data.schedule,date))
+  const [error,setError]=useState('')
+  function changeBlock(i,pair){
+    setHours({...hours,blocks:hours.blocks.map((v,j)=>i===j?pair:v)})
+  }
+  return <Sheet title="我的时间偏好" onClose={onClose}>
+    <form className="dr-form" onSubmit={async e=>{
+      e.preventDefault()
+      if(hours.blocks.some(([a,b])=>a>=b)) return setError('同一天里，结束时间需要晚于开始时间。')
+      if(await saveHours(date,hours,once)) onClose()
+    }}>
+      <div className="plan-switch">{[false,true].map(value=><button key={String(value)} type="button" aria-pressed={once===value}
+        onClick={()=>{setOnce(value);setError('');setHours(value?hoursFor(data.schedule,date):data.schedule?.usual || usualHours)}}>
+        {value?'仅今天':'平时'}
+      </button>)}</div>
+      <label>计划结束时间<input type="time" value={hours.end} required onChange={e=>setHours({...hours,end:e.target.value})}/></label>
+      {hours.blocks.map(([a,b],i)=><div className="plan-block" key={i}>
+        <label>占用开始<input type="time" value={a} required onChange={e=>changeBlock(i,[e.target.value,b])}/></label>
+        <label>占用结束<input type="time" value={b} required onChange={e=>changeBlock(i,[a,e.target.value])}/></label>
+        <button type="button" aria-label="移除时段" onClick={()=>setHours({...hours,blocks:hours.blocks.filter((_,j)=>j!==i)})}><Trash2 size={16}/></button>
+      </div>)}
+      <button className="dr-dashed-add" type="button" onClick={()=>setHours({...hours,blocks:[...hours.blocks,['12:00','13:00']]})}>＋ 固定占用时段</button>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <button className="primary-button">{once?'仅今天使用':'保存为平时安排'}</button>
+    </form>
+  </Sheet>
 }
 
-export function TaskList({ date, perspective, compact = false, onAdd, onDelete }) {
-  const pronoun=usePartnerLabel()
-  const { getDay, toggleTask } = useDaily()
-  const tasks = getDay(date).study.tasks.filter((task) => perspective === 'both' || task.owner === perspective || task.owner === 'shared')
-  const shown = compact ? tasks.slice(0, 3) : tasks
-  if (!tasks.length) return <div className="dr-empty-tasks"><BookOpen size={26} strokeWidth={1.2}/><p>今天的小目标，等你写下第一笔。</p><button onClick={onAdd}><Plus size={13}/>添加一个小目标</button></div>
-  return <div className="dr-task-list">{shown.map((task) => <div className={`dr-task ${task.done ? 'done' : ''}`} key={task.id}><button className="dr-task-toggle" disabled={cloud && task.owner==='partner'} role="checkbox" aria-checked={task.done} aria-label={`完成任务：${task.title}`} onClick={() => toggleTask(date, task.id)}><span>{task.done && <Check size={12}/>}</span><div><p>{task.title}</p><small>{task.owner === 'shared' ? '共同' : task.owner === 'partner' ? pronoun : '我'} · {task.done ? '已完成' : `预计 ${formatMinutes(task.durationMin)}`}</small></div></button>{!compact && (!cloud || task.owner!=='partner') && <button className="dr-task-delete" aria-label={`删除任务：${task.title}`} onClick={() => onDelete(task)}><Trash2 size={14}/></button>}</div>)}</div>
+function PersonPlan({study,owner}) {
+  const {people}=useSpace()
+  const {tasks,total,done,percent,rest}=planFor(study,owner)
+  const label=people[owner].label
+  const active=tasks.find(t=>!t.done && !t.deferred && t.spent)
+  const recent=done.slice(-2).map(t=>t.title).join('、')
+  return <div className={'plan-person '+owner}>
+    <CatAvatar variant={people[owner].color} size={39} label={label}/>
+    <div>
+      <div className="plan-line"><strong>{label}</strong>
+        <span>{total?'计划 '+duration(total)+' · '+done.length+'/'+tasks.length+' 项':rest?'今天休息':'还没安排'}</span>
+        <b>{total?percent+'%':'—'}</b>
+      </div>
+      <div className="plan-track" role="progressbar" aria-label={label+'的任务完成度'} aria-valuenow={percent}
+        aria-valuetext={total?percent+'%':rest?'今天休息':'还没安排'}>
+        {tasks.map(t=><i key={t.id} style={{flex:t.durationMin}} className={t.done?'done':''}>
+          {!t.done && <em style={{width:Math.min(100,100*t.spent/t.durationMin)+'%'}}/>}
+        </i>)}
+      </div>
+      {total>0 && <p>{recent?'已完成'+recent:active?'':'还没有完成项'}{active?(recent?' · ':'')+active.title+' 已投入 '+duration(active.spent):''}
+        {tasks.some(t=>t.deferred)?' · 已顺延 '+tasks.filter(t=>t.deferred).length+' 项':''}</p>}
+    </div>
+  </div>
+}
+
+export function StudyProgress({ study, perspective, date, compact=false }) {
+  const {data,setRest}=useDaily()
+  const [edit,setEdit]=useState(false)
+  const [now,setNow]=useState(()=>new Date())
+  useEffect(()=>{
+    const tick=()=>setNow(new Date())
+    const handle=setInterval(tick,30000)
+    document.addEventListener('visibilitychange',tick)
+    return ()=>{clearInterval(handle);document.removeEventListener('visibilitychange',tick)}
+  },[])
+  const mine=perspective!=='partner'
+  const today=date===dateKey(now)
+  const report=mine && today && timeAdvice(study,now.getHours()*60+now.getMinutes(),hoursFor(data.schedule,date))
+  const both=perspective==='both'
+  const complete=both && ['me','partner'].every(owner=>planFor(study,owner).percent===100)
+  return <div className="plan-overview">
+    {!compact && <div className="plan-line"><strong>{today?'今天的计划':'当日计划'}</strong>
+      {mine && today && <button onClick={()=>setEdit(true)}><SlidersHorizontal size={15}/>时间偏好</button>}
+    </div>}
+    {mine && <PersonPlan study={study} owner="me"/>}
+    {(both || !mine) && <PersonPlan study={study} owner="partner"/>}
+    {complete && <div className="plan-pair"><CatAvatar variant="ginger" size={30} label=""/>♥<CatAvatar variant="cream" size={30} label=""/> 一起完成啦</div>}
+    {!compact && report && <section className={'plan-note '+report.tone}>
+      <strong>{report.title}</strong>
+      {report.calc && <p>{report.calc}</p>}
+      <p>{report.advice}</p>
+      {!planFor(study,'me').total && <button onClick={()=>setRest(date,!study.rest)}>{study.rest?'取消休息':'今天休息'}</button>}
+    </section>}
+    {edit && <Hours date={date} onClose={()=>setEdit(false)}/>}
+  </div>
+}
+
+function Remaining({task,date}) {
+  const {editTask}=useDaily()
+  const [draft,setDraft]=useState(null)
+  function save(n){
+    setDraft(null)
+    if(Number.isInteger(n) && n>=1 && n<=1440 && n!==task.left)
+      return editTask(date,task.id,{estimate:{minutes:n,at:task.spent}})
+  }
+  return <div className="plan-adjust">
+    <button aria-label="减少五分钟" disabled={task.left<=1} onMouseDown={e=>e.preventDefault()} onClick={()=>save(Math.max(1,Number(draft??task.left)-5))}>−</button>
+    <label>还需<input type="number" inputMode="numeric" min={1} max={1440} step={1} aria-label={task.title+'还需多少分钟'}
+      value={draft??(task.left || '')} placeholder="待估" onFocus={e=>e.target.select()} onChange={e=>setDraft(e.target.value)}
+      onBlur={e=>save(e.target.valueAsNumber)} onKeyDown={e=>{if(e.key==='Enter')e.target.blur();if(e.key==='Escape')setDraft(null)}}/>分钟</label>
+    <button aria-label="增加五分钟" disabled={task.left>=1440} onMouseDown={e=>e.preventDefault()} onClick={()=>save(Math.min(1440,Number(draft??task.left)+5))}>＋</button>
+    {task.estimate && <button onClick={()=>editTask(date,task.id,{estimate:undefined})}>自动</button>}
+    {draft!==null && (!Number.isInteger(+draft)||+draft<1||+draft>1440) && <small>请输入 1–1440 的整数，做完可直接勾选。</small>}
+  </div>
+}
+
+export function TaskList({ date, perspective, compact=false, onAdd, onDelete }) {
+  const {people,cloud,saving}=useSpace()
+  const {getDay,toggleTask,editTask,moveTask,data}=useDaily()
+  const {fitness}=useFitness()
+  const study=getDay(date).study
+  const [error,setError]=useState('')
+  const [link,setLink]=useState('')
+  const tasks=study.tasks.filter(t=>perspective==='both' || t.owner===perspective || t.owner==='shared')
+  const workouts=fitness.records.filter(r=>r.date===date && r.user==='me' && !study.tasks.some(t=>t.workout===r.id))
+  if(!tasks.length) return <div className="dr-empty-tasks"><p>这一天还没安排任务。</p>{compact && perspective!=='partner' && <button onClick={onAdd}>＋ 添加任务</button>}</div>
+  return <div className="dr-task-list">
+    {(compact?tasks.slice(0,3):tasks).map(raw=>{
+      const t=taskProgress(raw,study,raw.owner==='partner'?'partner':'me')
+      const readOnly=cloud && t.owner==='partner'
+      const personal=t.owner==='me' && !compact
+      const active=data.timer?.taskId===t.id && ['running','paused'].includes(data.timer.status)
+      const workout=fitness.records.find(w=>w.id===t.workout && w.user===t.owner && w.date===date)
+      const owner=t.owner==='shared'?'共同':people[t.owner].label
+      return <div key={t.id} className="plan-entry">
+        <div className={'dr-task '+(t.done?'done':'')}>
+          <button className="dr-task-toggle" disabled={readOnly||!!t.deferred||saving} role="checkbox" aria-checked={t.done}
+            aria-label={'完成任务：'+t.title} onClick={()=>toggleTask(date,t.id)}>
+            <span>{t.done && <Check size={12}/>}</span>
+            <div><p>{t.priority && <b className="plan-star">★ </b>}{t.title}</p>
+              <small>{owner} · {kinds[t.kind] || '学习'} · {t.deferred?'已顺延':t.done?'已完成':'预计 '+duration(t.durationMin)}
+              {t.spent>0 && ' · 已专注 '+duration(t.spent)}{t.continuous && !t.done && ' · 连续'}
+              {workout?' · 已关联训练 '+duration(workout.durationMin):t.workout?' · 训练记录已移除':''}</small>
+            </div>
+          </button>
+          {personal && !t.done && <button className="plan-move" disabled={saving || active} onClick={async()=>{
+            setError('')
+            if(!await moveTask(date,t.id)) setError('请核对剩余时间、计时状态和次日任务，已开始的任务不能撤回。')
+          }}>{t.deferred?'撤销顺延':'顺延'}</button>}
+          {!compact && !readOnly && !t.deferred && <button className="dr-task-delete" aria-label={'删除任务：'+t.title} onClick={()=>onDelete(t)}><Trash2 size={14}/></button>}
+        </div>
+        {personal && !t.done && !t.deferred && <>
+          {!active && <Remaining date={date} task={t}/>}
+          {t.kind==='fitness' && workouts.length>0 && <button className="plan-link" onClick={()=>setLink(t.id)}>关联已完成的训练</button>}
+        </>}
+      </div>
+    })}
+    {error && <p className="form-error" role="alert">{error}</p>}
+    {link && <Sheet title="关联并完成任务" subtitle="选择当天的一次训练，训练时长只记录一次。" onClose={()=>setLink('')}>
+      {workouts.map(w=><button className="action-row" key={w.id} onClick={async()=>{
+        if(await editTask(date,link,{workout:w.id,done:true})) setLink('')
+      }}>{w.customContent || w.mainTag || '训练'} · {duration(w.durationMin)}</button>)}
+    </Sheet>}
+  </div>
 }
 
 export function Study({ date, onDate, perspective, onPerspective, onAdd, onGoal, onDelete, onFocus, onBack, onFeedback }) {
-  const { data, getDay } = useDaily()
-  const study = getDay(date).study
-  return <div className="dr-page page-enter"><DailyHeader title="每日学习规划" onBack={onBack} onFeedback={onFeedback}/><div className="dr-page-body"><div className="dr-detail-controls"><DailyDate date={date} onChange={onDate} compact/><Perspective value={perspective} onChange={onPerspective}/></div><div className="dr-detail-intro"><span className="handwritten">small steps, side by side</span><h2>每一点认真，<br/>都在悄悄发光。</h2></div><section className="dr-card"><div className="dr-study-top"><span><Clock3 size={15}/>今天的学习进度</span><button onClick={onGoal}>{cloud?'我的目标':'共同目标'}<ChevronRight size={12}/></button></div><StudyProgress study={study} perspective={perspective} onGoal={onGoal}/><button className="dr-focus-entry" onClick={onFocus}><span className="dr-focus-entry-icon"><Timer size={23} strokeWidth={1.4}/></span><div><h3>开启番茄钟</h3><p>专注时长自动计入学习记录。</p></div><ChevronRight size={15}/></button></section><section className="dr-card"><div className="dr-section-heading"><h3>今日任务清单</h3><span>{study.tasks.filter((task) => task.done).length} / {study.tasks.length} 已完成</span></div><TaskList date={date} perspective={perspective} onAdd={onAdd} onDelete={onDelete}/><button className="dr-dashed-add" onClick={onAdd}><Plus size={15}/>添加今日学习任务</button></section><section className="dr-card"><div className="dr-section-heading"><h3>近 7 日的认真</h3></div><StudyBars data={data} date={date}/></section><p className="dr-page-footnote">勾选任务不会增加专注时长。</p></div></div>
+  const {data,getDay}=useDaily()
+  const {cloud}=useSpace()
+  const study=getDay(date).study
+  const tasks=study.tasks.filter(t=>perspective==='both'||t.owner===perspective||t.owner==='shared')
+  const today=date===dateKey(new Date())
+  return <div className="dr-page page-enter">
+    <DailyHeader title="任务清单" onBack={onBack} onFeedback={onFeedback}/>
+    <div className="dr-page-body">
+      <div className="dr-detail-controls"><DailyDate date={date} onChange={onDate} compact/><Perspective value={perspective} onChange={onPerspective}/></div>
+      <section className="dr-card"><StudyProgress date={date} study={study} perspective={perspective}/></section>
+      <section className="dr-card">
+        <div className="dr-section-heading"><h3>{today?'今日任务清单':'当日任务清单'}</h3><span>{tasks.filter(t=>t.done).length} / {tasks.length} 已完成</span></div>
+        <TaskList date={date} perspective={perspective} onAdd={onAdd} onDelete={onDelete}/>
+        {(!cloud || perspective!=='partner') && <button className="dr-dashed-add" onClick={onAdd}><Plus size={15}/>{today?'添加今日任务':'添加任务'}</button>}
+      </section>
+      <section className="dr-card">
+        <div className="plan-line"><strong>近 7 日专注</strong>{perspective!=='partner' && <button onClick={onGoal}>专注目标 <ChevronRight size={13}/></button>}</div>
+        <StudyBars data={data} date={date}/>
+        <button className="dr-focus-entry" onClick={onFocus}><span className="dr-focus-entry-icon"><Timer size={22}/></span><div><h3>开启番茄钟</h3><p>关联任务，记录实际投入的时间。</p></div><ChevronRight size={15}/></button>
+      </section>
+      <p className="dr-page-footnote">按计划时长显示完成比例，斜纹表示已投入。勾选不会增加专注时长。</p>
+    </div>
+  </div>
 }

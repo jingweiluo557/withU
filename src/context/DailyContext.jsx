@@ -1,5 +1,7 @@
 import { ringTimer, showTimerNotification } from '../lib/timerReminders.js'
 import { periodView } from '../lib/profile.js'
+import { taskProgress } from '../lib/planner.js'
+import { shiftDate } from '../lib/daily.js'
 import { LocalAdapter } from '../adapters/LocalAdapter.js'
 import { useSpace } from './SpaceContext.jsx'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
@@ -70,7 +72,7 @@ export function DailyProvider({ children }) {
       retryAt.current = saved ? 0 : Date.now()+10000
       if (saved && early) {
         const message = timer.mode !== 'focus' ? '本轮休息已结束' : minutes > 0
-          ? `这 ${minutes} 分钟的认真，已记进学习时长 ♡` : '这一小段专注已结束，不满 1 分钟不计入时长。'
+          ? `这 ${minutes} 分钟的认真，已记进专注时长 ♡` : '这一小段专注已结束，不满 1 分钟不计入时长。'
         setNotice({id:timer.id,message})
       }
       return saved
@@ -105,10 +107,42 @@ export function DailyProvider({ children }) {
     return updateDay(date, (day) => ({ ...day, meals: { ...day.meals, [owner]: { ...day.meals[owner], [meal]: value } } }))
   }
   function addTask(date, task) {
-    return updateDay(date, (day) => ({ ...day, study: { ...day.study, tasks: [...day.study.tasks, { ...task, id: crypto.randomUUID(), done: false }] } }))
+    return updateDay(date, (day) => ({ ...day, study: { ...day.study, rest:task.owner==='partner'?day.study.rest:false, tasks: [...day.study.tasks, { ...task, id: crypto.randomUUID(), done: false }] } }))
+  }
+  function editTask(date,id,patch) {
+    return updateDay(date,day=>({...day,study:{...day.study,tasks:day.study.tasks.map(task=>
+      task.id===id && !task.deferred && (!space.cloud || task.owner!=='partner') ? {...task,...patch}:task
+    )}}))
+  }
+  function setRest(date,rest) {
+    return updateDay(date,day=>({...day,study:{...day.study,rest}}))
+  }
+  function saveHours(date,hours,once) {
+    return commit(prev=>({...prev,schedule:once?{...prev.schedule,exception:{date,hours}}:{usual:hours}}))
+  }
+  function moveTask(date,id) {
+    const current=dataRef.current
+    const study=getDay(current,date).study
+    const task=study.tasks.find(t=>t.id===id && t.owner==='me' && !t.done)
+    const tomorrow=shiftDate(date,1)
+    if(!task || current.timer?.taskId===id && ['running','paused'].includes(current.timer.status)) return false
+    const {left}=taskProgress(task,study)
+    const nextDay=getDay(current,tomorrow).study
+    const copyId=task.deferred || crypto.randomUUID()
+    const copy=nextDay.tasks.find(t=>t.id===copyId)
+    if(task.deferred && (!copy || copy.source!==id || copy.deferred || copy.done || copy.estimate || nextDay.work?.[copyId] || current.timer?.taskId===copyId)) return false
+    if(!task.deferred && !left) return false
+    const updated=changeDay(current,date,day=>({...day,study:{...study,tasks:study.tasks.map(t=>t===task?{...t,deferred:task.deferred?undefined:copyId}:t)}}))
+    return commit(changeDay(updated,tomorrow,day=>({...day,study:{...nextDay,
+      tasks:task.deferred ? nextDay.tasks.filter(t=>t!==copy) : [...nextDay.tasks,{
+        id:copyId,source:id,title:task.title,kind:task.kind,priority:task.priority,continuous:task.continuous,
+        durationMin:left,owner:'me',done:false
+      }]
+    }})))
   }
   function toggleTask(date, id) {
-    return updateDay(date, (day) => ({ ...day, study: { ...day.study, tasks: day.study.tasks.map((task) => task.id === id ? { ...task, done: !task.done } : task) } }))
+    const task=getDay(dataRef.current,date).study.tasks.find(t=>t.id===id)
+    return task && editTask(date,id,{done:!task.done,workout:undefined})
   }
   function removeTask(date, id) {
     return updateDay(date, (day) => ({ ...day, study: { ...day.study, tasks: day.study.tasks.filter((task) => task.id !== id) } }))
@@ -187,7 +221,7 @@ export function DailyProvider({ children }) {
   }
   const setPeriodSettings = (cycleDays, durationDays) => updatePeriod(period => ({ ...period, cycleDays, durationDays }))
 
-  return <DailyContext.Provider value={{ data, cycle, getDay: (date) => getDay(data, date), storageError, notice, setMeal, addTask, toggleTask, removeTask, setGoal, setWeight, startTimer, pauseTimer, resetTimer, completeTimer, linkTask, setPomodoroSettings, setBackground, startPeriod, endPeriod, setPeriodSettings }}>{children}</DailyContext.Provider>
+  return <DailyContext.Provider value={{ data, cycle, getDay: (date) => getDay(data, date), storageError, notice, setMeal, addTask, editTask, moveTask, setRest, saveHours, toggleTask, removeTask, setGoal, setWeight, startTimer, pauseTimer, resetTimer, completeTimer, linkTask, setPomodoroSettings, setBackground, startPeriod, endPeriod, setPeriodSettings }}>{children}</DailyContext.Provider>
 }
 
 export const useDaily = () => useContext(DailyContext)

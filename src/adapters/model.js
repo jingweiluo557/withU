@@ -27,7 +27,8 @@ export function project(snapshot, uid) {
   const settings = id => rows.user_settings.find(r => r.id === id)?.payload
   const daily = { version:1, days:{}, weight:[], period:emptyPeriod(), partnerPeriod:emptyPeriod(),
     pomodoroSettings:settings('focus') || {...defaultPomodoroSettings}, pomodoroBg:settings('background')?.path || 'default',
-    timer:rows.study_sessions.find(r => who(r)==='me')?.payload || null, creditedSessions:[] }
+    timer:rows.study_sessions.find(r => who(r)==='me')?.payload || null, creditedSessions:[],
+    schedule:settings('schedule') }
   const day = date => daily.days[date] ||= createEmptyDay()
   for (const r of rows.meal_records) {
     const [date,meal] = r.id.split('/')
@@ -36,8 +37,9 @@ export function project(snapshot, uid) {
   for (const r of rows.study_days) {
     if (!isDate(r.id)) continue
     const study = day(r.id).study
-    if (who(r)==='me') Object.assign(study,{targetMin:r.payload.targetMin,focusedMin:r.payload.focusedMin,pomodoroCount:r.payload.pomodoroCount})
-    else Object.assign(study,{partnerTargetMin:r.payload.targetMin,partnerFocusedMin:r.payload.focusedMin})
+    const {targetMin,focusedMin,pomodoroCount,work,rest}=r.payload
+    if (who(r)==='me') Object.assign(study,{targetMin,focusedMin,pomodoroCount,work,rest})
+    else Object.assign(study,{partnerTargetMin:targetMin,partnerFocusedMin:focusedMin,partnerWork:work,partnerRest:rest})
   }
   for (const r of rows.study_tasks) {
     const { date, owner, ...task } = r.payload
@@ -77,10 +79,10 @@ function serialize(section, data, {uid, people}) {
         const {path,text}=mealParts(value)
         if (path || text) put('meal_records',date+'/'+meal,{...(path && {path}),...(text && {text})})
       }
-      const {targetMin,focusedMin,pomodoroCount}=study
-      if (targetMin!==180 || focusedMin || pomodoroCount) put('study_days',date,{targetMin,focusedMin,pomodoroCount})
-      for (const { id,creator,owner,title,durationMin,done } of study.tasks) {
-        if (owner!=='partner') put('study_tasks',id,{date,owner,title,durationMin,done},creator||uid)
+      const {targetMin,focusedMin,pomodoroCount,work,rest}=study
+      if (targetMin!==180 || focusedMin || pomodoroCount || work || rest) put('study_days',date,{targetMin,focusedMin,pomodoroCount,work,rest})
+      for (const { id,creator,owner,title,durationMin,done,kind,priority,continuous,estimate,deferred,source,workout } of study.tasks) {
+        if (owner!=='partner') put('study_tasks',id,{date,owner,title,durationMin,done,kind,priority,continuous,estimate,deferred,source,workout},creator||uid)
       }
     }
     for (const r of data.weight) if (r.me!=null) put('weight_records',r.date,{kg:r.me})
@@ -92,6 +94,7 @@ function serialize(section, data, {uid, people}) {
     }
     if (data.timer) put('study_sessions','current',data.timer)
     put('user_settings','focus',data.pomodoroSettings)
+    if(data.schedule) put('user_settings','schedule',data.schedule)
     put('user_settings','background',{path:data.pomodoroBg})
   } else if (section==='fitness') {
     for (const [key,table] of [['records','fitness_records'],['specialDays','special_days']]) {
