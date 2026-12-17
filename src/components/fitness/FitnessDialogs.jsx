@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Check, PenLine, Plus, Trash2 } from 'lucide-react'
 import { useFitness } from '../../context/FitnessContext.jsx'
 import { dateKey, dayLabel } from '../../lib/diary.js'
-import { fitnessSummary, isSpecialCategory } from '../../lib/fitness.js'
+import { fitnessSummary, isSpecialCategory, trainingTitle } from '../../lib/fitness.js'
 import { Sheet } from '../Sheet.jsx'
 import { PersonLabel } from '../daily/DailyShared.jsx'
 import { ContentSelectSheet } from './ContentSelectSheet.jsx'
@@ -34,7 +34,7 @@ export function FitnessDialogs({ sheet, onChange, onClose, notify }) {
   function returnToDay() { sheet.returnDate ? onChange({ type: 'fitness-day', date: sheet.returnDate }) : onClose() }
   if (sheet.type === 'fitness-day') return <FitnessDay date={sheet.date} onChange={onChange} onClose={onClose} notify={notify}/>
   if (sheet.type === 'fitness-settings') return <Settings onClose={onClose} notify={notify}/>
-  if (sheet.type === 'fitness-delete') return <Sheet title="移除这一份训练记录？" subtitle="删除后，当天摘要与月历统计会同步更新。" onClose={returnToDay}><p className="delete-preview">{sheet.record.date} · {sheet.record.mainTag || sheet.record.type}{sheet.record.durationMin ? ` · ${sheet.record.durationMin}min` : ''}</p><button className="primary-button danger-button" onClick={async () => { if (await remove(sheet.record.id)) { returnToDay(); notify('这份记录已移除') } }}><Trash2 size={15}/>删除健身记录</button><button className="cancel-button" onClick={returnToDay}>取消</button></Sheet>
+  if (sheet.type === 'fitness-delete') return <Sheet title="移除这一份训练记录？" subtitle="删除后，当天摘要与月历统计会同步更新。" onClose={returnToDay}><p className="delete-preview">{sheet.record.date} · {trainingTitle(sheet.record)}{sheet.record.durationMin ? ` · ${sheet.record.durationMin}min` : ''}</p><button className="primary-button danger-button" onClick={async () => { if (await remove(sheet.record.id)) { returnToDay(); notify('这份记录已移除') } }}><Trash2 size={15}/>删除健身记录</button><button className="cancel-button" onClick={returnToDay}>取消</button></Sheet>
   if (sheet.type === 'fitness-form') return <ContentSelectSheet key={`${sheet.mode}-${sheet.record?.id || sheet.user}-${sheet.date}`} {...sheet} onClose={returnToDay} onSave={async (values) => {
     let success
     if (sheet.mode === 'start' && !isSpecialCategory(values.category)) {

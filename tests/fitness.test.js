@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createFitnessMock } from '../src/data/fitnessMock.js'
-import { finishTraining, fitnessStats, fitnessSummary, fitnessWeeks, historyItems, restoreFitness, saveFitnessRecord, startTraining, trainingClock, updateTraining } from '../src/lib/fitness.js'
+import { summaryTags, trainingIds, validateContent, finishTraining, fitnessStats, fitnessSummary, fitnessWeeks, historyItems, restoreFitness, saveFitnessRecord, startTraining, trainingClock, updateTraining } from '../src/lib/fitness.js'
 
 const reference = new Date(2026, 11, 16, 12)
 const seed = () => createFitnessMock(reference)
@@ -90,4 +90,21 @@ test('calendar handles Monday/Sunday starts and four/six-week months; corrupt ac
   badNote.active.me.note = 42
   assert.equal(restoreFitness(JSON.stringify(badNote)).active.me, null)
   assert.equal(restoreFitness('{invalid').active.me, null)
+})
+
+test('legacy labels map on read and multiple categories only count as one session',()=>{
+  const state=seed()
+  const record={...state.records[0],mainTag:'胸+三头',subTags:['胸','三头']}
+  state.records=[record,{...record,id:'two',category:'back',mainTag:'背+二头',subTags:['背','二头']}]
+  const restored=restoreFitness(JSON.stringify(state))
+  assert.deepEqual(summaryTags(restored.records).map(item=>item.label),['胸','手臂','背'])
+  for (const label of ['二头','三头']) assert.deepEqual(trainingIds({category:label,mainTag:label}),['arms'])
+  assert.equal(restored.records[0].mainTag,'胸+三头')
+  assert.ok(validateContent({category:'run',categories:['run','rest']}))
+  const combined={category:'chest',categories:['chest','arms','cardio']}
+  const live=startTraining(restored,'me',combined,reference.getTime())
+  const done=finishTraining(restoreFitness(JSON.stringify(live)),'me',reference.getTime()+120000)
+  assert.deepEqual(done.records.at(-1).categories,combined.categories)
+  assert.deepEqual(fitnessStats(done,reference),{days:2,count:3,minutes:92})
+  assert.deepEqual(trainingIds(saveFitnessRecord(restored,record).records.at(-1)),['chest','arms'])
 })

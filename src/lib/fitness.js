@@ -10,18 +10,76 @@ export const specialOption = (type) => FITNESS_OPTIONS.find((item) => item.label
 export const elapsedSeconds = (active, now = Date.now()) => Math.max(0, Math.floor((now - active.startTime) / 1000))
 export const trainingClock = (seconds) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
 
+// Resolve the old combined labels on read. Never rewrite history just for viewing it.
+const legacy = new Map([
+  ['胸+三头', ['chest', 'arms']], ['背+二头', ['back', 'arms']],
+  ['二头', ['arms']], ['三头', ['arms']], ['biceps', ['arms']], ['triceps', ['arms']],
+])
+const byLabel = new Map(FITNESS_OPTIONS.flatMap(item => [item.id, item.label, ...item.tags].map(label => [label, item.id])))
+const unique = values => [...new Set(values)]
+const resolve = label => legacy.get(label) || (byLabel.has(label) ? [byLabel.get(label)] : [])
+
+export function trainingIds(record) {
+  if (record.special) return [specialOption(record.type)?.id]
+  if (Array.isArray(record.categories)) return unique(record.categories.flatMap(resolve))
+  const primary = resolve(record.category)
+  if (record.category === 'custom') return primary
+  return unique([...primary, ...(legacy.get(record.mainTag) || (!primary.length ? resolve(record.mainTag) : [])),
+    ...(Array.isArray(record.subTags) ? record.subTags.flatMap(tag => legacy.get(tag) || []) : [])])
+}
+
+export function extraTags(record) {
+  const defaults = trainingIds(record).flatMap(id => fitnessOption(id).tags)
+  return (record.subTags || []).filter(tag => !legacy.has(tag) && !defaults.includes(tag))
+}
+
+export function trainingTags(record) {
+  if (record.special) return [{label:record.type, kind:specialOption(record.type)?.kind}]
+  const labels = trainingIds(record).map(id => {
+    const option = fitnessOption(id)
+    const label = id === 'custom' ? record.customContent || record.mainTag : option.label
+    return { label, short: option.tags[0] || label, kind: option.kind }
+  })
+  if (!labels.length && record.mainTag) labels.push({label:record.mainTag,kind:'custom'})
+  return labels
+}
+
+export function trainingTitle(record) {
+  return trainingTags(record).map(tag => tag.label).join(' + ')
+}
+
+export function summaryTags(records, compact = false) {
+  const tags = new Map()
+  for (const record of records) {
+    const entries = trainingTags(record)
+    for (const tag of entries) {
+      const label = compact && tag.short ? tag.short : tag.label
+      tags.set(label,{label,kind:tag.kind})
+    }
+    for (const label of extraTags(record)) {
+      if (!tags.has(label)) tags.set(label,{label,kind:entries[0]?.kind})
+    }
+  }
+  return [...tags.values()]
+}
+
 export function contentValues(content) {
-  const option = fitnessOption(content.category)
-  return { category: option.id, customContent: (content.customContent || '').trim(),
-    mainTag: option.id === 'custom' ? (content.customContent || '').trim() : option.label,
+  const categories = trainingIds(content)
+  const option = fitnessOption(categories[0])
+  const customContent = categories.includes('custom') ? (content.customContent || '').trim() : ''
+  return { category: option.id, categories, customContent,
+    mainTag: option.id === 'custom' ? customContent : option.label,
     subTags: [...new Set((content.subTags || option.tags).map((tag) => tag.trim()).filter(Boolean))].slice(0, 6),
     distanceKm: content.distanceKm || null, steps: content.steps || null, note: (content.note || '').trim() }
 }
 
 export function validateContent(content) {
-  if (!FITNESS_OPTIONS.some((item) => item.id === content.category)) return '请选择训练内容。'
+  if (content.categories != null && !Array.isArray(content.categories)) return '请选择训练内容。'
+  const ids = trainingIds(content)
+  if (!ids.length || (content.categories && (content.category !== ids[0] || ids.length !== content.categories.length))) return '请选择训练内容。'
+  if (ids.length > 1 && ids.some(isSpecialCategory)) return '日常标签请单独记录。'
   if (content.customContent != null && typeof content.customContent !== 'string' || content.note != null && typeof content.note !== 'string') return '训练名称与备注需要填写文字。'
-  if (content.category === 'custom' && !content.customContent?.trim()) return '写下这次想做的训练吧。'
+  if (ids.includes('custom') && !content.customContent?.trim()) return '写下这次想做的训练吧。'
   if ((content.customContent || '').length > 80 || (content.note || '').length > 300) return '训练名称最多 80 字，备注最多 300 字。'
   if (content.subTags !== undefined && (!Array.isArray(content.subTags) || content.subTags.length > 6 || content.subTags.some((tag) => typeof tag !== 'string' || tag.length > 30))) return '最多添加 6 个标签，每个标签不超过 30 字。'
   if (content.distanceKm != null && (!Number.isFinite(content.distanceKm) || content.distanceKm <= 0 || content.distanceKm > 1000)) return '距离需大于 0，且不超过 1000km。'
@@ -30,7 +88,7 @@ export function validateContent(content) {
 }
 
 export function startTraining(state, user, content, now = Date.now()) {
-  if (!FITNESS_OWNERS.includes(user) || state.active[user] || isSpecialCategory(content.category) || validateContent(content)) return state
+  if (!FITNESS_OWNERS.includes(user) || state.active[user] || isSpecialCategory(trainingIds(content)[0]) || validateContent(content)) return state
   return { ...state, active: { ...state.active, [user]: { ...contentValues(content), id: crypto.randomUUID(), isTraining: true, startTime: now } } }
 }
 
@@ -52,8 +110,8 @@ export function saveFitnessRecord(state, values) {
   if (!FITNESS_OWNERS.includes(values.user) || !isDate(values.date) || validateContent(values)) return state
   const content = contentValues(values)
   const id = values.id || crypto.randomUUID()
-  if (isSpecialCategory(values.category)) {
-    const special = { id, date: values.date, user: values.user, type: fitnessOption(values.category).label, note: content.note }
+  if (isSpecialCategory(content.category)) {
+    const special = { id, date: values.date, user: values.user, type: fitnessOption(content.category).label, note: content.note }
     return { ...state, records: state.records.filter((item) => item.id !== id),
       specialDays: [...state.specialDays.filter((item) => item.id !== id && !(item.date === special.date && item.user === special.user && item.type === special.type)), special] }
   }
@@ -96,13 +154,23 @@ export function historyItems(state, user, date, sevenDays = true) {
     .sort((a, b) => b.date.localeCompare(a.date) || (b.endTime || 0) - (a.endTime || 0))
 }
 
+// A message belongs to a single member's workout, even if both members imported the same local id.
+export function fitnessComments(rows, uid) {
+  return rows.filter(row => row.payload.kind === 'fitness-comment' && typeof row.payload.text === 'string'
+    && typeof row.payload.ownerId === 'string' && Number.isFinite(Date.parse(row.updated_at)))
+    .map(({id, user_id, payload, updated_at}) => ({
+      id, author: user_id === uid ? 'me' : 'partner', time: updated_at,
+      recordId: payload.recordId, owner: payload.ownerId === uid ? 'me' : 'partner', text: payload.text,
+    }))
+}
+
 function validMetrics(value) {
   return (value.distanceKm == null || Number.isFinite(value.distanceKm) && value.distanceKm > 0 && value.distanceKm <= 1000)
     && (value.steps == null || Number.isInteger(value.steps) && value.steps > 0 && value.steps <= 200000)
 }
 function validRecord(value) {
   return value && typeof value.id === 'string' && isDate(value.date) && FITNESS_OWNERS.includes(value.user)
-    && FITNESS_OPTIONS.some((item) => item.id === value.category && !isSpecialCategory(item.id))
+    && trainingIds(value).length > 0 && !trainingIds(value).some(isSpecialCategory)
     && typeof value.mainTag === 'string' && value.mainTag.length > 0 && value.mainTag.length <= 80
     && Array.isArray(value.subTags) && value.subTags.length <= 6 && value.subTags.every((tag) => typeof tag === 'string' && tag.length <= 30)
     && Number.isInteger(value.durationMin) && value.durationMin > 0 && typeof value.note === 'string' && value.note.length <= 300
@@ -122,6 +190,8 @@ export function restoreFitness(serialized) {
         return active && typeof active.id === 'string' && active.isTraining === true && Number.isFinite(active.startTime)
           && !isSpecialCategory(active.category) && !validateContent(active)
       })())) return createFitnessMock()
-    return { ...value, settings: { weekStartsOn: value.settings?.weekStartsOn === 0 ? 0 : 1, showMetrics: value.settings?.showMetrics !== false } }
+    const comments = Array.isArray(value.comments) ? value.comments.filter(c => c && typeof c.text === 'string'
+      && FITNESS_OWNERS.includes(c.author) && FITNESS_OWNERS.includes(c.owner) && Number.isFinite(Date.parse(c.time))) : []
+    return { ...value, comments, settings: { weekStartsOn: value.settings?.weekStartsOn === 0 ? 0 : 1, showMetrics: value.settings?.showMetrics !== false } }
   } catch { return createFitnessMock() }
 }
