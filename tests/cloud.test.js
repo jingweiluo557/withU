@@ -44,3 +44,48 @@ test('Supabase SQL: invitation, RLS, concurrent edits, storage, private settings
   assert.equal((await asUser(db,eve,'select * from storage.objects')).length,0)
   await assert.rejects(asUser(db,eve,"insert into storage.objects values('withu',$1)",[path+'/meal/c.webp']),/row-level security/)
 })
+
+test('Pair day, midnight catch-up, no unissued answers and gender-based period writes', async t=>{
+  const db=await createDb()
+  t.after(()=>db.close())
+  const manage=(user,action,gender_value,invite)=>rpc(db,user,'manage_space',{action,gender_value,invite,nick:'user',since_day:'2022-01-01'})
+  const snapshot=(user,known)=>rpc(db,user,'space_snapshot',{known})
+  const write=(user,...changes)=>rpc(db,user,'space_commit',{changes})
+  const code=await manage(alice,'create','male')
+  assert.equal((await snapshot(alice)).rows.daily_questions.length,0)
+  await manage(bob,'join','female',code)
+  const initial=await snapshot(alice)
+  const question=initial.rows.daily_questions[0]
+  assert.equal(initial.rows.daily_questions.length,1)
+  assert.equal(question.day_no,1)
+  assert.equal(question.published_on,initial.space.paired_on)
+  assert.deepEqual((await snapshot(bob)).rows.daily_questions,[question])
+  assert.equal(await snapshot(alice,initial.space.revision),null)
+  const answer={table:'qa_answers',id:question.published_on.replaceAll('-',''),payload:{text:'hello'}}
+  await write(alice,answer)
+  await write(bob,answer)
+  await assert.rejects(write(alice,{...answer,id:'20990101'}),/row-level security/)
+  const period={table:'period_records',id:'record',payload:{start:'2026-01-02',end:null}}
+  await assert.rejects(write(alice,period),/row-level security/)
+  await assert.rejects(write(alice,{table:'special_days',id:'1',payload:{type:'生理期'}}),/row-level security/)
+  await write(bob,period)
+  const partnerRecord=(await snapshot(alice)).rows.period_records[0]
+  assert.equal(partnerRecord.user_id,bob)
+  await assert.rejects(write(alice,{...period,...partnerRecord,op:'delete'}),/STALE_OR_FORBIDDEN/)
+  await manage(bob,'profile','male')
+  await assert.rejects(write(bob,{...period,...partnerRecord,op:'delete'}),/STALE_OR_FORBIDDEN/)
+  await manage(bob,'profile','female')
+  await write(bob,{...period,...partnerRecord,payload:{...period.payload,end:'2026-01-03'}})
+  await manage(eve,'create','female')
+  assert.equal((await snapshot(eve)).rows.daily_questions.length,0)
+  await db.exec(`reset role;
+    update public.daily_questions set published_on=published_on-2;
+    update public.spaces set paired_on=paired_on-2 where paired_on is not null;
+    set role authenticated;`)
+  const after=await snapshot(alice)
+  assert.deepEqual(after.rows.daily_questions.map(q=>q.day_no),[1,2,3])
+  assert.equal(new Set(after.rows.daily_questions.map(q=>q.prompt)).size,3)
+  assert.equal((await snapshot(bob)).rows.daily_questions.length,3)
+  await db.exec('reset role;select withu_private.publish_questions();set role authenticated')
+  assert.equal((await snapshot(alice)).rows.daily_questions.length,3)
+})

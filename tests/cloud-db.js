@@ -10,7 +10,7 @@ export async function createDb() {
     create schema auth;
     create schema storage;
     grant usage on schema storage, auth to authenticated;
-    create table auth.users(id uuid primary key);
+    create table auth.users(id uuid primary key,created_at timestamptz default now());
     insert into auth.users values ('${alice}'),('${bob}'),('${eve}');
     create function auth.uid() returns uuid language sql stable as $$
       select current_setting('app.user_id')::uuid
@@ -21,6 +21,7 @@ export async function createDb() {
     grant select,insert,delete on storage.objects to authenticated;
   `)
   await db.exec(await readFile(new URL('../supabase/migrations/001_with_u.sql',import.meta.url),'utf8'))
+  await db.exec(await readFile(new URL('../supabase/migrations/002_daily_and_profiles.sql',import.meta.url),'utf8'))
   await db.exec('set role authenticated')
   return db
 }
@@ -31,7 +32,7 @@ export async function asUser(db, user, sql, args=[]) {
   })
 }
 export async function rpc(db, user, name, args={}) {
-  const keys = {manage_space:['action','nick','since_day','invite','photo'],space_snapshot:['known'],space_commit:['changes']}[name]
+  const keys = {manage_space:['action','nick','since_day','invite','photo','gender_value'],space_snapshot:['known'],space_commit:['changes']}[name]
   if (!keys) throw Error('unknown RPC')
   const stmt = 'select public.' + name + '(' + keys.map((_,i)=>'$'+(i+1)).join(',') + ') as value'
   return (await asUser(db,user,stmt,keys.map(k=>k==='changes'?JSON.stringify(args[k]):args[k]??null)))[0].value
