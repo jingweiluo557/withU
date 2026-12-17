@@ -99,6 +99,9 @@ test('legacy labels map on read and multiple categories only count as one sessio
   const restored=restoreFitness(JSON.stringify(state))
   assert.deepEqual(summaryTags(restored.records).map(item=>item.label),['胸','手臂','背'])
   for (const label of ['二头','三头']) assert.deepEqual(trainingIds({category:label,mainTag:label}),['arms'])
+  assert.deepEqual(trainingIds({category:'custom',customContent:'三头',mainTag:'三头'}),['arms'])
+  assert.deepEqual(trainingIds({category:'custom',customContent:'背+二头',mainTag:'背+二头'}),['back','arms'])
+  assert.deepEqual(summaryTags([{category:'chest',categories:['chest'],subTags:['三头','二头']}]).map(t=>t.label),['胸','手臂'])
   assert.equal(restored.records[0].mainTag,'胸+三头')
   assert.ok(validateContent({category:'run',categories:['run','rest']}))
   const combined={category:'chest',categories:['chest','arms','cardio']}

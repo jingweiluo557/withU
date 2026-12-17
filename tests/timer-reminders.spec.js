@@ -59,3 +59,25 @@ test('paused, canceled and early ended timers never send deadline alerts',async(
   await page.clock.fastForward(80000)
   expect(await page.evaluate(()=>window.alerts)).toEqual([])
 })
+
+test('the in-app reminder survives a suspended tab and unavailable system notifications', async ({page})=>{
+  const errors=[]
+  page.on('pageerror',error=>errors.push(error.message))
+  await page.clock.install({time:new Date('2026-12-15T10:00:00+08:00')})
+  await page.addInitScript(()=>Object.defineProperty(window,'Notification',{value:undefined}))
+  await page.goto('/daily/focus')
+  await page.getByLabel('设置番茄钟时长').click()
+  await expect(page.getByText(/当前浏览器暂不支持系统通知/)).toBeVisible()
+  await page.getByLabel('专注（分钟）',{exact:true}).fill('1')
+  await page.getByText('保存番茄钟设置').click()
+  await page.getByText('开始专注',{exact:true}).click()
+  await page.evaluate(()=>Object.defineProperty(document,'hidden',{configurable:true,value:true}))
+  await page.clock.fastForward(90000)
+  await expect(page.getByRole('timer')).toHaveText('00:00')
+  await page.evaluate(()=>{
+    delete document.hidden
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect(page.locator('.toast')).toContainText('专注 1 分钟完成')
+  expect(errors).toEqual([])
+})

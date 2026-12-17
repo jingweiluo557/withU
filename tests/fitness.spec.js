@@ -27,6 +27,7 @@ test('fitness card is between study and weight, paired training survives refresh
   await choose(page, '胸')
   await choose(page, '手臂')
   await choose(page, '有氧')
+  await capture(page, 'fitness-multi-picker', false)
   await page.getByRole('button', { name: '开始计时' }).click()
   await page.clock.fastForward(65000)
   await expect(page.getByRole('timer', { name: '我的训练计时' })).toHaveText('01:05')

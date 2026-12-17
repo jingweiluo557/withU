@@ -22,15 +22,20 @@ const resolve = label => legacy.get(label) || (byLabel.has(label) ? [byLabel.get
 export function trainingIds(record) {
   if (record.special) return [specialOption(record.type)?.id]
   if (Array.isArray(record.categories)) return unique(record.categories.flatMap(resolve))
-  const primary = resolve(record.category)
-  if (record.category === 'custom') return primary
-  return unique([...primary, ...(legacy.get(record.mainTag) || (!primary.length ? resolve(record.mainTag) : [])),
+  const oldLabel = legacy.get(record.mainTag) || legacy.get(record.customContent)
+  if (record.category === 'custom' && !oldLabel) return ['custom']
+  const primary = record.category === 'custom' ? [] : resolve(record.category)
+  return unique([...primary, ...(oldLabel || (!primary.length ? resolve(record.mainTag) : [])),
     ...(Array.isArray(record.subTags) ? record.subTags.flatMap(tag => legacy.get(tag) || []) : [])])
 }
 
 export function extraTags(record) {
   const defaults = trainingIds(record).flatMap(id => fitnessOption(id).tags)
-  return (record.subTags || []).filter(tag => !legacy.has(tag) && !defaults.includes(tag))
+  const tags = Array.isArray(record.subTags) ? record.subTags : []
+  return unique(tags.flatMap(tag => {
+    if (legacy.has(tag)) return legacy.get(tag).map(id => fitnessOption(id).label)
+    return [tag]
+  })).filter(tag => !defaults.includes(tag))
 }
 
 export function trainingTags(record) {
@@ -76,7 +81,7 @@ export function contentValues(content) {
 export function validateContent(content) {
   if (content.categories != null && !Array.isArray(content.categories)) return '请选择训练内容。'
   const ids = trainingIds(content)
-  if (!ids.length || (content.categories && (content.category !== ids[0] || ids.length !== content.categories.length))) return '请选择训练内容。'
+  if (!ids.length || (content.categories && ids.length !== content.categories.length)) return '请选择训练内容。'
   if (ids.length > 1 && ids.some(isSpecialCategory)) return '日常标签请单独记录。'
   if (content.customContent != null && typeof content.customContent !== 'string' || content.note != null && typeof content.note !== 'string') return '训练名称与备注需要填写文字。'
   if (ids.includes('custom') && !content.customContent?.trim()) return '写下这次想做的训练吧。'

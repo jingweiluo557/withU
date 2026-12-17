@@ -38,7 +38,6 @@ export function ContentSelectSheet({ mode = 'manual', user = 'me', date = dateKe
       distanceKm: distance === '' ? null : Number(distance), steps: steps === '' ? null : Number(steps), note }
     const message = validateContent(content)
     if (message) { setError(message); return }
-    if (content.subTags.some((tag) => tag.length > 30)) { setError('每个细分标签最多 30 个字。'); return }
     if (!live && (!selectedDate || selectedDate > dateKey(new Date()))) { setError('请选择今天或之前的日期。'); return }
     if (!live && !special && (!Number.isInteger(Number(duration)) || Number(duration) < 1 || Number(duration) > 1440)) { setError('时长请填写 1–1440 分钟的整数。'); return }
     const result = await onSave({ ...content, id: record?.id, user: owner, date: live ? dateKey(new Date()) : selectedDate, durationMin: Number(duration) })
@@ -55,7 +54,7 @@ export function ContentSelectSheet({ mode = 'manual', user = 'me', date = dateKe
           <h3>{group.label}{isSpecialCategory(options[0].id) && ' · 单独记录'}</h3>
           <div>{options.map(({id,label,kind}) => <button type="button" key={id}
             className={'ft-' + kind} aria-pressed={categories.includes(id)} onClick={() => toggle(id)}>
-            {categories.includes(id) && <Check size={13}/>}{label}
+            <Check size={13} aria-hidden="true"/>{label}
           </button>)}</div>
         </div>
       })}
