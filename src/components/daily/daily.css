@@ -16,7 +16,7 @@
 .dr-couple-and-view>div:last-child { display:flex;flex-direction:column;align-items:flex-end;gap:8px; }
 .dr-perspective { display:flex;align-items:center;gap:2px;padding:3px;border-radius:11px;background:#f0e5e1; }
 .dr-perspective>button { border-radius:8px;font-size:10px;padding:6px 12px;color:#b09183;min-width:35px; }
-.dr-perspective>button.active { background:#fffcf8;color:#b57d88;box-shadow:0 2px 5px #80625208; }
+.dr-perspective>button.active { background:#fffcf8;color:#9d4a5c;box-shadow:0 2px 5px #80625217;font-weight:600; }
 .dr-date { display:flex;align-items:center;gap:7px;justify-content:center;margin:8px 0 20px;color:#a58b79; }
 .dr-date>button { display:flex;align-items:center;justify-content:center;min-width:29px;height:32px;border-radius:9px; }
 .dr-date>button:hover { background:#f3e7e2; }
@@ -221,7 +221,7 @@
 .dr-timer-modes { display:flex;align-items:center;padding:4px;gap:4px;background:#ecddd98f;border-radius:14px; }
 .dr-timer-modes>button { display:flex;gap:5px;align-items:center;justify-content:center;flex:1;font-size:11px;padding:10px 5px;border-radius:11px;color:#ae8d7d; }
 .dr-timer-modes>button>span { font-size:9px;opacity:.8; }
-.dr-timer-modes>button.active { background:#fffaf5;color:#b27b87;box-shadow:0 3px 7px #95705b09; }
+.dr-timer-modes>button.active { background:#fffaf5;color:#9d4a5c;box-shadow:0 3px 7px #95705b17;font-weight:600; }
 .dr-timer-dial { position:relative;width:249px;height:249px;margin:32px auto 26px; }
 .dr-timer-dial>svg { width:100%;height:100%;display:block; }
 .dr-timer-dial>div { position:absolute;inset:25px;display:flex;align-items:center;flex-direction:column;justify-content:center;color:#b88d8e; }
@@ -277,8 +277,8 @@
 .focus-length>div {display:flex;align-items:center;justify-content:space-between;gap:7px}
 .focus-length>div:first-child {margin-bottom:5px}
 .focus-length button {min-height:38px;display:flex;justify-content:center;align-items:center;gap:4px;color:inherit}
-.focus-length [role=group] button {flex:1;background:#fffaf5d9;border-radius:13px;border:1px solid #e8d7cd}
-.focus-length [aria-pressed=true] {background:#f6dcdc!important;border-color:#dcaaad!important;color:#9d5668;font-weight:600}
+.focus-length [role=group] button {flex:1;min-height:44px;background:#fffefd;border-radius:14px;border:1px solid #eadcd1;color:#674d40}
+.focus-length [role=group] [aria-pressed=true] {background:#fbe6e3;border-color:#d9999f;color:#a44959;font-weight:600}
 .focus-length>div:first-child button {color:#9f5b68;font-weight:600}
 .focus-reminders { padding:14px;border-radius:15px;background:#f9eeeb; }
 .focus-reminders p { margin:5px 0 0 23px;color:#986e68;font-size:11px;line-height:1.7; }

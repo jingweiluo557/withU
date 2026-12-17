@@ -119,6 +119,7 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:160000}, asyn
   await expect(b.locator('.dr-period-card')).toContainText('她的生理期')
   await expect(b.getByLabel('记录生理期')).toBeVisible()
   await click(a,'开始我的训练')
+  await a.getByRole('button',{name:/有氧运动/}).click()
   for (const label of ['胸','手臂','有氧']) await click(a,label)
   await click(a,'开始计时')
   await expect(a.getByLabel('我的训练计时')).toBeVisible()
