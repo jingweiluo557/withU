@@ -1,0 +1,228 @@
+import {useEffect,useMemo,useRef,useState} from 'react'
+import {ChevronRight} from 'lucide-react'
+import {useSpace} from '../context/SpaceContext.jsx'
+import {useDaily} from '../context/DailyContext.jsx'
+import {useFitness} from '../context/FitnessContext.jsx'
+import {navigate} from '../hooks/useAppRoute.js'
+import {gardenFor,stats,stamp} from '../lib/garden.js'
+import {duration} from '../lib/planner.js'
+import {clockText} from '../lib/sleep.js'
+import {artIcon,countByKind,field,listenGarden,postBox,sprout,tone,vineArt,words} from './gardenArt.js'
+import './garden.css'
+
+export function useBook(){
+  const {data}=useDaily()
+  const {fitness}=useFitness()
+  const space=useSpace()
+  const [now,setNow]=useState(Date.now)
+  useEffect(()=>{
+    const update=()=>setNow(Date.now())
+    const interval=setInterval(update,5000)
+    window.addEventListener('pageshow',update)
+    document.addEventListener('visibilitychange',update)
+    return ()=>{clearInterval(interval);window.removeEventListener('pageshow',update);document.removeEventListener('visibilitychange',update)}
+  },[])
+  const first=!space.cloud || space.people.me.role==='owner'
+  const book=useMemo(()=>gardenFor(data,fitness,first,Date.now()),[data,fitness,first,now])
+  const owners=first?['me','partner']:['partner','me']
+  const names=[...owners.map(o=>space.people[o].label),'一起']
+  return {...book,names,space,now}
+}
+
+// These fragments come exclusively from gardenArt, never from stored user text.
+function Art({html,cls}){
+  return <span className={cls} dangerouslySetInnerHTML={{__html:html}}/>
+}
+
+export function HomeVines({book}){
+  const html=useMemo(()=>vineArt(book.current).replace('<svg ','<svg preserveAspectRatio="none" '),[book.current])
+  return <Art html={html} cls={book.me?'home-vines mirrored':'home-vines'}/>
+}
+
+export function GardenEntry({book,together}){
+  const {current:d,today,letters}=book
+  const t=stats(d,today)
+  const last=d.records.findLast(r=>r.day===today && r.type===2)
+  return <div className="home-bloom">
+    {last && <><span>一起种出了{tone[last.k]}</span><i>{words[last.k]}</i></>}
+    {together && !last && <span>一起发芽啦</span>}
+    <small>{t.total || t.minutes[2] || together
+      ?<><span>今天 {t.total} 朵</span> · <span>一起 {duration(t.minutes[2]).replaceAll(' ','')}</span></>
+      :!d.id && letters.length?'花园有来信':d.records.length?'本期已开 '+d.records.length+' 朵':'专注 30 分钟开一朵花'}</small>
+    <button type="button" className="garden-entry" onClick={()=>navigate('/daily/garden')}>
+      我们的小花园 <ChevronRight size={13} aria-hidden="true"/>
+    </button>
+  </div>
+}
+
+function Field({d,tag='main',onPick,mail}){
+  const ref=useRef(null),actions=useRef({})
+  actions.current={onPick,mail}
+  // A correction can change the mix of roses without changing the total.
+  const mix=countByKind(d).join(',')
+  const html=useMemo(()=>field(d,tag,!!onPick),[tag,d.seed,mix,!!onPick])
+  useEffect(()=>{
+    if(!onPick)return
+    const node=document.createElement('div')
+    node.className='garden-media'
+    node.innerHTML=html
+    ref.current.append(node)
+    listenGarden(node,(...args)=>actions.current.onPick(...args),()=>actions.current.mail())
+    return ()=>node.remove()
+  },[html,!!onPick])
+  return onPick?<div ref={ref} className="garden-media"/>:<Art html={html} cls="garden-media"/>
+}
+
+function Days({d,names}){
+  const [page,setPage]=useState(0)
+  const count=Math.ceil(d.span/7),p=Math.min(page,count-1)
+  const end=d.last-p*7
+  return <details className="days"><summary>看看那些日子 · {d.span} 天</summary>
+    <p className="subtitle">分钟 · 朵数　个人时长含一起，个人花只计独自</p>
+    <div className="calrow"><span>日期</span>{names.map((n,i)=><span key={i}>{n}</span>)}<span>共开</span></div>
+    {Array.from({length:Math.min(7,end-d.first+1)},(_,j)=>{
+      const t=stats(d,end-j,end-j)
+      return <div className="calrow" key={j}><span>{stamp(end-j).replace(' 月 ','/').replace(' 日','')}</span>
+        {t.minutes.map((m,i)=><span key={i}>{m} · {t.flowers[i]}</span>)}<span>{t.total}</span></div>
+    })}
+    {count>1 && <div className="navrow"><button disabled={p>=count-1} onClick={()=>setPage(p+1)}>‹ 更早</button>{p+1} / {count}
+      <button disabled={!p} onClick={()=>setPage(p-1)}>更近 ›</button></div>}
+  </details>
+}
+
+function GardenDuration({minutes}){
+  const hours=Math.floor(minutes/60),rest=minutes%60
+  return <strong className="garden-duration" aria-label={duration(minutes)}>
+    {hours>0 && <span>{hours} <em>小时</em></span>}
+    {hours>0 && rest>0 && ' '}
+    {(!hours || rest>0) && <span>{rest} <em>分钟</em></span>}
+  </strong>
+}
+
+function Summary({book,pick}){
+  const {current:d,today,names,me,votes,active,space}=book
+  const {voteGarden}=useDaily()
+  const [all,setAll]=useState(false)
+  const mine=votes[me][d.id],other=votes[1-me][d.id]
+  const t=stats(d,all?d.first:today)
+  return <>
+    <div className="caption"><div className="switch">{['今天','本期'].map((s,j)=>
+      <button key={s} aria-pressed={all===!!j} onClick={()=>setAll(!!j)}>{s}</button>)}</div>
+      <div className="capcount">本期 {d.records.length} 朵{d.records.length>0 && <button onClick={()=>pick(d.records.at(-1).k)}>逐朵看 ›</button>}</div>
+    </div>
+    <div className={'cols'+(t.minutes.some(m=>m>=6000)?' long-hours':'')}>{names.map((n,j)=>{
+      const item=d.records.filter(v=>v.type===j && (all || v.day===today)).at(-1),k=item?.k??j
+      return <button key={j} disabled={!item} onClick={()=>pick(k)}>
+        <Art html={artIcon(k)}/><span className="garden-grower">{n}{active[j] && <b> · {active[j]}</b>}</span><GardenDuration minutes={t.minutes[j]}/>
+        <small>{j===2?'合种':'独自'} {t.flowers[j]} 朵</small>
+        <Art html={sprout(d.partial[j]/60000)} cls="garden-media"/>
+        <small className="opening">还差 {Math.ceil(30-d.partial[j]/60000)} 分钟</small>
+      </button>
+    })}</div>
+    <p className="footnote">{all?'本期':'今天'}共开 {t.total} 朵 · 个人时长含共同专注</p>
+    {all && <Days d={d} names={names}/>}
+    <details className="rule"><summary>花期与归档</summary>
+      <p>独自和一起分别攒满 30 分钟开花，花苞在本期内跨天保留。训练算专注，暂停不计时。没有起止时间的补录只计入日常统计。</p>
+      <p>连续三个完整自然日都没有专注，花期截至最后专注日，自动写信。月末另寄一封，不打断生长。</p>
+      {d.id && <><p>{mine?'等对方确认后收藏。':other?'对方想提前收藏本期。':'两人都同意后，可以提前收藏本期。'}{active.some(Boolean)&&'请先结束计时。'}</p>
+        <button disabled={space.saving || !mine&&active.some(Boolean)} onClick={()=>voteGarden(d.id,!mine)}>
+          {mine?'撤回请求':other?'同意收藏本期':'提前收藏本期'}</button></>}
+    </details>
+  </>
+}
+
+function Detail({d,selection,pick,names}){
+  const k=selection.k,list=d.records.filter(r=>r.k===k)
+  const i=Math.min(selection.i??list.length-1,list.length-1),r=list[i]
+  if(!r)return <button onClick={()=>pick(-1)}>返回统计</button>
+  return <div>
+    <div className="caption"><b>{tone[k]} · {names[r.type]}</b><button onClick={()=>pick(-1)}>收起 ×</button></div>
+    <i className="verse">{words[k]}</i>
+    <div className="flowerrow">{tone.map((name,j)=>{
+      const count=d.records.filter(v=>v.k===j).length
+      return count>0 && <button key={j} aria-label={name} aria-pressed={k===j} onClick={()=>pick(j)}><Art html={artIcon(j)}/>{count} 朵</button>
+    })}</div>
+    <div className="navrow"><button disabled={!i} onClick={()=>pick(k,i-1)}>‹ 前一朵</button>
+      <select className="flower-jump" aria-label="选择花朵" value={i} onChange={e=>pick(k,+e.target.value)}>
+        {list.map((v,j)=><option key={j} value={j}>{j+1} / {list.length}　{stamp(v.day)}</option>)}</select>
+      <button disabled={i>=list.length-1} onClick={()=>pick(k,i+1)}>后一朵 ›</button>
+    </div>
+    <div className="info">{stamp(r.day)}　{clockText(r.at)} 开花 · 共 30 分钟
+      <p className="piece">{r.parts.map(p=>stamp(p.day)+'　'+clockText(p.a)+' – '+clockText(p.b)).join('\n')}</p>
+    </div>
+  </div>
+}
+
+const title=d=>d.category==='月度'?(new Date(d.last*86400000).getUTCMonth()+1)+' 月的花田':stamp(d.first)+' 开始的花期'
+function Letter({d,names}){
+  const s=stats(d),last=d.records.at(-1)
+  return <article className="post"><Field d={d.snapshot||d} tag="memory"/>
+    <p className="subtitle">{d.snapshot?'月末的花园 · 统计只算本月':'这一期最后的花园'}</p>
+    <div className="addr"><div><span className="meta">To us,</span><p className="w-small">{stamp(d.first)} — {stamp(d.last)}</p></div>
+      {last && <Art html={artIcon(last.k)}/>}</div>
+    {last && <div className="letterpress">{tone[last.k]} <i className="verse">{words[last.k]}</i></div>}
+    <p className="note">{s.days?'有 '+s.days+' 天，我们在同一段时间里各自忙碌。':'那些各自努力的时刻，也留在了这片小花田里。'}
+      {s.total?'小路两旁，一共留下了 '+s.total+' 朵花。':'这次没等到花开，嫩芽也值得收藏。'}</p>
+    <div className="stats">
+      {names.map((n,i)=><div key={i}>{n} · {i===2?'合种':'独自'} {s.flowers[i]} 朵<GardenDuration minutes={s.minutes[i]}/></div>)}
+      <div>日均共同 · 含休息日<GardenDuration minutes={Math.floor(s.minutes[2]/d.span)}/></div>
+    </div><Days d={d} names={names}/>
+  </article>
+}
+
+export function Garden(){
+  const book=useBook(),{current,letters,today,names}=book
+  const [page,setPage]=useState('garden'),[index,setIndex]=useState(0)
+  const [selection,choose]=useState(null)
+  const hour=new Date(book.now).getHours()
+  const natural=hour>=18||hour<6?'night':'day'
+  const [preview,setPreview]=useState(null)
+  const light=preview?.light??natural
+  function toggleLight(){
+    const now=Date.now(),hour=new Date(now).getHours()
+    setPreview(prev=>prev?null:{light:hour>=18||hour<6?'day':'night',until:now+5000})
+  }
+  useEffect(()=>{
+    if(!preview)return
+    const restore=()=>{if(Date.now()>=preview.until)setPreview(null)}
+    const timeout=setTimeout(()=>setPreview(null),Math.max(0,preview.until-Date.now()))
+    document.addEventListener('visibilitychange',restore)
+    return ()=>{clearTimeout(timeout);document.removeEventListener('visibilitychange',restore)}
+  },[preview])
+  const d=page==='letter'?letters[index]:current
+  useEffect(()=>{
+    if(page==='letter' && !d){setPage('mail');choose(null);setIndex(0)}
+  },[page,d])
+  const pick=(k,i)=>choose(k<0?null:{k,i})
+  function go(to,i=0){setPreview(null);choose(null);setPage(to);setIndex(i)}
+  const home=page==='garden'
+  return <div className="dr-page"><div className="dr-page-body">
+    <div className="garden-book" data-time={light}><div className="w-shell"><div className="w-phone">
+      <div className="w-row w-head">
+        <button onClick={()=>home?navigate('/'):go(page==='letter'?'mail':'garden')}>‹ {home?'首页':page==='letter'?'信箱':'花园'}</button>
+        <div className="w-brand">with u<i>.</i></div>
+        {home && <span className="today">今天开了 {stats(d,today).total} 朵</span>}
+      </div>
+      {home?<><div className="bar"><h2>我们的小花园</h2><small>{stamp(today)} · {d.id?'花期第 '+d.span+' 天':'等你们开始'}</small></div>
+        <div className="garden-landscape">
+          <Field d={d} onPick={pick} mail={()=>go('mail')}/>
+          <button type="button" className="sky-hit" onClick={toggleLight}
+            aria-label={preview?'恢复当前昼夜':light==='night'?'预览白天 5 秒':'预览夜晚 5 秒'}
+            title={preview?'点一下恢复':light==='night'?'看看白天的花园':'看看夜晚的花园'}/>
+        </div>
+        {!selection && <Summary book={book} pick={pick}/>}
+      </>:page==='mail'?<>
+        <div className="mailhead"><Art html={postBox}/><div><h2>花园信箱</h2><p>{letters.length?'共 '+letters.length+' 封来信':'花期结束或月末，会收到第一封信。'}</p></div></div>
+        {letters.map((l,i)=><button className="envelope" key={i} onClick={()=>go('letter',i)}>
+          <Field tag={'stamp'+i} d={l.snapshot||l}/><span><small>{l.category} · {new Date(l.last*86400000).getUTCFullYear()}</small><b>{title(l)}</b>
+          {l.span} 天 · {l.records.length} 朵花</span></button>)}
+      </>:d&&<>
+        <div className="navrow"><button disabled={index===letters.length-1} onClick={()=>go('letter',index+1)}>‹ 早一封</button>
+          {d.category}来信<button disabled={!index} onClick={()=>go('letter',index-1)}>晚一封 ›</button></div>
+        <Letter d={d} names={names}/>
+        {!selection && !!d.records.length && <div className="caption"><button onClick={()=>pick(d.records.at(-1).k)}>查看花朵 ›</button></div>}
+      </>}
+      {selection && d && <Detail d={d} names={names} selection={selection} pick={pick}/>}
+    </div></div></div>
+  </div></div>
+}

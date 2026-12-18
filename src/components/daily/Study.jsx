@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Check, ChevronRight, Dumbbell, Plus, SlidersHorizontal, Timer, Trash2 } from 'lucide-react'
+import { useEffect, useState, useRef } from 'react'
+import { GripVertical, Check, ChevronRight, Dumbbell, Plus, SlidersHorizontal, Timer, Trash2 } from 'lucide-react'
 import { useSpace } from '../../context/SpaceContext.jsx'
 import { useDaily } from '../../context/DailyContext.jsx'
 import { useFitness } from '../../context/FitnessContext.jsx'
@@ -45,15 +45,17 @@ function Hours({date,onClose}) {
   </Sheet>
 }
 
-function PersonPlan({study,owner,sleep,timer,date}) {
+function PersonPlan({study,owner,sleep,timer,activity,date}) {
   const {people}=useSpace()
   const {tasks,total,done,percent,rest}=planFor(study,owner)
   const label=people[owner].label
   const linked=timer?.taskId && timer.date===date && tasks.find(t=>t.id===timer.taskId)
+  const training=activity?.kind==='training' && activity.date===date ? activity : null
+  const inTraining=training && tasks.find(t=>t.id===training.taskId)
   const active=linked || tasks.find(t=>!t.done && !t.deferred && t.spent)
   const live=linked && !sleep && (timer.paused?'已暂停':'专注中')
-  const recent=done.slice(-2).map(t=>t.title).join('、')
-  const empty=rest?'今天休息':sleep || '还没安排'
+  const recent=done.slice().sort((a,b)=>(b.completedAt||0)-(a.completedAt||0))[0]?.title
+  const empty=training?'临时训练':rest?'今天休息':sleep || '还没安排'
   return <div className={'plan-person '+owner}>
     <CatAvatar variant={people[owner].color} size={39} label={label}/>
     <div>
@@ -64,12 +66,16 @@ function PersonPlan({study,owner,sleep,timer,date}) {
       <div className="plan-track" role="progressbar" aria-label={label+'的任务完成度'} aria-valuenow={percent}
         aria-valuetext={total?percent+'%':empty}>
         {tasks.map(t=><i key={t.id} style={{flex:t.durationMin}} className={t.done?'done':''}>
-          {!t.done && <em style={{width:Math.min(100,100*(t.spent+previewMinutes(t,timer,date))/t.durationMin)+'%'}}/>}
+          {!t.done && <em style={{width:Math.min(100,100*(t.spent+previewMinutes(t,timer,date)+previewMinutes(t,training,date))/t.durationMin)+'%'}}/>}
         </i>)}
       </div>
-      {total>0 && <p>{sleep && sleep+' · '}{live ? live+' · '+linked.title+' · '+timer.time :
-        (recent?'已完成'+recent:active?'':'还没有完成项')+(active?(recent?' · ':'')+active.title+' 已投入 '+duration(active.spent):'')}
-        {tasks.some(t=>t.deferred)?' · 已顺延 '+tasks.filter(t=>t.deferred).length+' 项':''}</p>}
+      {training && <p className="plan-training"><Dumbbell size={13}/> 训练中 · {inTraining?.title||training.title} · {training.time}</p>}
+      {total>0 && <>
+        {recent && <p>已完成 · {recent}</p>}
+        {!training && (sleep || live || active || !recent) && <p>{sleep && sleep+' · '}{live ? live+' · '+linked.title+' · '+timer.time :
+          active ? active.title+' 已投入 '+duration(active.spent) : !recent?'还没有完成项':''}</p>}
+        {tasks.some(t=>t.deferred) && <p>已顺延 {tasks.filter(t=>t.deferred).length} 项</p>}
+      </>}
     </div>
   </div>
 }
@@ -79,7 +85,7 @@ export function StudyProgress({ study, perspective, date, compact=false, onFocus
   const {fitness}=useFitness()
   const [edit,setEdit]=useState(false)
   const [now,setNow]=useState(()=>new Date())
-  const ticking=!!(data.timer?.running || data.partnerTimer?.running)
+  const ticking=!!(data.timer?.running || data.partnerTimer?.running || fitness.active.me || fitness.active.partner)
   useEffect(()=>{
     const tick=()=>setNow(new Date())
     tick()
@@ -91,19 +97,27 @@ export function StudyProgress({ study, perspective, date, compact=false, onFocus
   const today=date===dateKey(now)
   const self=presenceFor(data,fitness,'me',now)
   const partner=presenceFor(data,fitness,'partner',now)
-  const report=mine && today && !self.state.asleep && timeAdvice(studyPreview(study,self.timer,date),now.getHours()*60+now.getMinutes(),hoursFor(data.schedule,date))
+  const training=self.activity?.kind==='training'?self.activity:null
+  const preview=studyPreview(study,self.timer,date)
+  const showAdvice=mine && today && !self.state.asleep
+  const report=showAdvice && !training && timeAdvice(preview,now.getHours()*60+now.getMinutes(),hoursFor(data.schedule,date))
   const both=perspective==='both'
   const complete=both && ['me','partner'].every(owner=>planFor(study,owner).percent===100)
   return <div className="plan-overview">
     {!compact && <div className="plan-line"><strong>{today?'今天的计划':'当日计划'}</strong>
       <div className="plan-tools">
-        <button className="plan-focus" onClick={onFocus}><Timer size={15}/>番茄钟</button>
+
         {mine && today && <button onClick={()=>setEdit(true)}><SlidersHorizontal size={15}/>时间偏好</button>}
       </div>
     </div>}
-    {mine && <PersonPlan study={study} owner="me" sleep={today && self.state.plan} timer={self.timer} date={date}/>}
-    {(both || !mine) && <PersonPlan study={study} owner="partner" sleep={today && partner.state.plan} timer={partner.timer} date={date}/>}
+    {mine && <PersonPlan study={study} owner="me" sleep={today && self.state.plan} timer={self.timer} activity={self.activity} date={date}/>}
+    {(both || !mine) && <PersonPlan study={study} owner="partner" sleep={today && partner.state.plan} timer={partner.timer} activity={partner.activity} date={date}/>}
     {complete && <div className="plan-pair"><CatAvatar variant="ginger" size={30} label=""/>♥<CatAvatar variant="cream" size={30} label=""/> 一起完成啦</div>}
+    {!compact && showAdvice && training && <section className="plan-note free">
+      <strong>{training.taskId?'训练进度已同步':'这次训练也算专注'}</strong>
+      <p>{training.taskId?'结束训练后，按实练时间记入专注，并勾选原计划。':'结束后会自动补上一项已完成的训练，时长计入专注。'}
+        {self.timer?.kind==='focus' && self.timer.paused && '番茄钟已暂停，练完可以继续。'}</p>
+    </section>}
     {!compact && report && <section className={'plan-note '+report.tone}>
       <strong>{report.title}</strong>
       {report.calc && <p>{report.calc}</p>}
@@ -133,16 +147,54 @@ function Remaining({task,date}) {
   </div>
 }
 
-export function TaskList({ date, perspective, compact=false, onAdd, onDelete }) {
+function SortGrip({task,ids,save}) {
+  const drag=useRef(null)
+  function move(to){
+    const order=ids.slice(),from=ids.indexOf(task.id)
+    if(from===to || to<0 || to>=ids.length)return
+    order.splice(from,1)
+    order.splice(to,0,task.id)
+    save(order)
+  }
+  function finish(e){
+    if(!drag.current)return
+    const {row,target}=drag.current
+    row.style.transform=''
+    row.classList.remove('moving')
+    drag.current=null
+    if(e.type==='pointerup')move(target)
+  }
+  return <button className="task-grip" aria-label={'排序：'+task.title} onKeyDown={e=>{
+    if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();move(ids.indexOf(task.id)+(e.key==='ArrowDown'?1:-1))}
+  }} onPointerDown={e=>{
+    if(e.button!==0 || !e.isPrimary)return
+    const row=e.currentTarget.closest('.plan-entry')
+    const centers=Array.from(row.parentElement.querySelectorAll('.task-grip'),el=>{
+      const box=el.getBoundingClientRect()
+      return box.top+box.height/2
+    })
+    drag.current={row,y:e.clientY,centers,target:ids.indexOf(task.id)}
+    row.classList.add('moving')
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }} onPointerMove={e=>{
+    const d=drag.current
+    if(!d)return
+    d.row.style.transform='translateY('+(e.clientY-d.y)+'px)'
+    d.target=d.centers.reduce((best,v,j)=>Math.abs(v-e.clientY)<Math.abs(d.centers[best]-e.clientY)?j:best,0)
+  }} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}><GripVertical size={16}/></button>
+}
+
+export function TaskList({ onTrain, date, perspective, compact=false, onAdd, onDelete }) {
   const {people,cloud,saving}=useSpace()
-  const {getDay,toggleTask,editTask,moveTask,data}=useDaily()
+  const {getDay,toggleTask,editTask,moveTask,data,sortTasks}=useDaily()
   const {fitness}=useFitness()
   const study=getDay(date).study
   const [error,setError]=useState('')
   const [link,setLink]=useState(null)
   const tasks=study.tasks.filter(t=>perspective==='both' || t.owner===perspective || t.owner==='shared')
-  const workouts=fitness.records.filter(r=>r.date===date && r.user==='me' && !study.tasks.some(t=>t.workout===r.id))
-  const candidates=tasks.filter(t=>t.owner==='me' && !t.done && !t.deferred)
+  const ids=tasks.filter(t=>t.owner!=='partner').map(t=>t.id)
+  const workouts=fitness.records.filter(r=>r.date===date && r.user==='me' && !study.tasks.some(t=>t.owner==='me' && t.workout===r.id))
+  const candidates=tasks.filter(t=>t.owner==='me' && !t.workout && !t.done && !t.deferred && t.id!==fitness.active.me?.taskId && !(t.id===data.timer?.taskId && ['running','paused'].includes(data.timer.status)))
   const target=candidates.find(t=>t.id===link?.taskId)
   const closeLink=()=>setLink(null)
   if(!tasks.length) return <div className="dr-empty-tasks"><p>这一天还没安排任务。</p>{compact && perspective!=='partner' && <button onClick={onAdd}>＋ 添加任务</button>}</div>
@@ -155,27 +207,31 @@ export function TaskList({ date, perspective, compact=false, onAdd, onDelete }) 
       const t=taskProgress(raw,study,raw.owner==='partner'?'partner':'me')
       const readOnly=cloud && t.owner==='partner'
       const personal=t.owner==='me' && !compact
-      const active=data.timer?.taskId===t.id && ['running','paused'].includes(data.timer.status)
+      const training=t.kind==='fitness' || !!t.workout
+      const active=fitness.active.me?.taskId===t.id || data.timer?.taskId===t.id && ['running','paused'].includes(data.timer.status)
       const workout=fitness.records.find(w=>w.id===t.workout && w.user===t.owner && w.date===date)
       const owner=t.owner==='shared'?'共同':people[t.owner].label
       return <div key={t.id} className="plan-entry">
         <div className={'dr-task '+(t.done?'done':'')}>
-          <button className="dr-task-toggle" disabled={readOnly||!!t.deferred||saving} role="checkbox" aria-checked={t.done}
+          <button className="dr-task-toggle" disabled={readOnly||!!t.deferred||saving||(training && active)} role="checkbox" aria-checked={t.done}
             aria-label={'完成任务：'+t.title} onClick={()=>toggleTask(date,t.id)}>
             <span>{t.done && <Check size={12}/>}</span>
             <div><p>{t.priority && <b className="plan-star">★ </b>}{t.title}</p>
               <small>{owner} · {t.deferred?'已顺延':t.done?'已完成':'预计 '+duration(t.durationMin)}
-              {t.spent>0 && ' · 已专注 '+duration(t.spent)}{t.continuous && !t.done && ' · 连续'}
+              {!workout && t.spent>0 && ' · 已专注 '+duration(t.spent)}{t.continuous && !t.done && ' · 连续'}
               {workout?' · 已关联训练 '+duration(workout.durationMin):t.workout?' · 训练记录已移除':''}</small>
             </div>
           </button>
-          {personal && !t.done && <button className="plan-move" disabled={saving || active} onClick={async()=>{
+          {personal && training && !t.done && !t.deferred && !t.workout && date===dateKey(new Date()) &&
+            <button className="go-train" disabled={!!fitness.active.me && !active} onClick={()=>onTrain(t.id)}>{active?'训练中':fitness.active.me?'稍后练':'去训练'}</button>}
+          {personal && !training && !t.workout && !t.done && <button className="plan-move" disabled={saving || active} onClick={async()=>{
             setError('')
             if(!await moveTask(date,t.id)) setError('请核对剩余时间、计时状态和次日任务，已开始的任务不能撤回。')
           }}>{t.deferred?'撤销顺延':'顺延'}</button>}
-          {!compact && !readOnly && !t.deferred && <button className="dr-task-delete" aria-label={'删除任务：'+t.title} onClick={()=>onDelete(t)}><Trash2 size={14}/></button>}
+          {!compact && !readOnly && !t.deferred && !active && <button className="dr-task-delete" aria-label={'删除任务：'+t.title} onClick={()=>onDelete(t)}><Trash2 size={14}/></button>}
+          {!compact && t.owner!=='partner' && ids.length>1 && <SortGrip task={t} ids={ids} save={order=>sortTasks(date,order)}/>}
         </div>
-        {personal && !t.done && !t.deferred && !active && <Remaining date={date} task={t}/>}
+        {personal && (!training || t.workout) && !t.done && !t.deferred && !active && <Remaining date={date} task={t}/>}
       </div>
     })}
     {error && <p className="form-error" role="alert">{error}</p>}
@@ -183,27 +239,27 @@ export function TaskList({ date, perspective, compact=false, onAdd, onDelete }) 
       subtitle={target?target.title+' · 选择当天的一次训练，时长只记录一次。':undefined}>
       {!candidates.length || !workouts.length ? <p>任务或训练已更新，请重新选择。</p> :
         target ? workouts.map(w=><button className="action-row" key={w.id} disabled={saving} onClick={async()=>{
-          if(await editTask(date,target.id,{workout:w.id,done:true})) closeLink()
+          if(await editTask(date,target.id,{workout:w.id,trainingMin:w.durationMin,done:true,completedAt:Date.now()})) closeLink()
         }}>{w.customContent || w.mainTag || '训练'} · {duration(w.durationMin)}</button>) :
         candidates.map(t=><button className="action-row" key={t.id} onClick={()=>setLink({taskId:t.id})}>{t.title}</button>)}
     </Sheet>}
   </div>
 }
 
-export function Study({ date, onDate, perspective, onPerspective, onAdd, onGoal, onDelete, onFocus, onBack, onFeedback }) {
+export function Study({ onTrain, date, onDate, perspective, onPerspective, onAdd, onGoal, onDelete, onFocus, onBack, onFeedback }) {
   const {data,getDay}=useDaily()
   const {cloud}=useSpace()
   const study=getDay(date).study
   const tasks=study.tasks.filter(t=>perspective==='both'||t.owner===perspective||t.owner==='shared')
   const today=date===dateKey(new Date())
   return <div className="dr-page page-enter">
-    <DailyHeader title="任务清单" onBack={onBack} onFeedback={onFeedback}/>
+    <DailyHeader action={<button className="plan-focus" onClick={onFocus}><Timer size={15}/>番茄钟</button>} title="任务清单" onBack={onBack} onFeedback={onFeedback}/>
     <div className="dr-page-body">
       <div className="dr-detail-controls"><DailyDate date={date} onChange={onDate} compact/><Perspective value={perspective} onChange={onPerspective}/></div>
       <section className="dr-card"><StudyProgress date={date} study={study} perspective={perspective} onFocus={onFocus}/></section>
       <section className="dr-card">
         <div className="dr-section-heading"><h3>{today?'今日任务清单':'当日任务清单'}</h3><span>{tasks.filter(t=>t.done).length} / {tasks.length} 已完成</span></div>
-        <TaskList date={date} perspective={perspective} onAdd={onAdd} onDelete={onDelete}/>
+        <TaskList onTrain={onTrain} date={date} perspective={perspective} onAdd={onAdd} onDelete={onDelete}/>
         {(!cloud || perspective!=='partner') && <button className="dr-dashed-add" onClick={onAdd}><Plus size={15}/>{today?'添加今日任务':'添加任务'}</button>}
       </section>
       <section className="dr-card">

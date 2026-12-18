@@ -1,3 +1,6 @@
+import {useDaily} from './DailyContext.jsx'
+import {linkTraining} from '../lib/trainingLink.js'
+import {changesFor} from '../adapters/model.js'
 import { LocalAdapter } from '../adapters/LocalAdapter.js'
 import { useSpace } from './SpaceContext.jsx'
 import { createContext, useContext, useRef, useState } from 'react'
@@ -7,6 +10,7 @@ import { FITNESS_STORAGE_KEY, finishTraining, restoreFitness, saveFitnessRecord,
 const FitnessContext = createContext(null)
 export function FitnessProvider({ children }) {
   const space=useSpace()
+  const {data,commitLocal}=useDaily()
   const [local, setFitness] = useState(() => {
     if(space.cloud) return null
     try { return restoreFitness(LocalAdapter.getItem(FITNESS_STORAGE_KEY)) }
@@ -20,9 +24,16 @@ export function FitnessProvider({ children }) {
   function commit(update) {
     const next = update(reference.current)
     if (next === reference.current) return false
-    if(space.cloud) return space.save('fitness',next)
+    const daily=linkTraining(data,reference.current,next)
+    if(space.cloud) return space.commit([
+      ...changesFor(space,'fitness',next),...changesFor(space,'daily',daily)
+    ])
     try {
       LocalAdapter.setItem(FITNESS_STORAGE_KEY, JSON.stringify(next))
+      if(daily!==data && !commitLocal(daily)){
+        LocalAdapter.setItem(FITNESS_STORAGE_KEY, JSON.stringify(reference.current))
+        throw Error('LOCAL_SAVE_FAILED')
+      }
       reference.current = next; setFitness(next); setStorageError('')
       return true
     } catch { setStorageError('健身记录未能保存，本机存储可能已满，请稍后重试。'); return false }

@@ -95,7 +95,7 @@ export function validateContent(content) {
 
 export function startTraining(state, user, content, now = Date.now()) {
   if (!FITNESS_OWNERS.includes(user) || state.active[user] || isSpecialCategory(trainingIds(content)[0]) || validateContent(content)) return state
-  return { ...state, active: { ...state.active, [user]: { ...contentValues(content), id: crypto.randomUUID(), isTraining: true, startTime: now } } }
+  return { ...state, active: { ...state.active, [user]: { ...contentValues(content), taskId:content.taskId, id: crypto.randomUUID(), isTraining: true, startTime: now } } }
 }
 
 export function updateTraining(state, user, content) {
@@ -107,7 +107,7 @@ export function finishTraining(state, user, now = Date.now()) {
   const active = state.active[user]
   if (!active) return state
   const endTime = Math.max(active.startTime, now)
-  const record = { ...contentValues(active), id: active.id, date: dateKey(new Date(active.startTime)), user,
+  const record = { ...contentValues(active), taskId:active.taskId, id: active.id, date: dateKey(new Date(active.startTime)), user,
     durationMin: Math.max(1, Math.floor((endTime - active.startTime) / 60000)), startTime: active.startTime, endTime }
   return { ...state, active: { ...state.active, [user]: null }, records: state.records.some((item) => item.id === record.id) ? state.records : [...state.records, record] }
 }
@@ -123,9 +123,12 @@ export function saveFitnessRecord(state, values) {
   }
   if (!Number.isInteger(values.durationMin) || values.durationMin < 1 || values.durationMin > 1440) return state
   const previous = state.records.find((item) => item.id === id)
-  const keepTimes = previous?.date === values.date && previous.durationMin === values.durationMin
-  const record = { ...content, id, date: values.date, user: values.user, durationMin: values.durationMin,
-    startTime: keepTimes ? previous.startTime : null, endTime: keepTimes ? previous.endTime : null }
+  const keepTimes = previous?.date === values.date && previous.durationMin === values.durationMin &&
+    (values.startTime===undefined || (previous.startTime===null ? values.startTime===null :
+      values.startTime!==null && Math.floor(previous.startTime/60000)===Math.floor(values.startTime/60000)))
+  const record = { ...content, id, taskId:previous?.date===values.date && previous.user===values.user ? previous.taskId : values.taskId, date: values.date, user: values.user, durationMin: values.durationMin,
+    startTime: keepTimes ? previous.startTime : values.startTime??null,
+    endTime: keepTimes ? previous.endTime : values.startTime!=null ? values.startTime+values.durationMin*60000 : null }
   return { ...state, specialDays: state.specialDays.filter((item) => item.id !== id), records: [...state.records.filter((item) => item.id !== id), record] }
 }
 

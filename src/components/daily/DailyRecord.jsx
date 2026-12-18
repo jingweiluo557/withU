@@ -13,21 +13,24 @@ import { Pomodoro } from './Pomodoro.jsx'
 import { Weight } from './Weight.jsx'
 import { Period } from './Period.jsx'
 import { GoalForm, TaskForm, WeightForm } from './DailyForms.jsx'
+import { Garden } from '../Garden.jsx'
 import { FitnessDetail } from '../fitness/FitnessDetail.jsx'
 import { FitnessCalendar } from '../fitness/FitnessCalendar.jsx'
 import { FitnessDialogs } from '../fitness/FitnessDialogs.jsx'
 import './daily.css'
+import './focus.css'
 import '../fitness/fitness.css'
 
 export function DailyRecord({ path, notify, onFeedback }) {
   const {people}=useSpace()
   const { removeTask, cycle } = useDaily()
   const [date, setDate] = useState(dateKey(new Date()))
+  const [planId,setPlanId]=useState('')
   const [perspective, setPerspective] = useState('both')
   const [sheet, setSheet] = useState(null)
   const lastToday=useRef(dateKey(new Date()))
   useEffect(()=>{
-    if (path!=='/daily' && path!=='/daily/study') return
+    if (path!=='/daily' && path!=='/daily/study' && path!=='/daily/fitness') return
     function rollover() {
       const today=dateKey(new Date())
       const previous=lastToday.current
@@ -51,16 +54,17 @@ export function DailyRecord({ path, notify, onFeedback }) {
   const onWeight = () => setSheet({ type: 'weight', date })
   let page
   if (path === '/daily') page = <Dashboard {...shared} onBack={() => navigate('/')} onMore={() => setSheet({ type: 'more' })} go={go} onMeal={onMeal} onTask={onTask} onGoal={() => onGoal()} onWeight={onWeight} onFitnessAction={setSheet}/>
+  else if (path === '/daily/garden') page=<Garden/>
   else if (path === '/daily/meals') page = <Meals {...shared} onMeal={onMeal}/>
-  else if (path === '/daily/study') page = <Study {...shared} onAdd={onTask} onGoal={() => onGoal()} onDelete={(task) => setSheet({ type: 'delete-task', task })} onFocus={() => go('focus')}/>
+  else if (path === '/daily/study') page = <Study {...shared} onTrain={id=>{setPlanId(id);setPerspective('me');go('fitness')}} onAdd={onTask} onGoal={() => onGoal()} onDelete={(task) => setSheet({ type: 'delete-task', task })} onFocus={() => go('focus')}/>
   else if (path === '/daily/focus') page = <Pomodoro {...shared} onGoal={onGoal}/>
-  else if (path === '/daily/fitness') page = <FitnessDetail {...shared} go={go} onAction={setSheet}/>
+  else if (path === '/daily/fitness') page = <FitnessDetail {...shared} planId={planId} onPlan={setPlanId} go={go} onAction={setSheet}/>
   else if (path === '/daily/fitness/calendar') page = <FitnessCalendar {...shared} go={go} onAction={setSheet}/>
   else if (path === '/daily/weight') page = <Weight {...shared} onAdd={onWeight}/>
   else if (path === '/daily/period') page = <Period {...shared}/>
   else page = <div className="dr-not-found"><h2>这一页小日常，还没写到这里。</h2><button className="soft-button" onClick={() => go()}>回到每日记录<ChevronRight size={15}/></button></div>
 
-  return <>{page}{(path!=='/daily/period' || cycle.editable) && <button className="dr-fab" onClick={() => setSheet({ type: 'quick' })} aria-label="每日记录快捷打卡"><Plus size={24} strokeWidth={1.5}/></button>}
+  return <>{page}{path!=='/daily/garden' && (path!=='/daily/period' || cycle.editable) && <button className="dr-fab" onClick={() => setSheet({ type: 'quick' })} aria-label="每日记录快捷打卡"><Plus size={24} strokeWidth={1.5}/></button>}
     {sheet?.type.startsWith('fitness-') && <FitnessDialogs sheet={sheet} onChange={setSheet} onClose={() => setSheet(null)} notify={notify}/>}
     {sheet?.type === 'meal' && <MealEditor {...sheet} onClose={() => setSheet(null)} notify={notify}/>}
     {sheet?.type === 'task' && <TaskForm date={sheet.date} perspective={perspective} onClose={() => setSheet(null)} notify={notify}/>}

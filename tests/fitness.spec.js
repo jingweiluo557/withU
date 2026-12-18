@@ -165,13 +165,18 @@ test('new fitness storage preserves existing daily data and the quick menu opens
   await choose(page, 'HIIT/高强度')
   await page.getByLabel('训练时长（分钟）').fill('35')
   await page.getByRole('button', { name: '保存健身记录' }).click()
-  expect(await page.evaluate(() => localStorage.getItem('with-u.daily.v1'))).toBe(before)
+  const daily=await page.evaluate(()=>JSON.parse(localStorage.getItem('with-u.daily.v1')))
+  const study=daily.days['2026-12-16'].study
+  expect(study.tasks.at(-1)).toMatchObject({generated:true,done:true,trainingMin:35})
+  expect(study.focusedMin).toBe((JSON.parse(before).days['2026-12-16']?.study.focusedMin||0)+35)
+  expect(daily.days['2026-12-15']).toEqual(JSON.parse(before).days['2026-12-15'])
   expect((await saved(page)).records.at(-1).category).toBe('hiit')
 })
 
 test('fitness pages and forms fit 320px phones and a centered desktop', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 })
   await page.goto('/daily/fitness')
+  await expect(page.locator('.ft-today-card')).toBeVisible()
   await noOverflow(page)
   await page.getByRole('button', { name: '开始我的训练' }).click()
   await noOverflow(page)

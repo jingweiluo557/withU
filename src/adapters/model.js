@@ -37,6 +37,10 @@ export function project(snapshot, uid) {
     if (isDate(date) && ['breakfast','lunch','dinner'].includes(meal)) day(date).meals[who(r)][meal] = mealParts(r.payload)
   }
   for (const r of rows.study_days) {
+    if(r.id==='garden/votes'){
+      daily[who(r)==='me'?'gardenVotes':'partnerVotes']=r.payload
+      continue
+    }
     // Separate nightly rows keep sleep edits independent of focus timers and older clients.
     if (r.id.startsWith('sleep/') && isDate(r.id.slice(6)) && validSleep(r.payload)) {
       daily.sleep[who(r)][r.id.slice(6)]=r.payload
@@ -44,9 +48,9 @@ export function project(snapshot, uid) {
     }
     if (!isDate(r.id)) continue
     const study = day(r.id).study
-    const {targetMin,focusedMin,pomodoroCount,work,rest}=r.payload
-    if (who(r)==='me') Object.assign(study,{targetMin,focusedMin,pomodoroCount,work,rest})
-    else Object.assign(study,{partnerTargetMin:targetMin,partnerFocusedMin:focusedMin,partnerWork:work,partnerRest:rest})
+    const {targetMin,focusedMin,pomodoroCount,work,rest,sessions,order}=r.payload
+    if (who(r)==='me') Object.assign(study,{targetMin,focusedMin,pomodoroCount,work,rest,sessions,order})
+    else Object.assign(study,{partnerTargetMin:targetMin,partnerFocusedMin:focusedMin,partnerWork:work,partnerRest:rest,partnerSessions:sessions,partnerOrder:order})
   }
   for (const r of rows.study_tasks) {
     const { date, owner, ...task } = r.payload
@@ -85,6 +89,7 @@ function serialize(section, data, {uid, people}) {
   const result = new Map()
   const put = (table,id,payload,user_id=uid) => result.set([table,user_id,id].join(':'),{table,user_id,id,payload})
   if (section==='daily') {
+    if(data.gardenVotes)put('study_days','garden/votes',data.gardenVotes)
     for (const [night,row] of Object.entries(data.sleep?.me || {})) {
       if (isDate(night) && validSleep(row)) put('study_days','sleep/'+night,row)
     }
@@ -93,10 +98,10 @@ function serialize(section, data, {uid, people}) {
         const {path,text}=mealParts(value)
         if (path || text) put('meal_records',date+'/'+meal,{...(path && {path}),...(text && {text})})
       }
-      const {targetMin,focusedMin,pomodoroCount,work,rest}=study
-      if (targetMin!==180 || focusedMin || pomodoroCount || work || rest) put('study_days',date,{targetMin,focusedMin,pomodoroCount,work,rest})
-      for (const { id,creator,owner,title,durationMin,done,kind,priority,continuous,estimate,deferred,source,workout } of study.tasks) {
-        if (owner!=='partner') put('study_tasks',id,{date,owner,title,durationMin,done,kind,priority,continuous,estimate,deferred,source,workout},creator||uid)
+      const {targetMin,focusedMin,pomodoroCount,work,rest,sessions,order}=study
+      if (targetMin!==180 || focusedMin || pomodoroCount || work || rest || sessions?.length || order?.length) put('study_days',date,{targetMin,focusedMin,pomodoroCount,work,rest,sessions,order})
+      for (const { id,creator,owner,title,durationMin,done,kind,priority,continuous,estimate,deferred,source,workout,completedAt,generated,trainingMin } of study.tasks) {
+        if (owner!=='partner') put('study_tasks',id,{date,owner,title,durationMin,done,kind,priority,continuous,estimate,deferred,source,workout,completedAt,generated,trainingMin},creator||uid)
       }
     }
     for (const r of data.weight) if (r.me!=null) put('weight_records',r.date,{kg:r.me})

@@ -5,7 +5,7 @@ export const clock = n => String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%
 
 export function taskProgress(task,study,owner='me') {
   const work = owner==='me'?study.work:study.partnerWork
-  const spent = work?.[task.id] || 0
+  const spent = (work?.[task.id] || 0) + (task.trainingMin || 0)
   const estimate = task.estimate
   const left = Math.max(0, estimate ? estimate.minutes - Math.max(0,spent-estimate.at) : task.durationMin-spent)
   return {...task, spent, left:task.done || task.deferred ? 0 : left}

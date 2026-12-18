@@ -1,3 +1,4 @@
+import { HomeVines, GardenEntry } from './Garden.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, Heart, MoonStar, Sun, Undo2 } from 'lucide-react'
 import { Avatar, useSpace } from '../context/SpaceContext.jsx'
@@ -7,16 +8,16 @@ import { presenceFor } from '../lib/activity.js'
 import { ActivityArt, ActivityBadge, SharedSprouts } from './ActivityBadge.jsx'
 import { dateKey, dayLabel } from '../lib/diary.js'
 import { shiftDate } from '../lib/daily.js'
-import { clockText, intervalMinutes, sleepEntry, sleepLength, sleepState, validSleep } from '../lib/sleep.js'
+import { segmentsOf, sleepRow, punchSleep, clockText, intervalMinutes, sleepEntry, sleepLength, sleepState, validSleep } from '../lib/sleep.js'
 import { Sheet } from './Sheet.jsx'
 import './sleep.css'
 
 const owners=['me','partner']
 const read=(nights,key)=>validSleep(nights?.[key]) ? nights[key] : null
 
-function Face({owner,state,size=64,activity,online}) {
+function Face({owner,state,size=58,activity,online}) {
   return <div className={'avatar-ring sleep-face '+(state.asleep?'dreaming':'')}>
-    <Avatar owner={owner} size={size} asleep={state.asleep}/>
+    <Avatar garden owner={owner} size={size} asleep={state.asleep}/>
     {online && <span className="online-dot" role="img" aria-label="在线" title="在线"/>}
     {state.asleep && <span className="sleep-zzz" aria-hidden="true">z Z</span>}
     {activity ? <ActivityArt activity={activity}/> :
@@ -66,34 +67,45 @@ function Trends({end,sleep,people,night,select}) {
         <span>{series.map((values,i)=><i key={i} style={{height:100*values[j]/max+'%'}}/>)}</span>
         <b>{+key.slice(8)}</b>
       </button>)}</div>
-    <p>从晚安到早安，缺少任一时间的夜晚不计入平均。</p>
+    <p>每晚合计各段睡眠，清醒间隔与未记全的夜晚不计入平均。</p>
   </section>
 }
 
 function NightEditor({night,initial,save,close,busy}) {
-  const [bed,setBed]=useState(clockText(initial?.bed))
-  const [wake,setWake]=useState(clockText(initial?.wake))
+  const [parts,setParts]=useState(()=>initial ? segmentsOf(initial).map(s=>({bed:clockText(s.bed),wake:clockText(s.wake)})) : [{bed:'',wake:''}])
+  const update=(i,field,value)=>{setParts(parts.map((p,j)=>i===j?{...p,[field]:value}:p));setError('')}
   const [error,setError]=useState('')
   const [confirm,setConfirm]=useState(false)
   const next=shiftDate(night,1)
   const submit=async e=>{
     e.preventDefault()
-    const result=confirm?{row:null}:sleepEntry(night,bed,wake)
-    if(result.error) return setError(result.error)
-    if(await save(night,result.row,initial)) close()
+    let row=null
+    if(!confirm){
+      const results=parts.map(p=>sleepEntry(night,p.bed,p.wake))
+      const bad=results.find(r=>r.error)
+      if(bad)return setError(bad.error)
+      row=sleepRow(results.map(r=>r.row).sort((a,b)=>a.bed-b.bed))
+      if(!validSleep(row))return setError('时段重叠，或上一段还未记全。请核对时间。')
+    }
+    if(await save(night,row,initial)) close()
     else setError('未能保存，请核对最新记录后再试。')
   }
   return <form className="sleep-edit" onSubmit={submit}>
     {confirm ? <p>移除我在 {dayLabel(night)} 晚的记录？</p> : <>
-      <div className="sleep-two">
-        <label>休息 · {dayLabel(bed && bed<'12:00'?next:night)}
-          <input type="time" value={bed} onChange={e=>{setBed(e.target.value);setError('')}}/>
-        </label>
-        <label>起床 · {dayLabel(next)}
-          <input type="time" value={wake} onChange={e=>{setWake(e.target.value);setError('')}}/>
-        </label>
-      </div>
-      <small>可以只记一项。凌晨休息请选前一晚，日期会自动换算。</small>
+      {parts.map(({bed,wake},i)=><fieldset key={i}>
+        <legend>第 {i+1} 段</legend>
+        <div className="sleep-two">
+          <label>休息 · {dayLabel(bed && bed<'12:00'?next:night)}
+            <input type="time" value={bed} onChange={e=>update(i,'bed',e.target.value)}/>
+          </label>
+          <label>起床 · {dayLabel(bed>='12:00' && wake>bed ? night : next)}
+            <input type="time" value={wake} onChange={e=>update(i,'wake',e.target.value)}/>
+          </label>
+        </div>
+        {parts.length>1 && <button type="button" onClick={()=>{setParts(parts.filter((_,j)=>i!==j));setError('')}}>移除这段</button>}
+      </fieldset>)}
+      <button className="more-sleep" type="button" onClick={()=>setParts([...parts,{bed:'',wake:''}])}>＋ 再加一段</button>
+      <small>凌晨入睡请选前一晚。中间醒着的时间会自动扣除。</small>
     </>}
     {error && <p className="form-error" role="alert">{error}</p>}
     <div className="sleep-actions">
@@ -127,8 +139,9 @@ function Records({start,close}) {
         <Face owner={owner} state={{asleep,awake:!!row?.wake}} size={42}/>
         <h3>{people[owner].label}</h3>
         <b>{length!=null?sleepLength(length):asleep?'休息中':row?.bed?'未记起床':row?.wake?'未记休息':'未记录'}</b>
-        <span>休息　{clockText(row?.bed)||'—'}</span>
-        <span>起床　{clockText(row?.wake)||'—'}</span>
+        {row?.segments ? row.segments.map((p,i)=><span key={i}>{clockText(p.bed)} – {clockText(p.wake)||'待起床'}</span>) : <>
+          <span>休息　{clockText(row?.bed)||'—'}</span><span>起床　{clockText(row?.wake)||'—'}</span>
+        </>}
       </section>
     })}</div>
     {draft ? <NightEditor night={night} initial={draft.initial} busy={busy} save={save} close={()=>edit(null)}/> :
@@ -177,7 +190,7 @@ export function SleepEntry({date}) {
   </>
 }
 
-export function SleepPair({children}) {
+export function SleepPair({children,book}) {
   const {days}=useSpace()
   const {data}=useDaily()
   const {fitness}=useFitness()
@@ -194,8 +207,9 @@ export function SleepPair({children}) {
   const {state:me,activity:mine}=presenceFor(data,fitness,'me',now)
   const {state:partner,activity:theirs}=presenceFor(data,fitness,'partner',now)
   const both=me.asleep && partner.asleep
-  const quiet=theirs?.kind==='focus' && !theirs.paused
-  const together=quiet && mine?.kind==='focus' && !mine.paused
+  const growing=a=>a?.kind==='training' || (a?.kind==='focus' && !a.paused)
+  const quiet=growing(theirs)
+  const together=quiet && growing(mine)
   const punch=async()=>{
     setMessage('')
     const at=new Date()
@@ -204,8 +218,7 @@ export function SleepPair({children}) {
       setNow(at);setMessage('时间已更新，请再点一次。');return
     }
     const before=read(sleep.me,night)
-    if(before?.[action]!=null) return
-    const row={bed:null,wake:null,...before,[action]:at.setSeconds(0,0)}
+    const row=punchSleep(before,action,at.setSeconds(0,0))
     if(!validSleep(row)) return setMessage('两次打卡至少要间隔一分钟，可以撤销刚才的记录。')
     if(await save(night,row,before)) setUndo({night,row,before})
     else setMessage('未能确认打卡，请刷新核对。')
@@ -219,13 +232,16 @@ export function SleepPair({children}) {
   const show=night=>{setMessage('');setUndo(null);open(night)}
   return <>
     <div className={'couple-row sleep-pair'+(me.asleep?' left-night':'')+(partner.asleep?' right-night':'')}>
-      <svg className="couple-thread" viewBox="0 0 400 90" aria-hidden="true"><path d="M40 46C120-6 269 104 360 43" stroke="#d6a6a7" strokeWidth="1.5" strokeDasharray="4 6" fill="none"/></svg>
+      <HomeVines book={book}/>
       <Member owner="me" state={me} open={show} punch={punch} busy={saving} activity={mine}/>
-      <div className="days-pill">
-        {both && <div className="sleep-sky" aria-hidden="true">✦ <MoonStar size={23}/> ✧</div>}
-        <span>在一起已经</span><div><strong>{days}</strong><span>天</span></div>
-        <Heart className="pill-heart" size={12} fill="currentColor"/>
-        {together && <SharedSprouts/>}
+      <div className="home-heart">
+        <div className="days-pill">
+          {both && <div className="sleep-sky" aria-hidden="true">✦ <MoonStar size={23}/> ✧</div>}
+          <span>在一起已经</span><div><strong>{days}</strong><span>天</span></div>
+          <Heart className="pill-heart" size={12} fill="currentColor"/>
+          {together && <SharedSprouts/>}
+        </div>
+        <GardenEntry book={book} together={together}/>
       </div>
       <Member owner="partner" state={partner} open={show} activity={theirs}/>
     </div>
@@ -233,7 +249,7 @@ export function SleepPair({children}) {
       <button disabled={saving} onClick={revert}><Undo2 size={13}/>撤销</button>
     </div>}
     {message && <p role="alert" className="sleep-message">{message}</p>}
-    {!quiet && children}
+    {!quiet && !partner.asleep && children}
     {start && <Records start={start} close={()=>open(null)}/>}
   </>
 }

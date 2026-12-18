@@ -36,8 +36,22 @@ export function MoodFace({ mood = 'happy', variant = 'cream', size = 48, classNa
   </svg>
 }
 
-export function CatAvatar({ label, variant = 'cream', size = 54, className = '', asleep=false }) {
+export function CatAvatar({ label, variant = 'cream', size = 54, className = '', asleep=false, garden=false }) {
   const ginger = variant === 'ginger'
+  if(garden) return <svg width={size} height={size} viewBox="0 0 80 80" className="cat-avatar garden-cat" role="img" aria-label={label+'的'+(ginger?'橘猫':'奶油猫')+'头像'}>
+    <circle cx="40" cy="40" r="39" fill={ginger?'#f8e7ce':'#e9ecd9'}/>
+    <g transform={`translate(40 42) rotate(${ginger?5:-5})`} strokeLinejoin="round" strokeLinecap="round">
+      <path d="M-25-3Q-26-17-23-26Q-21-29-9-18Q0-20 9-18Q22-30 23-25Q26-20 25-3C34 31-34 30-25-3Z" fill={ginger?'#efbd7e':'#fffbef'} stroke="#92694c" strokeWidth="1.7"/>
+      <path d="M-21-21L-13-15L-21-10ZM20-21L14-15L21-10Z" fill="#f3aa96"/>
+      {ginger && <path d="M-6-17l1 6m6-7v8m6-7-1 5M-24-3l5 2m43-2-5 2" fill="none" stroke="#d89456" strokeWidth="2.9"/>}
+      {[-15,15].map(x=><ellipse key={x} cx={x} cy="7" rx="5" ry="2.8" fill="#f3a396"/>)}
+      <g fill="none" stroke="#815840" strokeWidth="1.8">
+        <path d={asleep?'M-15 1q4 5 8 0M7 1q4 5 8 0':'M-15 3q4-6 8 0M7 3q4-6 8 0'}/>
+        <path d="M-5 8q2 4 5 0 3 4 5 0M-24 3l-7-1m7 6-6 2m55-7 5-2m-6 7 6 1"/>
+      </g>
+      <path d="M-3 5Q0 4 3 5L0 8Z" fill="#af705b"/>
+    </g>
+  </svg>
   return <svg width={size} height={size} viewBox="0 0 80 80" className={`cat-avatar ${className}`} role="img" aria-label={(label || (ginger?'他':'我'))+'的'+(ginger?'橘猫':'奶油猫')+'头像'}>
     <circle cx="40" cy="40" r="39" fill={ginger ? '#efdfcf' : '#e9e8dc'}/>
     <path d="M15 46 16 19q1-6 7-1l13 10h12l12-11q6-4 6 3l1 27q1 22-27 23C20 69 12 61 15 46Z" fill={ginger ? '#d8a16d' : '#faf3e4'} stroke="#806754" strokeWidth="1.4"/>

@@ -1,3 +1,4 @@
+import { dateKey } from './diary.js'
 import { elapsedSeconds as focusElapsed, remainingSeconds, timerClock } from './daily.js'
 import { elapsedSeconds, trainingTitle } from './fitness.js'
 import { sleepState } from './sleep.js'
@@ -27,8 +28,9 @@ export function timerView(data,owner,now=Date.now()) {
 function avatarActivity(timer,training,now) {
   if(timer?.kind==='focus' && !timer.paused) return timer
   if(training?.isTraining && Number.isFinite(training.startTime) && training.startTime<=now) {
-    const minutes=Math.floor(elapsedSeconds(training,now)/60)
-    return {kind:'training',label:'训练中',title:trainingTitle(training),
+    const elapsed=elapsedSeconds(training,now),minutes=Math.floor(elapsed/60)
+    return {kind:'training',label:'训练中',title:trainingTitle(training),elapsed,
+      taskId:training.taskId,date:dateKey(new Date(training.startTime)),
       time:minutes?'已练 '+minutes+' 分钟':'刚开始'}
   }
   return timer
@@ -58,6 +60,6 @@ export function studyPreview(study,timer,date) {
 
 // Live minutes are only a visual preview. Never write them to study.work.
 export function previewMinutes(task,timer,date) {
-  return timer?.kind==='focus' && timer.date===date && timer.taskId===task.id &&
+  return ['focus','training'].includes(timer?.kind) && timer.date===date && timer.taskId===task.id &&
     !task.done && !task.deferred ? timer.elapsed/60 : 0
 }

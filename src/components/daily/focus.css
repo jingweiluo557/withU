@@ -1,0 +1,48 @@
+.dr-page .plan-focus,.go-train,.task-picker,.training-pick button{display:flex;align-items:center;justify-content:center;gap:6px;background:#f7e4e0;color:#934958;padding:8px 11px;border-radius:15px;font-size:12px;overflow-wrap:anywhere}
+.dr-page .plan-focus{font-weight:600;white-space:nowrap}
+.go-train,.training-pick button[aria-pressed=true],.task-sport{background:#eaf2e4;color:#4e714d}
+.go-train{white-space:nowrap;flex:none;padding:8px}
+.training-pick{display:grid;gap:7px;margin:8px 0;color:#805f50}
+.training-pick button{background:#fcf5ea;color:#7b594b;justify-content:space-between;min-height:43px}
+.task-sport{border-radius:13px;padding:9px 12px}
+.plan-entry.moving{position:relative;z-index:3;box-shadow:0 4px 15px #896f5e30;background:#fff7ec;border-radius:12px}
+.plan-entry .task-grip{touch-action:none;cursor:grab;display:grid;place-items:center;flex:none;color:#ac8d7b;width:30px;height:44px}
+.plan-entry .dr-task{gap:3px}
+.plan-entry .dr-task-toggle,.plan-entry .dr-task-toggle div{min-width:0;overflow-wrap:anywhere}
+.dr-focus-page .focus-length [role=group]{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.dr-focus-page .focus-length [role=group] button{display:block;background:#fffaf4;color:#865b50;padding:9px 0;min-width:0;border-radius:13px;font-size:11px}
+.dr-focus-page .focus-length [aria-pressed=true][aria-pressed]{background:#f8dedf;color:#953f50;font-weight:700}
+.focus-length>small{display:block;margin:5px auto;color:#856456}
+.dr-focus-page .task-picker{width:100%;background:#fffaf3;color:#79564c;justify-content:space-between;min-height:46px;margin:12px auto;text-align:left}
+.task-picker b{flex:1;text-align:right}
+.task-picker small{flex:none}
+.dr-chart-legend{flex-wrap:wrap}
+.focus-week{height:108px;position:relative;display:flex;margin:20px 0 26px 29px}
+.compact .focus-week{height:80px}
+.focus-week>span{position:absolute;width:100%;border-top:1px dashed #e3d7cb;pointer-events:none}
+.focus-week>span small{position:absolute;right:102%;top:-9px;color:#8a6859}
+.focus-week button{position:relative;flex:1;min-width:0;display:flex;align-items:flex-end;justify-content:center;gap:3px;border-radius:8px}
+.focus-week button[aria-pressed=true]{background:#e8adac24}
+.focus-week i{width:min(10px,35%);border-radius:6px 6px 1px 1px;background:#c77d87}
+.focus-week i+i{background:#91aaa8}
+.focus-week button small{position:absolute;top:102%;font-size:10px;color:#856454}
+.focus-detail{font-size:12px;text-align:center;color:#805847;background:#fcf4e8;padding:7px;border-radius:12px}
+.timer-pill .timer-open{padding-left:8px;cursor:grab}
+.timer-pill.folded{padding:0}
+.timer-pill.folded .timer-open{width:44px;min-width:44px;height:44px;padding:0;justify-content:center}
+.dr-form-row>label,.sleep-two>label,.plan-block label{min-width:0}
+.dr-form input:is([type=time],[type=date]),.sleep-sheet input:is([type=time],[type=date]){min-width:0;max-width:100%;box-sizing:border-box;width:100%;appearance:none;min-height:42px}
+.sleep-sheet .sleep-date label{display:flex;min-width:0;gap:4px;align-items:center;white-space:nowrap}
+.sleep-sheet .sleep-date input{margin:0}
+.sleep-edit fieldset{border:0;border-radius:12px;background:#faf5ef;margin:8px 0;padding:10px;min-width:0}
+.sleep-edit fieldset button,.sleep-edit .more-sleep{color:#975267;font-size:13px;min-height:38px}
+@media(max-width:380px){
+  .sleep-edit .sleep-two,.dr-form .dr-form-row,.dr-form .plan-block{display:grid;grid-template-columns:minmax(0,1fr)}
+  .sleep-sheet .sleep-date{flex-wrap:wrap;gap:8px}
+  .plan-block button{justify-self:end}
+  .dr-focus-page .focus-length [role=group] button{font-size:10px}
+}
+
+.plan-person p.plan-training{margin-top:4px;color:#536c48}
+.plan-person p.plan-training svg{display:inline-block;vertical-align:-2px;margin-right:2px}
+.go-train:disabled{background:#f6eee4;color:#826956}
