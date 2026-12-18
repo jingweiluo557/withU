@@ -29,6 +29,7 @@ export function project(snapshot, uid) {
   const daily = { version:1, days:{}, weight:[], period:emptyPeriod(), partnerPeriod:emptyPeriod(),
     pomodoroSettings:settings('focus') || {...defaultPomodoroSettings}, pomodoroBg:settings('background')?.path || 'default',
     timer:rows.study_sessions.find(r => who(r)==='me')?.payload || null, creditedSessions:[],
+    partnerTimer:rows.study_sessions.find(r => who(r)==='partner')?.payload || null,
     schedule:settings('schedule'), sleep:{me:{},partner:{}} }
   const day = date => daily.days[date] ||= createEmptyDay()
   for (const r of rows.meal_records) {

@@ -50,7 +50,7 @@ svg{flex-shrink:0}
 .avatar-ring{display:inline-flex;position:relative;padding:3px;border-radius:50%;border:1px solid #e2d4bf;background:#fcf8f2;box-shadow:0 3px 8px #756c5110}
 .avatar-ring.ginger{border-color:#e6cfc4}
 .cat-avatar{border-radius:50%;display:block}
-.online-dot{position:absolute;width:10px;height:10px;background:#a9b693;border:2px solid #fcf8f2;border-radius:50%;right:4px;bottom:2px}
+.online-dot{position:absolute;width:12px;height:12px;background:#66ac78;border:2px solid #fcf8f2;border-radius:50%;right:4px;bottom:2px}
 .person p{font-size:11px;margin-top:7px;color:#88786a}
 .person p b{font-weight:500;color:#bc7c80;margin:0 2px;font-size:13px}
 .person-name{display:block;font-size:8px;margin-top:2px;letter-spacing:.3px;color:#b0a192}

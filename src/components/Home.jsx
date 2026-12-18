@@ -13,14 +13,15 @@ export function Home({ openDiary, openQa, openPlaceholder, writeDiary, notify, s
   const todayQuestion=useQa().questions.at(-1)
   const {people,cloud}=room
   const partner=people.partner.label
-  const visited=people.partner.last_active && dateKey(new Date(people.partner.last_active))===dateKey(new Date())
+  const visited=room.online?.[people.partner.role] || (people.partner.last_active && dateKey(new Date(people.partner.last_active))===dateKey(new Date()))
   const { entries } = useDiary()
   const todayEntry = entries.find((entry) => entry.date === dateKey(new Date()) && entry.author === 'me')
   return <div className="home-page page-enter">
     <header className="home-header"><a className="brand" href="#" onClick={(e) => e.preventDefault()} aria-label="with u 首页"><span className="brand-icon"><Heart size={23} strokeWidth={1.6}/><span>✦</span></span><div><span className="brand-name">with u<span className="brand-dot">.</span></span><span className="brand-subtitle">恋人空间</span></div></a><button className="feedback-button" onClick={() => openPlaceholder('想听听你的声音', '把建议写在这里，我们会把每一份心意认真收藏。', 'feedback')}><MessageSquare size={14}/>反馈</button></header>
     <section className="together-section" aria-label="情侣状态">
-      <SleepPair/>
-      {(!cloud||people.partner.user_id) && <div className="partner-reminder"><span className="tiny-dot"/>{partner}{visited?'今天来过啦':'今天还没来呢'}<button onClick={() => cloud?room.nudge('今天也在想你，来看看吧',notify):notify('叮～想念已收好，等'+partner+'打开这个小世界。')}>提醒一下 <Bell size={11}/></button></div>}
+      <SleepPair>
+        {(!cloud||people.partner.user_id) && <div className="partner-reminder"><span className="tiny-dot"/>{partner}{visited?'今天来过啦':'今天还没来呢'}<button onClick={() => cloud?room.nudge('今天也在想你，来看看吧',notify):notify('叮～想念已收好，等'+partner+'打开这个小世界。')}>提醒一下 <Bell size={11}/></button></div>}
+      </SleepPair>
       {cloud && <SpaceTools notify={notify} home/>}
     </section>
     <section className="home-story">

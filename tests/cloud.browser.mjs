@@ -22,13 +22,46 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:160000}, asyn
   t.after(()=>browser.close())
   const root='http://127.0.0.1:4181/withU/'
   const errors=[]
+  // Simulate Phoenix Presence at the websocket boundary, keeping real SDK handling.
+  const sockets=new Map()
+  let nextId=0
+  const sync=topic=>{
+    const peers=[...sockets.values()].filter(p=>p.topic===topic)
+    const state=Object.fromEntries(peers.filter(p=>p.role).map(p=>
+      [p.id,{metas:[{phx_ref:p.id,role:p.role}]}]))
+    for(const p of peers) p.ws.send(JSON.stringify([p.join,null,topic,'presence_state',state]))
+  }
+  const connect=ws=>{
+    const leave=()=>{
+      const old=sockets.get(ws)
+      if(sockets.delete(ws)) sync(old.topic)
+    }
+    ws.onClose(()=>{leave();return ws.close()})
+    ws.onMessage(raw=>{
+      const [join,ref,topic,event,data]=JSON.parse(raw)
+      if(event==='phx_join'){
+        assert.equal(data.config.presence.enabled,true)
+        sockets.set(ws,{ws,join,topic,id:String(++nextId)})
+      }
+      if(event==='presence'){
+        const peer=sockets.get(ws)
+        if(data.event==='track'){
+          assert.deepEqual(Object.keys(data.payload),['role'])
+          peer.role=data.payload.role
+        }else peer.role=null
+      }
+      if(event==='phx_leave') leave()
+      if(ref) ws.send(JSON.stringify([join,ref,topic,'phx_reply',{status:'ok',response:{}}]))
+      if(event==='phx_join'||event==='presence') sync(topic)
+    })
+  }
   let pic, mealPayloadBytes
   async function open(user) {
     const context=await browser.newContext({viewport:{width:390,height:844},timezoneId:'Asia/Shanghai'})
     const page=await context.newPage()
     page.setDefaultTimeout(14000)
     page.on('pageerror',e=>{console.error(e.message);errors.push(e.message)})
-    await context.routeWebSocket('wss://withutest.supabase.co/**',()=>{})
+    await context.routeWebSocket('wss://withutest.supabase.co/**',connect)
     await page.route('https://withutest.supabase.co/**', async route=>{
       const req=route.request()
       const path=new URL(req.url()).pathname
@@ -69,6 +102,8 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:160000}, asyn
   await a.getByLabel('女生',{exact:true}).check()
   await click(a,'创建并生成邀请码')
   const code=await a.locator('.invitation').innerText()
+  await expect(a.locator('[data-owner=me] .online-dot')).toBeVisible()
+  await expect(a.locator('[data-owner=partner] .online-dot')).toHaveCount(0)
   await snap(a,'invite')
   await click(b,'输入邀请码加入')
   await b.getByLabel('我的昵称').fill('阿白')
@@ -77,6 +112,36 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:160000}, asyn
   await click(b,'加入空间')
   await expect(b.locator('.person-name').last()).toHaveText('小桃')
   await expect(a.locator('.person-name').last()).toHaveText('阿白',{timeout:13000})
+  for(const p of [a,b]) await expect(p.locator('.online-dot')).toHaveCount(2)
+  const hide=page=>page.evaluate(()=>window.dispatchEvent(new Event('pagehide')))
+  const show=page=>page.evaluate(()=>window.dispatchEvent(new Event('pageshow')))
+  await hide(a)
+  await expect(b.locator('[data-owner=partner] .online-dot')).toHaveCount(0)
+  await expect(b.locator('[data-owner=me] .online-dot')).toBeVisible()
+  await show(a)
+  for(const p of [a,b]) await expect(p.locator('.online-dot')).toHaveCount(2)
+  const second=await open(bob)
+  await expect(second.locator('.online-dot')).toHaveCount(2)
+  await hide(b)
+  await expect(a.locator('.online-dot')).toHaveCount(2)
+  await second.close()
+  await expect(a.locator('.online-dot')).toHaveCount(1)
+  await show(b)
+  await expect(a.locator('.online-dot')).toHaveCount(2)
+  const background=(page,hidden)=>page.evaluate(value=>{
+    if(value) Object.defineProperty(document,'hidden',{configurable:true,value:true})
+    else delete document.hidden
+    document.dispatchEvent(new Event('visibilitychange'))
+  },hidden)
+  await background(b,true)
+  await expect(a.locator('[data-owner=partner] .online-dot')).toHaveCount(0)
+  await expect(a.locator('[data-owner=me] .online-dot')).toBeVisible()
+  await background(b,false)
+  for(const p of [a,b]) await expect(p.locator('.online-dot')).toHaveCount(2)
+  await a.context().setOffline(true)
+  await expect(a.locator('.online-dot')).toHaveCount(0)
+  await a.context().setOffline(false)
+  for(const p of [a,b]) await expect(p.locator('.online-dot')).toHaveCount(2)
   await snap(a,'home')
   const go=(p,url)=>p.goto(root+'#/'+url)
   await go(a,'qa');await go(b,'qa')
@@ -127,11 +192,15 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:160000}, asyn
   await expect(b.locator('.cycle-care')).toContainText('温水袋')
   await expect(a.locator('.dr-period-setting')).toContainText('经期 7 天')
   await expect(b.getByLabel('身体和心情')).toHaveCount(0)
+  await a.locator('.cj-tile.mood').click()
+  await click(a,'平静')
   await a.getByRole('button',{name:/昨夜睡眠/}).click()
   await click(a,'没睡好')
   await a.getByLabel('想要的陪伴').fill('饭后一起散步')
   await click(a,'保存小记')
   await expect(b.locator('.cj-letter')).toContainText('饭后一起散步',{timeout:13000})
+  await expect(b.locator('.cj-tile .cj-cat')).toHaveCount(2)
+  await expect(b.locator('.cj-tile.mood')).toBeDisabled()
   await expect(b.locator('.cycle-care')).toContainText('没睡好')
   await expect(b.locator('.cycle-journal textarea')).toHaveCount(0)
   await click(a,'他看')
@@ -170,6 +239,9 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:160000}, asyn
   await click(a,'首页');await click(b,'首页')
   await expect(a.locator('.home-daily')).toContainText('训练中')
   await expect(b.locator('.home-daily')).not.toContainText('训练中')
+  await expect(b.locator('[data-owner=partner] .activity-status')).toContainText('训练中')
+  await expect(b.locator('[data-owner=me] .activity-status')).toHaveCount(0)
+  await snap(b,'partner-training')
   for(const p of [a,b]){
     await expect(p.locator('.home-daily a')).toHaveCount(4)
     await expect(p.locator('.home-daily')).not.toContainText('经期')
@@ -233,10 +305,40 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:160000}, asyn
   await expect(a.getByRole('timer')).toHaveText('45:00')
   await a.reload()
   await expect(a.getByRole('timer')).toHaveText('45:00')
+  await a.getByLabel('关联今日任务').selectOption({label:'练习任务'})
+  await go(b,'')
   await click(a,'开始专注')
   await expect(a.getByText('暂停一下',{exact:true})).toBeVisible()
+  const other=b.locator('[data-owner=partner] .activity-status')
+  await expect(other).toContainText('练习任务',{timeout:13000})
+  await expect(other).toContainText('专注中')
+  await expect(b.locator('[data-owner=partner] .activity-pin.focus')).toBeVisible()
+  await expect(b.locator('.online-dot')).toHaveCount(2)
+  await expect(b.locator('.partner-reminder')).toHaveCount(0)
+  await expect(b.locator('[data-owner=me] .activity-status')).toHaveCount(0)
+  await snap(b,'partner-focus')
+  await click(a,'暂停一下')
+  await expect(other).toContainText('已暂停',{timeout:13000})
+  await expect(b.locator('.partner-reminder')).toBeVisible()
+  await click(a,'继续专注')
+  await expect(other).toContainText('专注中',{timeout:13000})
+  await go(b,'daily/study')
+  await expect(b.locator('.plan-person.partner')).toContainText('专注中')
+  await expect(b.locator('.plan-person.me')).not.toContainText('专注中')
+  await go(b,'daily/focus')
+  await click(b,'开始专注')
+  await expect(b.getByText('暂停一下',{exact:true})).toBeVisible()
+  await go(b,'')
+  await expect(b.locator('.focus-sprouts')).toBeVisible()
+  await snap(b,'together-focus')
+  await go(b,'daily/focus')
+  await click(b,'暂停一下')
+  await expect(b.getByText('继续专注',{exact:true})).toBeVisible()
   await a.reload()
   await expect(a.getByText('暂停一下',{exact:true})).toBeVisible()
+  await click(a,'暂停一下')
+  await a.getByRole('button',{name:/提前结束并记录/}).click()
+  await expect(a.getByText('再来一轮',{exact:true})).toBeVisible()
   await go(a,'album');await go(b,'album')
   await a.getByLabel('上传照片').setInputFiles(photo)
   await expect(b.locator('.cloud-photos img')).toBeVisible({timeout:10000})

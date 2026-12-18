@@ -138,6 +138,8 @@ function Connected({uid,children}) {
     return queue.current
   },[adapter])
   const room=model?.space?.id
+  const role=model?.people?.me?.role
+  const [online,showOnline]=useState({})
   useEffect(()=>{
     alive.current=true
     refresh()
@@ -145,7 +147,7 @@ function Connected({uid,children}) {
     window.addEventListener('offline',offline)
     return ()=>{alive.current=false;window.removeEventListener('offline',offline)}
   },[refresh])
-  useEffect(()=>room ? adapter.subscribe(room,()=>refresh()) : undefined,[adapter,room,refresh])
+  useEffect(()=>room && role ? adapter.subscribe(room,()=>refresh(),role,showOnline) : undefined,[adapter,room,role,refresh])
   async function manage(action,fields) {
     const code=await adapter.manage(action,fields)
     if(code) invite(code)
@@ -176,7 +178,7 @@ function Connected({uid,children}) {
     if(await put('notifications',crypto.randomUUID(),{message})) notify('已送达你们的空间 ♡')
   }
   const retry=async()=>{const success=await refresh(true);if(success)fail('');return success}
-  const value={...model,cloud:true,put,save,commit,refresh:retry,manage,nudge,saving,invitation,invite}
+  const value={...model,cloud:true,online,put,save,commit,refresh:retry,manage,nudge,saving,invitation,invite}
   return <Space.Provider value={value}>
     {(error||saving) && <div className="cloud-status" role="status">{error||'正在同步…'}{error && <button onClick={retry}><RefreshCw size={14}/>刷新</button>}</div>}
     {children}
