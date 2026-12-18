@@ -1,4 +1,4 @@
-import { ringTimer, showTimerNotification } from '../lib/timerReminders.js'
+import { useTimerAlerts } from '../hooks/useTimerAlerts.js'
 import { periodView } from '../lib/profile.js'
 import { taskProgress } from '../lib/planner.js'
 import { shiftDate, isDate } from '../lib/daily.js'
@@ -6,10 +6,10 @@ import { changePeriod } from '../lib/cycle.js'
 import { validSleep } from '../lib/sleep.js'
 import { LocalAdapter } from '../adapters/LocalAdapter.js'
 import { useSpace } from './SpaceContext.jsx'
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useRef, useState } from 'react'
 import { initialDailyRecords } from '../data/dailyMock.js'
 import { dateKey } from '../lib/diary.js'
-import { BACKGROUND_STORAGE_KEY, DAILY_STORAGE_KEY, changeDay, createTimer, finishTimer, getDay, isBackground, remainingSeconds, restoreDaily } from '../lib/daily.js'
+import { BACKGROUND_STORAGE_KEY, DAILY_STORAGE_KEY, changeDay, createTimer, finishTimer, getDay, isBackground, elapsedSeconds, pausedTimer, resumeTimer, timerDue, timerKind, restoreDaily } from '../lib/daily.js'
 
 const DailyContext = createContext(null)
 
@@ -25,9 +25,6 @@ export function DailyProvider({ children }) {
   dataRef.current=data
   const settling=useRef(false)
   const retryAt=useRef(0)
-  const audioRef = useRef(null)
-  const alerted = useRef(null)
-  const pendingNotice = useRef(null)
   const [storageError, setStorageError] = useState('')
   const [notice, setNotice] = useState(null)
 
@@ -52,21 +49,13 @@ export function DailyProvider({ children }) {
   const completeTimer = useCallback(async (early = false, resetMode) => {
     if (settling.current || (!early && retryAt.current>Date.now())) return false
     const current = dataRef.current
-    const next = finishTimer(current, Date.now(), early)
+    const now = Date.now()
+    const next = finishTimer(current, now, early)
     if(next === current) return false
-    const {timer,pomodoroSettings} = current
-    const minutes = Math.floor((timer.totalSec - (early ? remainingSeconds(timer) : 0)) / 60)
-    if (!early && alerted.current !== timer.id) {
-      alerted.current = timer.id
-      const message = timer.mode === 'focus'
-        ? `专注 ${minutes} 分钟完成，起来活动一下吧 ♡`
-        : '休息结束，准备好再慢慢出发吧 ♡'
-      const nextNotice = {id:timer.id,message}
-      if (document.hidden) pendingNotice.current = nextNotice
-      else setNotice(nextNotice)
-      if (pomodoroSettings.soundEnabled) ringTimer(audioRef.current)
-      if (pomodoroSettings.notificationsEnabled) void showTimerNotification(timer,message)
-    }
+    const {timer} = current
+    // If a background tab settled before cron polled, leave its deadline deliverable.
+    if (!early && document.hidden) next.timer.notificationAt = timer.endsAt
+    const minutes = Math.floor(elapsedSeconds(timer, now) / 60)
     // A slow or offline save must not silence the reminder or play it again on retry.
     settling.current=true
     try {
@@ -81,27 +70,8 @@ export function DailyProvider({ children }) {
     } finally { settling.current=false }
   }, [commit])
 
-  useEffect(() => {
-    function check() {
-      if (!document.hidden && pendingNotice.current) {
-        setNotice(pendingNotice.current)
-        pendingNotice.current = null
-      }
-      const timer = dataRef.current.timer
-      if (timer?.running && remainingSeconds(timer) === 0) completeTimer()
-    }
-    check()
-    const interval = data.timer?.running ? setInterval(check, 500) : null
-    document.addEventListener('visibilitychange',check)
-    window.addEventListener('pageshow',check)
-    window.addEventListener('focus',check)
-    return () => {
-      clearInterval(interval)
-      document.removeEventListener('visibilitychange',check)
-      window.removeEventListener('pageshow',check)
-      window.removeEventListener('focus',check)
-    }
-  }, [data.timer?.running, data.timer?.id, completeTimer])
+  const alerts = useTimerAlerts(space.uid, dataRef, completeTimer, notice, setNotice)
+  const timerSettings = { ...data.pomodoroSettings, ...alerts.bell }
 
   function updateDay(date, updater) { return commit((previous) => changeDay(previous, date, updater)) }
   function saveSleep(night,row,expected) {
@@ -171,30 +141,37 @@ export function DailyProvider({ children }) {
     })
   }
   function startTimer() {
-    const current = dataRef.current
-    if (current.pomodoroSettings.soundEnabled) {
-      const Audio = window.AudioContext || window.webkitAudioContext
-      try {
-        if (Audio) { audioRef.current ||= new Audio(); audioRef.current.resume().catch(() => {}) }
-      } catch { /* Keep the timer available without an audio device. */ }
-    }
-    return commit((previous) => {
-      const timer = !previous.timer || previous.timer.status === 'completed' ? createTimer(previous.pomodoroSettings, previous.timer?.mode || 'focus', previous.timer?.taskId) : previous.timer
-      return { ...previous, timer: { ...timer, running: true, status: 'running', endsAt: Date.now() + timer.remainingSec * 1000, recordDate: timer.status === 'idle' ? dateKey(new Date()) : timer.recordDate } }
+    if (dataRef.current.timer?.running) return false
+    alerts.unlockSound()
+    alerts.dismiss()
+    return commit(previous => {
+      const old = previous.timer
+      const timer = !old || old.status === 'completed'
+        ? createTimer(previous.pomodoroSettings, timerKind(old), old?.taskId) : old
+      return { ...previous, timer: resumeTimer(timer) }
     })
   }
   function pauseTimer() {
-    if (dataRef.current.timer?.running && remainingSeconds(dataRef.current.timer) === 0) { completeTimer(); return true }
-    return commit((previous) => ({ ...previous, timer: { ...previous.timer, remainingSec: remainingSeconds(previous.timer), running: false, endsAt: null, status: 'paused' } }))
+    const timer = dataRef.current.timer
+    if (!timer?.running) return false
+    if (!timer.countUp && timerDue(timer)) return completeTimer()
+    return commit(previous => ({ ...previous, timer: pausedTimer(timer) }))
   }
-  function resetTimer(mode = dataRef.current.timer?.mode || 'focus') {
-    return commit((previous) => ({ ...previous, timer: createTimer(previous.pomodoroSettings, mode, previous.timer?.taskId) }))
+  function resetTimer(mode = timerKind(dataRef.current.timer)) {
+    alerts.dismiss()
+    return commit(previous => ({ ...previous, timer: createTimer(previous.pomodoroSettings, mode, previous.timer?.taskId) }))
   }
   function linkTask(id) {
-    return commit((previous) => ({ ...previous, timer: { ...(previous.timer || createTimer(previous.pomodoroSettings)), taskId: id } }))
+    return commit(previous => ({ ...previous, timer: { ...(previous.timer || createTimer(previous.pomodoroSettings)), taskId:id } }))
   }
-  function setPomodoroSettings(settings) {
-    return commit((previous) => ({ ...previous, pomodoroSettings: settings, timer: ['running','paused'].includes(previous.timer?.status) ? { ...previous.timer, autoComplete: settings.autoComplete } : createTimer(settings, previous.timer?.mode || 'focus', previous.timer?.taskId) }))
+  async function setPomodoroSettings(settings) {
+    if (settings.soundEnabled) alerts.unlockSound()
+    const saved = await commit(previous => ({ ...previous, pomodoroSettings:settings,
+      timer: ['running','paused'].includes(previous.timer?.status)
+        ? { ...previous.timer, autoComplete:settings.autoComplete }
+        : createTimer(settings, timerKind(previous.timer), previous.timer?.taskId) }))
+    if (saved) alerts.rememberBell(settings)
+    return saved
   }
   function setBackground(background) {
     if(space.cloud) return commit(previous=>({...previous,pomodoroBg:background}))
@@ -233,7 +210,7 @@ export function DailyProvider({ children }) {
   }
   const setPeriodSettings = (cycleDays,durationDays,manual) => updatePeriod(period => ({...period,cycleDays,durationDays,manual}))
 
-  return <DailyContext.Provider value={{ data, cycle, getDay: (date) => getDay(data, date), storageError, notice, saveSleep, setMeal, addTask, editTask, moveTask, setRest, saveHours, toggleTask, removeTask, setGoal, setWeight, startTimer, pauseTimer, resetTimer, completeTimer, linkTask, setPomodoroSettings, setBackground, startPeriod, endPeriod, savePeriod, savePeriodNote, setPeriodSettings }}>{children}</DailyContext.Provider>
+  return <DailyContext.Provider value={{ data, cycle, getDay: (date) => getDay(data, date), storageError, notice, dismissNotice:alerts.dismiss, previewBell:alerts.previewBell, timerSettings, saveSleep, setMeal, addTask, editTask, moveTask, setRest, saveHours, toggleTask, removeTask, setGoal, setWeight, startTimer, pauseTimer, resetTimer, completeTimer, linkTask, setPomodoroSettings, setBackground, startPeriod, endPeriod, savePeriod, savePeriodNote, setPeriodSettings }}>{children}</DailyContext.Provider>
 }
 
 export const useDaily = () => useContext(DailyContext)

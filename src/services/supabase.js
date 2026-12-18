@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { disablePush } from './timerPush.js'
 const url = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY
 export const cloud = Boolean(url || key)
@@ -11,4 +12,8 @@ export async function login() {
     options:{redirectTo:new URL(import.meta.env.BASE_URL,location.origin).href}})
   if(error) throw error
 }
-export const logout = () => supabase.auth.signOut({scope:'local'})
+export async function logout() {
+  // Revoke this browser's push endpoint before its authenticated session is gone.
+  await disablePush(supabase).catch(()=>{})
+  return supabase.auth.signOut({scope:'local'})
+}

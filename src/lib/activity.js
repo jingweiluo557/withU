@@ -1,4 +1,4 @@
-import { remainingSeconds, timerClock } from './daily.js'
+import { elapsedSeconds as focusElapsed, remainingSeconds, timerClock } from './daily.js'
 import { elapsedSeconds, trainingTitle } from './fitness.js'
 import { sleepState } from './sleep.js'
 
@@ -6,21 +6,21 @@ import { sleepState } from './sleep.js'
 export function timerView(data,owner,now=Date.now()) {
   const t=owner==='me'?data.timer:data.partnerTimer
   if(!t || !['focus','short','long'].includes(t.mode) ||
-     !Number.isFinite(t.totalSec) || t.totalSec<=0) return null
+     !Number.isFinite(t.totalSec) || (!t.countUp && t.totalSec<=0)) return null
   const paused=t.status==='paused' && !t.running
-  if(!paused && (t.status!=='running' || !t.running || !Number.isFinite(t.endsAt))) return null
+  if(!paused && (t.status!=='running' || !t.running || !Number.isFinite(t.countUp?t.startedAt:t.endsAt))) return null
   const remaining=Math.min(t.totalSec,remainingSeconds(t,now))
-  if(!Number.isFinite(remaining) || remaining<=0) return null
+  if(!Number.isFinite(remaining) || (!t.countUp && remaining<=0)) return null
   const focus=t.mode==='focus'
   const task=focus && t.taskId && data.days[t.recordDate]?.study.tasks.find(item=>
     item.id===t.taskId && (item.owner===owner || item.owner==='shared') && !item.deferred && !item.done)
-  const elapsed=t.totalSec-remaining
+  const elapsed=focusElapsed(t,now)
   return {
     kind:focus?'focus':'break',paused,remaining,elapsed,
     date:t.recordDate,taskId:task?.id,title:task?.title || '',
-    startedAt:paused?null:t.endsAt-t.remainingSec*1000,
+    startedAt:paused?null:t.startedAt ?? t.endsAt-t.remainingSec*1000,
     label:paused?(focus?'已暂停':'休息暂停'):focus?'专注中':'休息一下',
-    time:'剩余 '+timerClock(remaining),
+    time:t.countUp?'已用 '+timerClock(elapsed):'剩余 '+timerClock(remaining),
   }
 }
 

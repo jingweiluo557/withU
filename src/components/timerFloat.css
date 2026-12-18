@@ -1,0 +1,55 @@
+.timer-frame {
+  position:fixed; z-index:39; pointer-events:none; margin-inline:auto;
+  inset-inline:12px; max-width:452px;
+  top:calc(max(10px,env(safe-area-inset-top)) + var(--viewport-top,0px));
+  bottom:calc(var(--nav-height) + var(--viewport-gap) + 14px);
+  color:#875962;
+}
+body:has(.dr-fab) .timer-frame {
+  bottom:calc(var(--nav-height) + var(--viewport-gap) + 16px);
+}
+.timer-pill,.timer-completion {
+  position:absolute; pointer-events:auto; display:flex; align-items:center;
+  border:1px solid #ecd1cf; background:#fffbf8f7;
+  box-shadow:0 5px 20px #855c5424,0 1px 3px #764a4b0d;
+}
+.timer-pill {
+  top:calc(var(--y)*100%); left:calc(var(--x)*100%);width:max-content;
+  transform:translate(calc(var(--x)*-100%),calc(var(--y)*-100%));
+  border-radius:28px; padding:4px 6px 4px 2px; user-select:none;
+}
+.timer-pill button,.timer-completion button{display:flex;align-items:center;justify-content:center}
+.timer-pill button{height:38px;min-width:35px;border-radius:22px}
+.timer-pill .timer-grip {min-width:25px;cursor:grab;color:#bba49d;touch-action:none}
+.timer-pill .timer-open{gap:6px;min-width:86px;text-align:left;justify-content:flex-start;touch-action:none}
+.timer-open small,.timer-open b{display:block;line-height:1.15;font-variant-numeric:tabular-nums}
+.timer-open b{font-size:15px;color:#74494d}
+.timer-open small{font-size:10px;color:#a37575}
+.timer-pill button:nth-child(3),.timer-pill button:hover{background:#f9e6e5}
+.timer-pill button:last-child{color:#b19488;background:transparent}
+.timer-pill.reached{background:#ffe0d8;animation:timer-light 1.2s ease-in-out infinite alternate}
+@keyframes timer-light{to{background:#fff8df;box-shadow:0 0 0 5px #fdaab039,0 4px 16px #a6685d30}}
+.timer-completion{top:5px;left:0;right:0;max-width:368px;margin:auto;border-radius:20px;padding:14px 16px;gap:12px;justify-content:space-between}
+.timer-completion p{font-size:11px;color:#9b7165;margin-top:4px;line-height:1.6}
+.timer-completion button{font-size:12px;border-radius:18px;background:#f9e5e3;gap:3px;padding:10px;white-space:nowrap}
+.timer-completion .timer-replay{padding:7px 0;background:none;color:#99465b;white-space:normal;text-align:left}
+body:has(.timer-pill) .app-shell{padding-bottom:calc(var(--nav-height) + 84px)}
+html:has(.timer-pill){scroll-padding-bottom:calc(var(--nav-height) + var(--viewport-gap) + 86px)}
+body:has(.timer-completion) .toast.show{visibility:hidden}
+/* Keep the floating controls over the timer background. Put their clearance
+   inside the scrollable page so the last action can scroll above them. */
+#root:has(.dr-focus-page){
+  --timer-clearance:76px;
+  display:flex;flex-direction:column;height:100dvh;
+}
+@media(min-width:768px){#root:has(.dr-focus-page){height:calc(100dvh - 28px)}}
+#root:has(.dr-focus-page) .app-shell{
+  display:flex;flex-direction:column;flex:1;min-height:0;
+  padding-bottom:var(--nav-height);
+}
+#main-content:has(.dr-focus-page){
+  flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;scroll-padding-block:12px var(--timer-clearance);
+}
+#main-content .dr-focus-page{min-height:100%;padding-bottom:calc(15px + var(--timer-clearance))}
+@media(prefers-reduced-motion:reduce){.timer-pill.reached{animation:none}}
+@media(max-width:350px){.timer-pill .timer-open{min-width:77px}.timer-pill button{min-width:33px}}

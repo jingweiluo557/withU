@@ -11,10 +11,17 @@ export async function requestTimerPermission() {
   } catch { return 'unsupported' }
 }
 
-export async function showTimerNotification(timer, message) {
+export async function timerWorker() {
+  const base = new URL(import.meta.env.BASE_URL, location.origin)
+  const registration = await navigator.serviceWorker.register(new URL('reminder-worker.js', base), { scope:base.href })
+  if (registration.active) return registration
+  return navigator.serviceWorker.ready
+}
+
+export async function showTimerNotification(timer, message, { silent = !document.hidden } = {}) {
   if (notificationPermission() !== 'granted') return false
-  const title = timer.mode === 'focus' ? 'with u · 专注完成' : 'with u · 休息结束'
-  const options = { body:message, tag:'with-u-timer-' + timer.id, silent:true }
+  const title = timer.countUp ? 'with u · 已达专注目标' : timer.mode === 'focus' ? 'with u · 专注完成' : 'with u · 休息结束'
+  const options = { body:message, tag:'with-u-timer-' + timer.id, silent }
   try {
     const alert = new Notification(title, options)
     alert.onclick = () => { window.focus(); alert.close() }
@@ -23,22 +30,7 @@ export async function showTimerNotification(timer, message) {
     // Mobile browsers may only support persistent notifications.
     if (!navigator.serviceWorker) return false
     try {
-      const base = new URL(import.meta.env.BASE_URL, location.origin)
-      const registration = await navigator.serviceWorker.register(new URL('reminder-worker.js',base), {
-        scope:new URL('timer-notices/',base).href,
-      })
-      const worker = registration.installing || registration.waiting
-      if (!registration.active && worker) {
-        await new Promise(resolve => {
-          const done = () => {
-            if (!['activated','redundant'].includes(worker.state)) return
-            worker.removeEventListener('statechange',done)
-            resolve()
-          }
-          worker.addEventListener('statechange',done)
-          done()
-        })
-      }
+      const registration = await timerWorker()
       await registration.showNotification(title,options)
       return true
     } catch { return false }
@@ -46,15 +38,19 @@ export async function showTimerNotification(timer, message) {
 }
 
 export function ringTimer(ctx) {
-  if (ctx?.state !== 'running') return
   try {
-    const oscillator = ctx.createOscillator(), gain = ctx.createGain()
-    oscillator.connect(gain)
-    gain.connect(ctx.destination)
-    oscillator.frequency.value = 660
-    gain.gain.setValueAtTime(.055, ctx.currentTime)
-    gain.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .7)
-    oscillator.start()
-    oscillator.stop(ctx.currentTime + .7)
-  } catch { /* The text reminder still works if the device stops audio. */ }
+    for (const [frequency, delay] of [[659.25, 0], [880, .29]]) {
+      const oscillator = ctx.createOscillator(), gain = ctx.createGain()
+      oscillator.connect(gain)
+      gain.connect(ctx.destination)
+      oscillator.frequency.value = frequency
+      const at = ctx.currentTime + delay
+      gain.gain.setValueAtTime(.001, at)
+      gain.gain.linearRampToValueAtTime(.19, at + .035)
+      gain.gain.exponentialRampToValueAtTime(.001, at + 1.25)
+      oscillator.start(at)
+      oscillator.stop(at + 1.3)
+    }
+    return true
+  } catch { return false }
 }
