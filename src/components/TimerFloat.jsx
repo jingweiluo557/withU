@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Check, Coffee, GripVertical, Pause, Play, Square, X } from 'lucide-react'
+import { Check, Coffee, ChevronRight, X } from 'lucide-react'
 import { useDaily } from '../context/DailyContext.jsx'
-import { useSpace } from '../context/SpaceContext.jsx'
 import { navigate } from '../hooks/useAppRoute.js'
 import { useTimerNow } from '../hooks/useTimerNow.js'
 import { timerClock, timerSeconds } from '../lib/daily.js'
@@ -22,8 +21,7 @@ function avoidButton(pos, corner) {
 }
 
 export function TimerFloat({ path }) {
-  const { data, startTimer, pauseTimer, completeTimer, notice, dismissNotice, previewBell } = useDaily()
-  const { saving } = useSpace()
+  const { data, notice, dismissNotice, previewBell } = useDaily()
   const timer = data.timer
   const [hiddenId, hide] = useState('')
   const [position, setPosition] = useState(null)
@@ -33,7 +31,8 @@ export function TimerFloat({ path }) {
   const dragged = useRef(false)
   const alert = notice?.deadline && timer?.id === notice.id
   const active = timer?.running || timer?.status === 'paused'
-  const visible = alert || (active && hiddenId !== timer.id)
+  const folded=active && hiddenId===timer.id && !alert
+  const visible=alert || (active && path!=='/daily/focus')
   const now = useTimerNow(visible ? timer : null)
   useLayoutEffect(() => {
     const pill = pillRef.current
@@ -58,7 +57,7 @@ export function TimerFloat({ path }) {
     const observer = new ResizeObserver(measure)
     for (const element of [frame, pill, fab]) observer.observe(element)
     return () => observer.disconnect()
-  }, [visible, path])
+  }, [visible, path, folded])
   if (!visible) return null
 
   function down(e) {
@@ -96,28 +95,23 @@ export function TimerFloat({ path }) {
   const anchor = (!alert && position) || bottomRight
   const pos = avoidButton(anchor,corner)
   return <div className="timer-frame">
-    <aside ref={pillRef} className={'timer-pill'+(alert?' reached':'')} aria-label="番茄钟浮窗"
+    <aside ref={pillRef} className={'timer-pill'+(alert?' reached':'')+(folded?' folded':'')} aria-label="番茄钟浮窗"
       style={{'--x':pos.x, '--y':pos.y}}>
-      <button className="timer-grip" aria-label="拖动番茄钟" title="拖动调整位置"
-        {...dragHandlers}
+      <button className="timer-open" aria-label="打开番茄钟" {...dragHandlers}
         onKeyDown={e=>{
           if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return
           e.preventDefault()
           setPosition({x:e.key==='ArrowLeft'?0:e.key==='ArrowRight'?1:anchor.x,
             y:Math.max(0,Math.min(1,pos.y+(e.key === 'ArrowDown' ? 0.1 : e.key === 'ArrowUp' ? -0.1 : 0)))})
-        }}><GripVertical size={14}/></button>
-      <button className="timer-open" aria-label="打开番茄钟" {...dragHandlers} onClick={e=>{
-        if (!dragged.current || e.detail === 0) navigate('/daily/focus')
+        }} onClick={e=>{
+        if (!dragged.current || e.detail === 0) {hide('');navigate('/daily/focus')}
       }}>
         {timer.mode==='focus'?<svg viewBox="0 0 40 40" width="24" height="24"><TomatoTimer/></svg>:<Coffee size={19}/>}
-        <span><small>{label}</small><b>{timerClock(timerSeconds(timer,now))}</b></span>
+        {!folded && <span>{(!timer.running || alert) && <small>{label}</small>}<b>{timerClock(timerSeconds(timer,now))}</b></span>}
       </button>
-      {active && <>
-        <button aria-label={timer.running?'浮窗暂停':'浮窗继续'} disabled={saving}
-          onClick={timer.running?pauseTimer:startTimer}>{timer.running?<Pause size={15}/>:<Play size={15}/>}</button>
-        <button aria-label="浮窗结束并保存" disabled={saving} onClick={()=>completeTimer(true)}><Square size={13}/></button>
-      </>}
-      <button aria-label="关闭番茄钟浮窗" onClick={close}><X size={15}/></button>
+      {!folded && <button aria-label={alert?'关闭番茄钟浮窗':'收起番茄钟浮窗'} onClick={close}>
+        {alert?<X size={15}/>:<ChevronRight size={16}/>}
+      </button>}
     </aside>
     {alert && <div className="timer-completion" role="alert">
       <div><strong>{timer.countUp?'目标达成':timer.mode==='focus'?'这一轮专注完成啦':'休息结束啦'}</strong>

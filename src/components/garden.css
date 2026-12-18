@@ -1,0 +1,202 @@
+.garden-book{padding:12px 0 15px;--ink:light-dark(#684e40,#fae4d3);--sub:light-dark(#826555,#dfc0aa);--bg:light-dark(#fffaf3,#302825);--sheet:light-dark(#fffdf8,#3b302a);--rim:light-dark(#ebdcc6,#5d4942);--berry:light-dark(#a34d59,#ffb7b8);--rose:light-dark(#fae8e3,#513735);--plant:light-dark(#536f49,#cee3b2);--shadow:light-dark(#9f73501c,#130d0d33);--sage:light-dark(#e8eedf,#3e5039);--wash:light-dark(#f7f0e6,#493a32);--stem:light-dark(#779258,#a8b97c);--sky:light-dark(#fae6ca,#785767);--grass:light-dark(#c4d19e,#626e4a);--gold:light-dark(#c89039,#f3be70);--brass:light-dark(#93611e,#ffde9f);--pollen:light-dark(#e8b359,#ffcc79);font:14px/1.5 'PingFang SC','Microsoft YaHei',sans-serif;color:var(--ink)}
+.garden-book *{box-sizing:border-box}
+.garden-book [hidden]{display:none!important}
+.garden-book button{background:none;border:0;color:inherit;font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0;min-height:38px;border-radius:10px}
+.garden-book svg{display:block;overflow:visible}
+.garden-book .w-shell{margin:auto;width:min(100%,448px);container-type:inline-size}
+.garden-book .w-phone{border:1px solid var(--rim);border-radius:26px;box-shadow:0 6px 25px var(--shadow);background:var(--bg);padding:16px clamp(10px,4cqw,19px) 14px;position:relative}
+.garden-book .w-row{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.garden-book h2,.garden-book h3,.garden-book p{margin:0;font:inherit}
+.garden-book h2{font-family:Georgia,'Songti SC',SimSun,serif;font-size:21px;letter-spacing:1.5px;font-weight:600}
+.garden-book h3{font-size:15px;font-weight:600}
+.garden-book .w-small{font-size:12px;color:var(--sub)}
+.garden-book .w-brand{font:bold italic 25px Georgia;color:var(--ink);letter-spacing:-.7px}
+.garden-book .w-brand i{color:var(--berry)}
+.garden-book .w-head button{font-size:13px;color:var(--berry);padding:0 6px}
+.garden-book .w-head{min-height:38px}
+.garden-book .w-phone{padding:12px clamp(10px,3.6cqw,17px) 15px;min-height:638px}
+.garden-book .w-head button{gap:6px;background:var(--rose);border-radius:20px;padding:0 13px 0 9px}
+.garden-book .art{position:relative;isolation:isolate;border-radius:18px;overflow:hidden;background:var(--wash)}
+.garden-book .art>svg{display:block;width:100%;height:auto}
+.garden-book .art button{position:absolute;transform:translate(-50%,-50%);width:26%;height:18%;min-height:44px;border-radius:4px;-webkit-tap-highlight-color:transparent}
+.garden-book .art .post-hit{width:15.5%;height:24%;left:59%;top:77%}
+.garden-landscape{position:relative}
+.garden-book .sky-hit{position:absolute;z-index:1;top:11%;left:80%;width:46px;height:46px;transform:translate(-50%,-50%);border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.garden-book .sky-hit:focus-visible{outline:2px dashed #fff9d5;outline-offset:-6px}
+.garden-book .garden-grower b{font-size:10px;font-weight:500;color:var(--plant)}
+.garden-landscape:has(.sky-hit:hover) .sky-orb{filter:drop-shadow(0 0 6px #fff7b8)}
+.garden-book .art svg{overflow:hidden}
+.garden-book .art:has(.post-hit:hover) .mail-wood{filter:brightness(1.07)}
+.garden-book .twig,.garden-book .pluck{transform-box:view-box;transform-origin:0 0}
+.garden-book .w-phone .art{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.garden-book .w-phone .art .zone{pointer-events:auto}
+.garden-book .w-phone .art .pluck{pointer-events:visiblePainted}
+
+.garden-book .art{--tree:#74895c;--hedge:#93a560;--rail:#c09865;--timber:#fff0c7;--lamp:#ffcf70;--stucco:#fff1cf;--wall:#f4c78d;--brick:#d87c59;--rooflight:#f7ae79;--gable:#9e624b;--door:#82a07e;--vein:#d9e295;--fog:#fdf0ce;--haze:#c6d6b0;--soil:#bbce94;--pasture:#a6be85;--floor:#94ae78;--light:#f9dfb7;--track:#ffefc9;--edge:#789662;--petiole:#507548;--leaf:#60885c;--fern:#92ac63;--tint:0;--skyblue:#c2e1e1;--cloud:#fff9e9}
+.garden-book[data-time="night"] .art{--tree:#4a6276;--hedge:#546573;--rail:#68596a;--timber:#c5a090;--lamp:#ffdc84;--stucco:#aa8591;--wall:#84697a;--brick:#88596a;--rooflight:#bc7781;--gable:#574054;--door:#4b5f70;--vein:#a6bf9c;--fog:#ccacc3;--haze:#74779f;--soil:#657791;--pasture:#546d80;--floor:#445f6e;--light:#998999;--track:#bda4a2;--edge:#455d65;--petiole:#294e50;--leaf:#456b66;--fern:#779078;--tint:.2;--skyblue:#454878;--cloud:#b0a2c5}
+.garden-book .midnight,.garden-book[data-time="night"] .sunshine{opacity:0}
+.garden-book[data-time="night"] .midnight{opacity:1}
+.garden-book .shade{opacity:var(--tint)}
+.garden-book .art [data-pos]{-webkit-tap-highlight-color:transparent}
+.garden-book .art [data-pos] rect{pointer-events:all}
+.garden-book .art .shade{pointer-events:none}
+
+.garden-book .w-head .today{color:var(--plant);font-size:13px;display:flex;align-items:center;gap:4px}
+.garden-book .art:has(.post-hit:hover) .mail-wood{filter:brightness(1.1)}
+
+.garden-book .bar{margin:12px 1px 9px;display:flex;justify-content:space-between;align-items:end;gap:3px}
+.garden-book .bar h2{font-size:18px}
+.garden-book .bar small{font-size:11px;color:var(--sub)}
+.garden-book .caption{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:9px 0 2px;color:var(--sub);font-size:12px}
+.garden-book .caption button{padding:0 13px;color:var(--plant);background:var(--sage);border-radius:19px}
+.garden-book .cols{display:grid;grid-template-columns:repeat(3,1fr);padding:9px 0 2px}
+.garden-book .cols button{flex-direction:column;font-size:12px;text-align:center;gap:1px;position:relative}
+.garden-book .cols button+button:before{content:'';height:45%;width:1px;position:absolute;left:0;top:28%;background:var(--rim)}
+.garden-book .serif{font-family:Georgia,'Songti SC',SimSun,serif}
+.garden-book .post{position:relative;margin:12px 0 0;background:var(--sheet);box-shadow:0 4px 10px var(--shadow);border:1px solid var(--rim);padding:13px;border-radius:5px}
+.garden-book .post:before{content:'';width:62px;height:15px;position:absolute;left:42%;top:-8px;z-index:2;transform:rotate(-4deg);background:repeating-linear-gradient(90deg,#e4bda270 0 6px,#edcdab60 6px 12px)}
+.garden-book .post .art{border-radius:2px}
+.garden-book .meta{font:italic 14px Georgia;color:var(--berry);letter-spacing:.6px}
+.garden-book .note{font:15px/29px 'KaiTi','Kaiti SC','STKaiti','Songti SC',serif;margin:9px 0 6px;white-space:pre-line;background:repeating-linear-gradient(transparent 0 28px,var(--rim) 28px 29px);padding:0 2px}
+.garden-book .stats{display:grid;grid-template-columns:1fr 1fr;border-top:1px dashed var(--rim);margin-top:12px;padding-top:11px;gap:9px}
+.garden-book .stats div{font-size:11px;color:var(--sub)}
+.garden-book .envelope{width:100%;padding:12px 13px;gap:14px;justify-content:flex-start;border:1px solid var(--rim);background:var(--sheet);text-align:left;margin:0 0 12px;box-shadow:0 3px var(--shadow);position:relative;border-radius:6px;min-height:111px;overflow:hidden}
+.garden-book .envelope:before{content:'';position:absolute;inset:0 0 auto;height:4px;background:repeating-linear-gradient(-55deg,#cd8375a1 0 8px,transparent 8px 16px,#79978a99 16px 24px,transparent 24px 32px)}
+.garden-book .envelope .art{width:31%;border:3px solid var(--sheet);outline:1px dashed var(--rim);border-radius:0;transform:rotate(-3deg)}
+.garden-book .envelope b{display:block;font:600 clamp(15px,4.1cqw,18px)/1.8 'Songti SC',SimSun,serif}
+.garden-book .envelope .tag{font:italic 13px Georgia;letter-spacing:1px;color:var(--berry)}
+.garden-book .envelope .seal{margin-left:auto;flex:none}
+.garden-book .mailhead{display:flex;gap:12px;align-items:center;margin:15px 0}
+.garden-book .mailhead p{font-size:12px;line-height:2;color:var(--sub)}
+.garden-book .navrow{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0;font-size:12px}
+.garden-book .navrow button{min-width:40px;color:var(--berry);font-size:13px;padding:0 7px}
+.garden-book .navrow button:disabled{opacity:.45}
+.garden-book .navrow b{font-size:14px;letter-spacing:.6px;font-weight:500}
+.garden-book .flowerrow{display:flex;justify-content:space-around;flex-wrap:wrap;gap:3px;margin:0 0 9px}
+.garden-book .flowerrow button{width:23%;border-radius:12px;flex-direction:column;gap:1px;font-size:11px;padding:3px 0}
+.garden-book .flowerrow button[aria-pressed=true]{background:var(--sage);color:var(--plant);font-weight:600}
+.garden-book .flowerrow svg{width:36px}
+.garden-book .info{text-align:center;margin:2px 0;font-size:13px;min-height:54px}
+.garden-book .info p{margin:5px 0;color:var(--sub);font-size:12px}
+.garden-book .addr{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.garden-book .addr .meta{font-size:18px}
+.garden-book .stamp{border:2px dotted var(--rim);padding:3px;background:var(--wash);transform:rotate(6deg)}
+@keyframes rose-grow{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes rose-open{0%{opacity:.1;transform:scale(.2) rotate(-25deg)}80%{transform:scale(1.06)}100%{opacity:1;transform:none}}
+@keyframes rose-paper{from{opacity:.25;transform:translateY(10px) rotate(-1deg)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+
+.garden-book .newbud{transform-origin:center;transform-box:fill-box;animation:rose-open .8s .35s ease both}
+.garden-book .post{animation:rose-paper .45s ease both}}
+@media(pointer:coarse){.garden-book button:not(.zone){min-height:44px}}
+.garden-book .verse{color:var(--berry);font:400 clamp(16px,4.55cqw,20px)/1.48 'Kaiti SC',STKaiti,KaiTi,'BiauKai','FZKai-Z03','Songti SC',serif;letter-spacing:1px;position:relative;display:block;width:max-content;margin:2px auto 3px;isolation:isolate;transform:rotate(-1.5deg);white-space:nowrap}
+.garden-book .verse:before{content:'';position:absolute;background:var(--rose);opacity:.86;left:-5px;right:-5px;bottom:1px;height:34%;transform:rotate(.6deg);z-index:-1;clip-path:polygon(0 20%,45% 0,98% 12%,96% 23%,100% 62%,47% 92%,3% 77%,5% 46%)}
+.garden-book .verse:after{content:'✧';font:12px Georgia;color:var(--gold);position:absolute;top:-3px;right:-13px}
+.garden-book .caption .verse{margin:0;font-size:16px}
+.garden-book .letterpress{display:flex;align-items:center;gap:8px;color:var(--sub);margin-top:12px;font-size:12px}
+.garden-book .letterpress .verse{font-size:17px;margin:0}
+.garden-book .art{border-radius:20px}
+.garden-book .art .post-hit:focus-visible{outline-offset:-3px}
+
+@container(max-width:365px){.garden-book .verse{font-size:16px;letter-spacing:.5px}.garden-book .letterpress .verse{font-size:15px}}
+
+@keyframes vine-wind{0%,100%{transform:rotate(-4deg)}46%{transform:rotate(6deg)}70%{transform:rotate(1deg)}}
+@keyframes small-breath{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.035)}}
+@keyframes little-star{0%,100%{opacity:.3}48%{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+
+ .garden-book .twig{animation:vine-wind 4.6s ease-in-out var(--lag,0s) infinite}
+ .garden-book .w-phone .art .snug{transform-box:fill-box;transform-origin:center bottom;animation:small-breath 4.4s ease-in-out infinite}
+ .garden-book .art .spark{animation:little-star 3.9s ease-in-out var(--lag,0s) infinite}
+ .garden-book .art .midnight,.garden-book .art .sunshine,.garden-book .art .shade{transition:opacity .85s}
+ .garden-book .art .land path,.garden-book .art .land stop{transition:fill .85s,stop-color .85s}
+}
+
+.garden-book .switch{display:flex;gap:3px;padding:3px;background:var(--wash);border-radius:14px}
+.garden-book .switch button{min-height:32px;padding:0 14px;border-radius:11px;background:transparent;color:var(--sub)}
+.garden-book .switch [aria-pressed=true]{color:var(--plant);font-weight:600;background:var(--sheet);box-shadow:0 1px 3px var(--shadow)}
+.garden-book .capcount{display:flex;align-items:center;gap:4px}
+.garden-book .capcount button{padding:0 9px;background:none;color:var(--berry);font-weight:500}
+.garden-book .cols{padding-top:12px}
+.garden-book .cols button{gap:4px;justify-content:start}
+.garden-book .cols small{font-size:11px;color:var(--sub);white-space:nowrap}
+.garden-book .w-sprout{width:84%;margin:1px 0 0}
+.garden-book .w-sprout svg{width:100%}
+.garden-book .cols .opening{font-size:11px;color:var(--plant)}
+.garden-book .footnote{text-align:center;color:var(--sub);font-size:11px;margin:9px 0 0}
+.garden-book details{border-top:1px dashed var(--rim);margin-top:11px;font-size:12px;color:var(--sub)}
+.garden-book summary{padding:11px 1px 7px;color:var(--plant);line-height:24px}
+.garden-book .line{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:5px}
+.garden-book .rule p{line-height:1.85;margin:5px 0}
+.garden-book .rule button{padding:0 10px;background:var(--rose);color:var(--berry);font-size:12px}
+.garden-book .line button:disabled{opacity:.45}
+.garden-book .calrow{display:grid;grid-template-columns:1fr 1fr 1fr 1fr .55fr;align-items:center;gap:1px;padding:7px 0;text-align:center;border-bottom:1px dotted var(--rim);font-size:11px;font-variant-numeric:tabular-nums}
+.garden-book .calrow:first-of-type{color:var(--plant);font-weight:600}
+.garden-book .calrow span:first-child{text-align:left}
+.garden-book .tag{letter-spacing:.2px}
+.garden-book .envelope .tag{font:12px/1.5 inherit;letter-spacing:0}
+.garden-book .envelope .art{flex-shrink:0}
+.garden-book .envelope .seal{width:28px}
+.garden-book .envelope b{font-size:14px}
+.garden-book .seal-word{font-size:11px;color:var(--sub)}
+.garden-book .stamp{align-self:center}
+.garden-book .info .piece{font-size:12px}
+.garden-book .w-shell .letterpress{flex-wrap:wrap}
+.garden-book .letterpress .verse{font-size:16px}
+.garden-book .subtitle{color:var(--sub);font-size:11px;text-align:center;margin:7px 0}
+.garden-book [data-open="saved"]{display:flex;margin:10px auto;color:var(--berry);padding-inline:10px;background:var(--rose);font-size:12px}
+@media(pointer:coarse){.garden-book .switch button{min-height:44px}}
+
+.garden-book .flower-jump{min-height:40px;border:0;color:var(--ink);background:var(--wash);padding:0 6px;font:12px 'Microsoft YaHei',sans-serif;border-radius:10px;max-width:51%}
+.garden-book .envelope .tag{font:12px/1.5 'Microsoft YaHei',sans-serif}
+.garden-book .info .piece{line-height:1.75}
+.garden-book .w-phone{min-height:0}
+.garden-book .calrow{font-size:11px;overflow-wrap:anywhere}
+.garden-book button:disabled{opacity:.74}
+.garden-book .cols button svg{max-width:100%}
+.garden-book .garden-title{font-size:14px;padding:4px 0}
+.garden-book .w-head{flex-wrap:wrap}
+.garden-book .meadow{touch-action:pan-y pinch-zoom}
+.garden-book .art svg{max-width:100%}
+.garden-book .w-head .today{font-size:12px}
+.garden-book .cols .w-sprout{display:block}
+.garden-book .w-sprout svg{height:21px}
+.garden-book .envelope>span:nth-child(2){text-align:left}
+.garden-book .line{margin-top:10px}
+.garden-book .garden-media{display:contents}
+.garden-book .info .piece{white-space:pre-line}
+
+.garden-book .cols button{min-width:0;padding-inline:0;overflow-wrap:anywhere}
+.sleep-pair .home-vines{position:absolute;inset:0 0 auto;height:152px;pointer-events:none;z-index:-1;--stem:#799360;--leaf:#839864;--fern:#a9b875;--petiole:#738958}
+.sleep-pair .home-heart{display:grid;grid-template-rows:123px auto;min-width:0;align-items:start;justify-items:center}
+.home-vines .twig{transform-box:view-box;transform-origin:0 0}
+.home-bloom{display:flex;flex-direction:column;align-items:center;text-align:center;max-width:100%;gap:2px;color:#65774f;font-size:12px;line-height:1.55}
+.home-bloom i{font:16px/1.45 'Kaiti SC',STKaiti,KaiTi,serif;color:#a05860;background:linear-gradient(transparent 69%,#f5dddd 69% 90%,transparent 90%)}
+.home-bloom small span{white-space:nowrap}
+.home-bloom small{color:#866557;font-size:11px;text-wrap:balance;font-variant-numeric:tabular-nums}
+.home-bloom .garden-entry{display:inline-flex;align-items:center;gap:2px;min-height:34px;margin-top:3px;padding:5px 10px 5px 14px;border-radius:20px;border:1px solid #dfe4d0;background:#f2f5e9;color:#516846;font-size:12px}
+.home-bloom .garden-entry:hover{background:#e9f1db}
+@media(max-width:350px){.home-bloom i{font-size:14px}.home-bloom small{font-size:10px}}
+@media(prefers-reduced-motion:no-preference){.home-vines .twig{animation:vine-wind 4.6s ease-in-out var(--lag,0s) infinite}}
+.home-vines.mirrored{transform:scaleX(-1)}
+.home-vines svg{width:100%;height:100%;overflow:visible}
+
+.garden-book .garden-duration{
+  display:flex;justify-content:center;align-items:baseline;flex-wrap:wrap;
+  column-gap:4px;max-width:100%;color:var(--ink);
+  font:500 clamp(16px,5cqw,21px)/1.28 Georgia,'Times New Roman',serif;
+  font-variant-numeric:lining-nums tabular-nums
+}
+.garden-book .garden-duration span{white-space:nowrap;word-spacing:-.13em}
+.garden-book .garden-duration em{
+  color:var(--sub);font:400 clamp(10px,3cqw,12px)/1.3 'PingFang SC','Microsoft YaHei',sans-serif
+}
+.garden-book .stats .garden-duration{justify-content:flex-start;margin-top:2px}
+.garden-book .cols button{gap:5px}
+.garden-book .cols .garden-duration+small{color:var(--sub)}
+.garden-book .cols button+button:before{top:18%;height:56%}
+.garden-book .cols .opening{font-variant-numeric:tabular-nums}
+@container(max-width:365px){
+  .garden-book .cols .garden-duration{font-size:clamp(14px,4.8cqw,17px);column-gap:3px}
+  .garden-book .long-hours .garden-duration{flex-direction:column;min-height:2.56em;align-items:center}
+}

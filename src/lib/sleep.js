@@ -5,12 +5,50 @@ import { isDate, shiftDate } from './daily.js'
 // Store actual instants, so a change of UTC offset doesn't distort the duration.
 export const nightOf = now => shiftDate(dateKey(now), now.getHours() < 12 ? -1 : 0)
 export const clockText = value => value == null ? '' : new Date(value).toTimeString().slice(0,5)
-export const intervalMinutes = row => row?.bed != null && row?.wake != null
-  ? Math.round((row.wake-row.bed)/60000) : null
-export const sleepLength = n => n == null ? '—' :
+export const segmentsOf=row=>row?.segments || (row?[{bed:row.bed,wake:row.wake}]:[])
+export function intervalMinutes(row){
+  if(!row || !validSleep(row))return null
+  const parts=segmentsOf(row)
+  if(parts.some(p=>p.bed==null || p.wake==null))return null
+  return Math.round(parts.reduce((s,p)=>s+p.wake-p.bed,0)/60000)
+}
+
+export function sleepRow(segments){
+  if(segments.length===1)return segments[0]
+  return {bed:segments.at(-1)?.bed,wake:segments.at(-1)?.wake,segments}
+}
+
+export function punchSleep(before,action,stamp){
+  const parts=segmentsOf(before)
+  if(action==='bed'){
+    if(before && before.wake==null)return null
+    return sleepRow([...parts,{bed:stamp,wake:null}])
+  }
+  if(!before)return {bed:null,wake:stamp}
+  if(before.wake!=null)return null
+  return sleepRow([...parts.slice(0,-1),{bed:before.bed,wake:stamp}])
+}
+
+export function canSaveSleep(nights,night,row,initial,now=Date.now()){
+  const values=v=>segmentsOf(v).map(p=>[p.bed,p.wake])
+  if(!isDate(night) || JSON.stringify(values(nights[night]))!==JSON.stringify(values(initial)))return false
+  if(!row)return true
+  if(!validSleep(row) || (row.wake??row.bed)>now)return false
+  const other=Object.entries(nights).filter(([key])=>key!==night).flatMap(([,v])=>segmentsOf(v))
+  return !segmentsOf(row).some(p=>other.some(q=>p.bed!=null && q.bed!=null &&
+    p.bed<(q.wake??q.bed+1) && q.bed<(p.wake??p.bed+1)))
+}
+export const sleepLength = n => n == null ? '—' : n===0 ? '0分钟' :
   (n>=60 ? Math.floor(n/60)+'小时' : '') + (n%60 ? n%60+'分钟' : '')
 
-export function validSleep(row) {
+export function validSleep(row){
+  if(!row?.segments)return validPart(row)
+  const a=row.segments
+  return Array.isArray(a) && a.length>0 && a.every((p,i)=>validPart(p) && p.bed!=null &&
+    (i===a.length-1 || p.wake!=null) && (!i || p.bed>=a[i-1].wake)) &&
+    row.bed===a.at(-1).bed && row.wake===a.at(-1).wake
+}
+function validPart(row) {
   const stamp = n => Number.isSafeInteger(n) && n > 0 && n < 8640000000000000
   return !!row && (row.bed != null || row.wake != null)
     && [row.bed,row.wake].every(n => n == null || stamp(n))
@@ -21,7 +59,7 @@ export function sleepEntry(night,bed,wake,now=new Date()) {
   if (!isDate(night) || (!bed && !wake)) return {error:'请至少填写一个时间。'}
   const tomorrow=shiftDate(night,1)
   const instant=(day,t)=>t ? new Date(day+'T'+t+':00').getTime() : null
-  const row={bed:instant(bed<'12:00'?tomorrow:night,bed),wake:instant(tomorrow,wake)}
+  const row={bed:instant(bed<'12:00'?tomorrow:night,bed),wake:instant(bed && bed>='12:00' && wake>bed ? night : tomorrow,wake)}
   if ([bed,wake].some(t=>t && !/^([01]\d|2[0-3]):[0-5]\d$/.test(t))
     || (bed && clockText(row.bed)!==bed) || (wake && clockText(row.wake)!==wake))
     return {error:'请核对日期和时间。'}
@@ -42,12 +80,12 @@ export function sleepState(nights={},now=new Date()) {
   const stale=recorded && !awake && (now-row.bed>=14*3600000 || night===yesterday && evening)
   const asleep=recorded && !awake && !stale
   // Don't immediately offer the opposite action after a post-midnight bedtime.
-  const readyToWake=night===yesterday && now-row?.bed>=15*60000
+  const readyToWake=now-row?.bed>=15*60000
   const action=asleep ? (readyToWake?'wake':null)
     : evening ? 'bed' : awake || (stale && now-row.bed>=86400000) ? null
     : (!recorded && now.getHours()<4 ? 'bed':'wake')
   return {night:recorded?night:evening?today:yesterday,asleep,awake,stale,action,
-    actionNight:action==='bed'?nightOf(now):yesterday,
+    actionNight:action==='bed'?nightOf(now):recorded?night:yesterday,
     label:asleep?'休息中':awake?'已起床':stale?'未记起床':'未记录',
     stamp:recorded?clockText(row.wake??row.bed)+(awake?' 起床':' 休息'):'',
     plan:asleep?(night===today?'已休息':'还没起床'):stale?'未记起床':''}

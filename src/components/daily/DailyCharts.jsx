@@ -1,15 +1,26 @@
+import {useState} from 'react'
+import {duration} from '../../lib/planner.js'
 import {usePartnerLabel} from '../../context/SpaceContext.jsx'
 import { studyTrend, weightInRange } from '../../lib/daily.js'
 
 export function StudyBars({ data, date, compact = false }) {
   const pronoun=usePartnerLabel()
   const trend = studyTrend(data, date)
-  const max = Math.max(180, ...trend.flatMap((item) => [item.meMin, item.partnerMin]))
-  const chartHeight = compact ? 85 : 115
-  return <div className={`dr-study-chart ${compact ? 'compact' : ''}`}><div className="dr-chart-legend"><span><i/>我</span><span><i className="partner"/>{pronoun}</span><small>近 7 日 · 分钟</small></div><svg viewBox={`0 0 350 ${chartHeight + 29}`} role="img" aria-label="近7日双人专注时长柱状图">{[.33, .66, 1].map((ratio) => <path key={ratio} d={`M9 ${chartHeight - chartHeight * ratio + 5}H342`} stroke="#eee3dc" strokeDasharray="3 4"/>)}{trend.map((item, index) => {
-    const x = 21 + index * 47
-    return <g key={item.date}><rect x={x} y={chartHeight - item.meMin / max * (chartHeight - 9)} width="11" height={item.meMin / max * (chartHeight - 9)} rx="4" fill="#c99da3"><title>{item.date} 我：{item.meMin} 分钟</title></rect><rect x={x + 14} y={chartHeight - item.partnerMin / max * (chartHeight - 9)} width="11" height={item.partnerMin / max * (chartHeight - 9)} rx="4" fill="#b5c1c5"><title>{item.date} {pronoun}：{item.partnerMin} 分钟</title></rect><text x={x + 12} y={chartHeight + 22} textAnchor="middle" fontSize="9" fill="#b5a094">{item.date.slice(5).replace('-', '/')}</text></g>
-  })}</svg><table className="sr-only"><caption>近7日专注时长</caption><thead><tr><th>日期</th><th>我（分钟）</th><th>{pronoun}（分钟）</th></tr></thead><tbody>{trend.map((row) => <tr key={row.date}><td>{row.date}</td><td>{row.meMin}</td><td>{row.partnerMin}</td></tr>)}</tbody></table></div>
+  const [index,select]=useState(6)
+  const max=180*Math.max(1,Math.ceil(Math.max(...trend.flatMap(t=>[t.meMin,t.partnerMin]))/180))
+  const avg=k=>duration(Math.round(trend.reduce((n,v)=>n+v[k],0)/7))
+  const describe=v=>v.date.slice(5).replace('-','/')+'　我 '+duration(v.meMin)+' · '+pronoun+' '+duration(v.partnerMin)
+  return <div className={'dr-study-chart '+(compact?'compact':'')}>
+    <div className="dr-chart-legend"><span><i/>我 · 日均 {avg('meMin')}</span><span><i className="partner"/>{pronoun} · 日均 {avg('partnerMin')}</span></div>
+    <div className="focus-week" role="group" aria-label="近7日双人专注时长柱状图">
+      {[0,1,2,3].map(n=><span key={n} style={{bottom:n*100/3+'%'}}><small>{n*max/180}h</small></span>)}
+      {trend.map((v,i)=><button key={v.date} aria-pressed={index===i} aria-label={describe(v)}
+        onPointerEnter={()=>select(i)} onFocus={()=>select(i)} onClick={()=>select(i)}>
+        <i style={{height:v.meMin*100/max+'%'}}/><i style={{height:v.partnerMin*100/max+'%'}}/>
+        <small>{v.date.slice(5).replace('-','/')}</small>
+      </button>)}
+    </div><p className="focus-detail">{describe(trend[index])}</p>
+  </div>
 }
 
 export function WeightChart({ data, date, range = 30, perspective = 'both', compact = false }) {

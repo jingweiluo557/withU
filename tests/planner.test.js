@@ -31,7 +31,7 @@ test('planned weights, independent shared effort, manual estimates and rest',()=
   assert.match(timeAdvice({...study,work:{b:60}},1260).title,/预计/)
   assert.equal(planFor({...study,work:{b:60}},'me').percent,45)
 })
-test('two linked sessions credit once each and only an explicit preference can auto-complete at target',()=>{
+test('two linked sessions credit once each and legacy auto-completion preference cannot change task state',()=>{
   const now=Date.parse('2026-12-15T10:00:00+08:00')
   let state=initialDailyRecords
   for(const [i,min] of [25,5].entries()){
@@ -39,7 +39,7 @@ test('two linked sessions credit once each and only an explicit preference can a
     state=finishTimer({...state,timer},now)
     const study=getDay(state,timer.recordDate).study
     assert.equal(study.work['task-words'],i===0?25:30)
-    assert.equal(study.tasks.find(t=>t.id==='task-words').done,i===1)
+    assert.equal(study.tasks.find(t=>t.id==='task-words').done,false)
     assert.equal(finishTimer(state,now),state)
   }
 })

@@ -40,12 +40,12 @@ export function useImage(path) {
   },[path])
   return !cloud ? path : state.path===path ? state.url : ''
 }
-export function Avatar({owner,size=32,asleep=false}) {
+export function Avatar({owner,size=32,asleep=false,garden=false}) {
   const {people}=useSpace()
   const person=people[owner]
   const src=useImage(person?.avatar)
   return src ? <img className="member-image" width={size} height={size} src={src} alt={person.name}/>
-    : <CatAvatar label={person.label} variant={person.color} size={size} asleep={asleep}/>
+    : <CatAvatar label={person.label} variant={person.color} size={size} asleep={asleep} garden={garden}/>
 }
 
 function Welcome({children}) {

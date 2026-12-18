@@ -3,7 +3,8 @@ import { periodView } from '../lib/profile.js'
 import { taskProgress } from '../lib/planner.js'
 import { shiftDate, isDate } from '../lib/daily.js'
 import { changePeriod } from '../lib/cycle.js'
-import { validSleep } from '../lib/sleep.js'
+import { ordered } from '../lib/focus.js'
+import { canSaveSleep } from '../lib/sleep.js'
 import { LocalAdapter } from '../adapters/LocalAdapter.js'
 import { useSpace } from './SpaceContext.jsx'
 import { createContext, useCallback, useContext, useRef, useState } from 'react'
@@ -77,13 +78,19 @@ export function DailyProvider({ children }) {
   function saveSleep(night,row,expected) {
     const sleep=dataRef.current.sleep || {}
     const me={...sleep.me}
-    const old=me[night]
-    if (!isDate(night) || old?.bed!==expected?.bed || old?.wake!==expected?.wake) return false
-    if (row) {
-      if (!validSleep(row) || (row.wake??row.bed)>Date.now()) return false
-      me[night]=row
-    } else delete me[night]
+    if(!canSaveSleep(me,night,row,expected))return false
+    if(row)me[night]=row
+    else delete me[night]
     return commit(previous=>({...previous,sleep:{...sleep,me}}))
+  }
+  function voteGarden(id,agree){
+    return commit(prev=>{
+      if(prev.gardenVotes?.[id] && prev.partnerVotes?.[id])return prev
+      const gardenVotes={...prev.gardenVotes}
+      if(agree)gardenVotes[id]=Date.now()
+      else delete gardenVotes[id]
+      return {...prev,gardenVotes}
+    })
   }
   function setMeal(date, owner, meal, value) {
     if (space.cloud && owner !== 'me') return false
@@ -96,6 +103,9 @@ export function DailyProvider({ children }) {
     return updateDay(date,day=>({...day,study:{...day.study,tasks:day.study.tasks.map(task=>
       task.id===id && !task.deferred && (!space.cloud || task.owner!=='partner') ? {...task,...patch}:task
     )}}))
+  }
+  function sortTasks(date,ids) {
+    return updateDay(date,day=>({...day,study:{...day.study,order:ids}}))
   }
   function setRest(date,rest) {
     return updateDay(date,day=>({...day,study:{...day.study,rest}}))
@@ -125,7 +135,7 @@ export function DailyProvider({ children }) {
   }
   function toggleTask(date, id) {
     const task=getDay(dataRef.current,date).study.tasks.find(t=>t.id===id)
-    return task && editTask(date,id,{done:!task.done,workout:undefined})
+    return task && editTask(date,id,{done:!task.done,completedAt:task.done?undefined:Date.now()})
   }
   function removeTask(date, id) {
     return updateDay(date, (day) => ({ ...day, study: { ...day.study, tasks: day.study.tasks.filter((task) => task.id !== id) } }))
@@ -146,8 +156,10 @@ export function DailyProvider({ children }) {
     alerts.dismiss()
     return commit(previous => {
       const old = previous.timer
-      const timer = !old || old.status === 'completed'
+      let timer = !old || old.status === 'completed'
         ? createTimer(previous.pomodoroSettings, timerKind(old), old?.taskId) : old
+      if(timer.status==='idle' && timer.taskId && !getDay(previous,dateKey(new Date())).study.tasks.some(t=>
+        t.id===timer.taskId && !t.done && !t.deferred && t.owner!=='partner' && !t.workout && t.kind!=='fitness'))timer={...timer,taskId:''}
       return { ...previous, timer: resumeTimer(timer) }
     })
   }
@@ -162,7 +174,11 @@ export function DailyProvider({ children }) {
     return commit(previous => ({ ...previous, timer: createTimer(previous.pomodoroSettings, mode, previous.timer?.taskId) }))
   }
   function linkTask(id) {
-    return commit(previous => ({ ...previous, timer: { ...(previous.timer || createTimer(previous.pomodoroSettings)), taskId:id } }))
+    return commit(previous => {
+      const timer=previous.timer
+      if (timer?.running || timer?.status==='paused' || timer?.taskId===id) return previous
+      return {...previous,timer:createTimer(previous.pomodoroSettings,timerKind(timer),id)}
+    })
   }
   async function setPomodoroSettings(settings) {
     if (settings.soundEnabled) alerts.unlockSound()
@@ -210,7 +226,13 @@ export function DailyProvider({ children }) {
   }
   const setPeriodSettings = (cycleDays,durationDays,manual) => updatePeriod(period => ({...period,cycleDays,durationDays,manual}))
 
-  return <DailyContext.Provider value={{ data, cycle, getDay: (date) => getDay(data, date), storageError, notice, dismissNotice:alerts.dismiss, previewBell:alerts.previewBell, timerSettings, saveSleep, setMeal, addTask, editTask, moveTask, setRest, saveHours, toggleTask, removeTask, setGoal, setWeight, startTimer, pauseTimer, resetTimer, completeTimer, linkTask, setPomodoroSettings, setBackground, startPeriod, endPeriod, savePeriod, savePeriodNote, setPeriodSettings }}>{children}</DailyContext.Provider>
+  return <DailyContext.Provider value={{ data, cycle, voteGarden, sortTasks, commitLocal:commit, getDay: date => {
+    const day=getDay(data,date), s=day.study
+    if(!s.order && !s.partnerOrder)return day
+    const tasks=ordered(s.tasks.filter(t=>t.owner!=='partner'),s.order)
+      .concat(ordered(s.tasks.filter(t=>t.owner==='partner'),s.partnerOrder))
+    return {...day,study:{...s,tasks}}
+  }, storageError, notice, dismissNotice:alerts.dismiss, previewBell:alerts.previewBell, timerSettings, saveSleep, setMeal, addTask, editTask, moveTask, setRest, saveHours, toggleTask, removeTask, setGoal, setWeight, startTimer, pauseTimer, resetTimer, completeTimer, linkTask, setPomodoroSettings, setBackground, startPeriod, endPeriod, savePeriod, savePeriodNote, setPeriodSettings }}>{children}</DailyContext.Provider>
 }
 
 export const useDaily = () => useContext(DailyContext)

@@ -1,6 +1,6 @@
 import { createEmptyDay, initialDailyRecords } from '../data/dailyMock.js'
 import { dateKey, parseDate } from './diary.js'
-import { taskProgress } from './planner.js'
+import { timerRanges, withFocus, unionMs } from './focus.js'
 
 export const DAILY_STORAGE_KEY = 'with-u.daily.v1'
 export const BACKGROUND_STORAGE_KEY = 'pomodoro_bg'
@@ -61,7 +61,7 @@ export function resumeTimer(timer, now = Date.now()) {
 }
 
 export function pausedTimer(timer, now = Date.now()) {
-  return { ...timer, remainingSec:remainingSeconds(timer, now), running:false, status:'paused', endsAt:null, startedAt:null,
+  return { ...timer, ranges:timerRanges(timer,now), remainingSec:remainingSeconds(timer, now), running:false, status:'paused', endsAt:null, startedAt:null,
     ...(timer.countUp ? { elapsedMs:stopwatchMs(timer, now) } : { remainingMs:Math.max(0, timer.endsAt - now) }) }
 }
 
@@ -73,15 +73,14 @@ export function finishTimer(state, now = Date.now(), early = false) {
   const minutes = Math.floor(seconds / 60)
   let next = state
   if (timer.mode === 'focus' && minutes > 0) {
-    next = changeDay(state, timer.recordDate, day => {
-      const study={ ...day.study, focusedMin:day.study.focusedMin+minutes, pomodoroCount:day.study.pomodoroCount+1 }
-      const target=study.tasks.find(t=>t.id===timer.taskId && t.owner!=='partner' && !t.done && !t.deferred)
-      if(target) {
-        const {spent,left}=taskProgress(target,study)
-        study.work={...study.work,[target.id]:spent+minutes}
-        if(timer.autoComplete && (!early || timer.countUp) && left>0 && left<=minutes && target.owner==='me')
-          study.tasks=study.tasks.map(t=>t===target?{...t,done:true}:t)
-      }
+    const ranges=timerRanges(timer,now)
+    // A timer already running before this release may have paused without a range.
+    const unknown=Math.max(0,minutes-Math.floor(unionMs(ranges)/60000))
+    next=withFocus(state,'me','timer/'+timer.id,ranges,timer.recordDate,unknown)
+    next=changeDay(next,timer.recordDate,day=>{
+      const study={...day.study,pomodoroCount:day.study.pomodoroCount+1}
+      const target=study.tasks.find(t=>t.id===timer.taskId && t.owner!=='partner' && !t.deferred && !t.workout && t.kind!=='fitness')
+      if(target) study.work={...study.work,[target.id]:(study.work?.[target.id]||0)+minutes}
       return {...day,study}
     })
   }

@@ -1,4 +1,5 @@
 import { notificationPermission, requestTimerPermission } from '../../lib/timerReminders.js'
+import {useFitness} from '../../context/FitnessContext.jsx'
 import { useSpace, useImage } from '../../context/SpaceContext.jsx'
 import { uploadImage, removeImage } from '../../services/media.js'
 import { useTimerNow } from '../../hooks/useTimerNow.js'
@@ -13,6 +14,8 @@ import { DailyHeader } from './DailyShared.jsx'
 
 export function Pomodoro({ onBack, onFeedback, onGoal, notify }) {
   const { data, timerSettings, getDay, toggleTask, previewBell, startTimer, pauseTimer, resetTimer, completeTimer, linkTask, setPomodoroSettings, setBackground } = useDaily()
+  const {fitness}=useFitness()
+  const [minutes,changeMinutes]=useState('')
   const timer = useMemo(() => data.timer || createTimer(data.pomodoroSettings), [data.timer, data.pomodoroSettings])
   const now = useTimerNow(timer)
   const [sheet, setSheet] = useState(null)
@@ -30,8 +33,9 @@ export function Pomodoro({ onBack, onFeedback, onGoal, notify }) {
   const unsettled = timer.running || timer.status === 'paused'
   const today = dateKey(new Date())
   const study = getDay(today).study
-  const tasks = study.tasks.filter(task=>task.owner!=='partner' && !task.deferred && !task.done)
-  const linked = timer.mode==='focus' && timer.status==='completed' && getDay(timer.recordDate).study.tasks.find(t=>t.id===timer.taskId && !t.done && !t.deferred && t.owner!=='partner')
+  const tasks = study.tasks.filter(task=>task.owner!=='partner' && !task.deferred && !task.done && !task.workout && task.kind!=='fitness')
+  const selected=getDay(unsettled?timer.recordDate:today).study.tasks.find(t=>t.id===timer.taskId && (unsettled || tasks.includes(t)))
+  const linked = timer.mode==='focus' && timer.status==='completed' && getDay(timer.recordDate).study.tasks.find(t=>t.id===timer.taskId && !t.done && !t.deferred && !t.workout && t.kind!=='fitness' && t.owner!=='partner')
   const mode = TIMER_MODES[timer.mode]
   const room=useSpace()
   const custom = room.cloud ? data.pomodoroBg.includes('/') : data.pomodoroBg.startsWith('data:')
@@ -62,8 +66,9 @@ export function Pomodoro({ onBack, onFeedback, onGoal, notify }) {
     setAsking(false)
   }
   async function usePreset(focusMin) {
-    if(focusMin===timerSettings.focusMin) return
+    if(focusMin===timerSettings.focusMin) return true
     if(await setPomodoroSettings({...timerSettings,focusMin})) {
+      setSheet(null)
       notify(unsettled?'下轮专注已设为 '+focusMin+' 分钟':'专注时长已设为 '+focusMin+' 分钟')
     }
   }
@@ -94,10 +99,11 @@ export function Pomodoro({ onBack, onFeedback, onGoal, notify }) {
   }
 
   const durations = current==='focus' && <div className="focus-length">
-    <div><span>{unsettled?'下轮专注':'专注时长'}</span><button onClick={editMinutes} aria-label="自定义专注时长">自定义 · {timerSettings.focusMin} 分钟 <ChevronDown size={13}/></button></div>
+    <small>{unsettled?'下轮专注':'专注时长'} · {timerSettings.focusMin} 分钟</small>
     <div role="group" aria-label="常用专注时长">{[15,25,45,60].map(n=>
       <button key={n} disabled={room.saving} aria-pressed={n===timerSettings.focusMin} onClick={()=>usePreset(n)}>{n} 分钟</button>
-    )}</div>
+    )}<button aria-label="自定义专注时长" aria-pressed={![15,25,45,60].includes(timerSettings.focusMin)}
+      onClick={()=>{changeMinutes(String(timerSettings.focusMin));setSheet({type:'minutes'})}}>自定义</button></div>
   </div>
 
   return <div className={`dr-page dr-focus-page dr-bg-${custom ? 'custom' : data.pomodoroBg}`} style={bgUrl ? { backgroundImage: `url("${bgUrl}")` } : undefined}>
@@ -110,15 +116,28 @@ export function Pomodoro({ onBack, onFeedback, onGoal, notify }) {
       {!up && <div className="dr-timer-modes" role="group" aria-label="番茄钟模式">{Object.entries(TIMER_MODES).map(([id, item]) => <button key={id} className={id === timer.mode ? 'active' : ''} onClick={() => chooseMode(id)} aria-pressed={id === timer.mode}>{item.label}<span>{timerSettings[item.field]}分钟</span></button>)}</div>}
       <div className={`dr-timer-dial ${timer.running ? 'running' : ''}`}><svg viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="108" fill="#fffbf7b5" stroke="#ead8d1" strokeWidth="3"/><circle cx="120" cy="120" r="108" fill="none" stroke="#c8949e" strokeWidth="4" strokeLinecap="round" strokeDasharray={2 * Math.PI * 108} strokeDashoffset={2 * Math.PI * 108 * (1 - ratio)} transform="rotate(-90 120 120)"/><path d="m116 14 4 4 4-4" stroke="#d4b1a6" fill="none" strokeWidth="1.2"/></svg><div><Timer size={21} strokeWidth={1.25}/><span className="dr-timer-caption">{timer.status === 'completed' ? '这一段，已好好完成' : timer.running ? `${mode.label}中` : timer.status === 'paused' ? '暂停一下，也没关系' : '准备好，慢慢开始'}</span><strong role="timer" aria-label={up?"番茄钟已用时间":"番茄钟剩余时间"}>{time}</strong><Heart size={12}/></div></div>
       {!unsettled && durations}
-      <div className="dr-link-task"><label htmlFor="dr-focus-task">关联今日任务</label><div><select id="dr-focus-task" value={tasks.some((task) => task.id === timer.taskId) ? timer.taskId : ''} onChange={(event) => linkTask(event.target.value)} disabled={timer.running || unsettled}><option value="">先专心做一件事，不关联任务</option>{tasks.map((task) => <option key={task.id} value={task.id}>{task.title}{task.done ? '（已完成）' : ''}</option>)}</select><ChevronDown size={13}/></div></div>
-      <div className="dr-timer-controls"><button className="primary-button" disabled={room.saving} onClick={timer.running ? pauseTimer : startTimer}>{timer.running ? <Pause size={16}/> : <Play size={16}/>} {timer.running ? '暂停一下' : timer.status === 'paused' ? '继续专注' : timer.status === 'completed' ? '再来一轮' : up ? '开始正计时' : timer.mode === 'focus' ? '开始专注' : '开始休息'}</button><button className="dr-reset-button" onClick={() => reset()}><RotateCcw size={16}/>重置</button></div>
+      {timer.mode==='focus' && <button className="task-picker" aria-label="关联今日任务" disabled={unsettled} onClick={()=>setSheet({type:'picker'})}>
+        <small>关联今日任务</small><b>{selected?.title || '不关联任务'}</b>{!unsettled && <ChevronDown size={16}/>}
+      </button>}
+      {fitness.active.me && <small>正在训练，结束训练后可以继续专注。</small>}
+      <div className="dr-timer-controls"><button className="primary-button" disabled={room.saving||!!fitness.active.me} onClick={timer.running ? pauseTimer : startTimer}>{timer.running ? <Pause size={16}/> : <Play size={16}/>} {timer.running ? '暂停一下' : timer.status === 'paused' ? '继续专注' : timer.status === 'completed' ? '再来一轮' : up ? '开始正计时' : timer.mode === 'focus' ? '开始专注' : '开始休息'}</button><button className="dr-reset-button" onClick={() => reset()}><RotateCcw size={16}/>重置</button></div>
       <div className="dr-finish-line">{unsettled ? <button onClick={() => completeTimer(true)}>{up?'结束并保存':'提前结束并记录'} {Math.floor(elapsed / 60)} 分钟<Check size={12}/></button> : <span>{up?'按整分钟计入专注时长，暂停不计时。':'完成专注后，自动计入专注时长。'}</span>}</div>
       {linked && <button className="dr-dashed-add" onClick={()=>toggleTask(timer.recordDate,linked.id)}><Check size={15}/>确认完成 · {linked.title}</button>}
       {unsettled && durations}
       <section className="dr-focus-summary"><div><span>今天已经认真了 <b>{formatMinutes(study.focusedMin)}</b></span><button onClick={() => onGoal(today)}>目标 {formatMinutes(study.targetMin)}<Settings2 size={11}/></button></div><div className="dr-progress-track"><span style={{ width: `${percent}%` }}/></div><footer><span><Timer size={12}/>× {study.pomodoroCount}<small>完成番茄</small></span><span>{room.people.partner.label}也专注了 {formatMinutes(study.partnerFocusedMin)}<Heart size={11}/></span></footer></section>
     </div>
     {sheet?.type === 'background' && <Sheet title="选一片喜欢的风景" subtitle="背景会加上柔光，让每一秒都清楚可见。" onClose={() => setSheet(null)}><input ref={imageInput} className="sr-only" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={upload} aria-label="上传番茄钟背景"/><button className="dr-upload-background" onClick={() => imageInput.current?.click()} disabled={uploading}><ImagePlus size={19}/>{uploading ? '正在收藏风景…' : '上传本地图片'}<span>{room.cloud?'自动压缩':'小于 1.5MB'}</span></button><div className="dr-background-options">{BG_PRESETS.map((background) => <button key={background.id} onClick={async () => { if (await changeBackground(background.id)) { setSheet(null); notify('专注的小风景已更换') } }} className={data.pomodoroBg === background.id ? 'active' : ''}><span className={`dr-background-swatch dr-bg-${background.id}`}>{background.id === data.pomodoroBg && <Check size={18}/>}</span>{background.label}</button>)}</div><button className="cancel-button" onClick={async () => { if (await changeBackground('default')) { setSheet(null); notify('已恢复粉白默认背景') } }}><RotateCcw size={13}/>恢复默认</button></Sheet>}
-    {sheet?.type === 'settings' && <Sheet title="按你的节奏，认真一会儿" subtitle={unsettled ? '本轮不变，下轮使用新时长（1–180 分钟）。' : '每轮 1–180 分钟，选择舒服的节奏。'} onClose={() => setSheet(null)}><form className="dr-form" onSubmit={saveSettings}><div className="dr-form-row dr-three-fields">{Object.values(TIMER_MODES).map((item) => <label key={item.field}>{item.label}（分钟）<input type="number" inputMode="numeric" step={1} min={1} max={180} value={settings[item.field]} onChange={(event) => setSettings({ ...settings, [item.field]: event.target.value })} required/></label>)}</div><label className="dr-checkbox-label"><input type="checkbox" checked={settings.autoComplete} onChange={(event) => setSettings({ ...settings, autoComplete: event.target.checked })}/><span>完整一轮达到预计用时后，自动完成个人任务</span></label>
+    {sheet?.type==='minutes' && <Sheet title={unsettled?'下轮专注时长':'自定义专注时长'} onClose={()=>setSheet(null)}>
+      <form className="dr-form" onSubmit={e=>{e.preventDefault();if(+minutes===timerSettings.focusMin)setSheet(null);else usePreset(+minutes)}}>
+        <label>时长（分钟）<input type="number" inputMode="numeric" required min={1} max={180} step={1} value={minutes} onChange={e=>changeMinutes(e.target.value)}/></label>
+        <button className="primary-button" disabled={room.saving}>确定</button>
+      </form></Sheet>}
+    {sheet?.type==='picker' && <Sheet title="关联今日任务" onClose={()=>setSheet(null)}>
+      <div className="training-pick">{[...tasks,{id:'',title:'不关联任务'}].map(t=>
+        <button key={t.id} disabled={room.saving} aria-pressed={(selected?.id||'')===t.id} onClick={async()=>{if(await linkTask(t.id))setSheet(null)}}>
+          {t.title}{t.durationMin?' · '+t.durationMin+' 分钟':''}{(selected?.id||'')===t.id && <Check size={14}/>}
+        </button>)}</div></Sheet>}
+    {sheet?.type === 'settings' && <Sheet title="按你的节奏，认真一会儿" subtitle={unsettled ? '本轮不变，下轮使用新时长（1–180 分钟）。' : '每轮 1–180 分钟，选择舒服的节奏。'} onClose={() => setSheet(null)}><form className="dr-form" onSubmit={saveSettings}><div className="dr-form-row dr-three-fields">{Object.values(TIMER_MODES).map((item) => <label key={item.field}>{item.label}（分钟）<input type="number" inputMode="numeric" step={1} min={1} max={180} value={settings[item.field]} onChange={(event) => setSettings({ ...settings, [item.field]: event.target.value })} required/></label>)}</div>
       <label className="timer-goal-field">正向计时目标（分钟）
         <input type="number" min="0" max="1440" step="1" inputMode="numeric" placeholder="0" value={settings.countUpGoalMin ?? 0}
           onChange={e=>setSettings({...settings,countUpGoalMin:e.target.value})}/>

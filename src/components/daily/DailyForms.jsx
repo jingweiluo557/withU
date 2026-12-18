@@ -11,15 +11,17 @@ export function TaskForm({ date, perspective, onClose, notify }) {
   const [title, setTitle] = useState(''), [duration, setDuration] = useState('30')
   const [owner, setOwner] = useState(!cloud && perspective==='partner'?'partner':'me')
   const [expanded,setExpanded]=useState(false)
+  const [training,setTraining]=useState(false)
   const [priority,setPriority]=useState(false)
   const [continuous,setContinuous]=useState(false)
   const [error, setError] = useState('')
   return <Sheet title="给今天一个小目标" subtitle={`${date} · 一点点认真，也会有回响。`} onClose={onClose}><form className="dr-form" onSubmit={async (event) => {
     event.preventDefault()
     if (!title.trim() || !Number.isInteger(Number(duration)) || Number(duration) < 1 || Number(duration) > 480) { setError('写下任务名称，预计时长填 1–480 分钟的整数吧。'); return }
-    if (await addTask(date, { title: title.trim(), durationMin: Number(duration), priority, continuous, owner })) { onClose(); notify('今天的小目标，已认真记下 ♡') }
+    if (await addTask(date, { title: title.trim(), durationMin: Number(duration), priority, continuous, owner, kind:training && owner==="me" ? "fitness" : undefined })) { onClose(); notify('今天的小目标，已认真记下 ♡') }
   }}><label>想认真做的一件事<input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="比如，读完喜欢的那一章" maxLength={100} required/></label>
     <div className="dr-form-row"><label>预计时长（分钟）<input type="number" value={duration} onChange={(event) => setDuration(event.target.value)} min={1} max={480} required/></label><label>这是谁的小目标<select value={owner} onChange={(event) => setOwner(event.target.value)}><option value="me">我的</option>{!cloud && <option value="partner">{pronoun}的</option>}<option value="shared">共同的</option></select></label></div>
+    {owner==='me' && <label className="dr-checkbox-label task-sport"><input type="checkbox" checked={training} onChange={e=>setTraining(e.target.checked)}/>设为训练计划</label>}
     <div className="task-extras">
       <button type="button" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>
         <SlidersHorizontal size={15}/>更多设置
