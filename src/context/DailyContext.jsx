@@ -3,6 +3,7 @@ import { periodView } from '../lib/profile.js'
 import { taskProgress } from '../lib/planner.js'
 import { shiftDate, isDate } from '../lib/daily.js'
 import { changePeriod } from '../lib/cycle.js'
+import { validSleep } from '../lib/sleep.js'
 import { LocalAdapter } from '../adapters/LocalAdapter.js'
 import { useSpace } from './SpaceContext.jsx'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
@@ -103,6 +104,17 @@ export function DailyProvider({ children }) {
   }, [data.timer?.running, data.timer?.id, completeTimer])
 
   function updateDay(date, updater) { return commit((previous) => changeDay(previous, date, updater)) }
+  function saveSleep(night,row,expected) {
+    const sleep=dataRef.current.sleep || {}
+    const me={...sleep.me}
+    const old=me[night]
+    if (!isDate(night) || old?.bed!==expected?.bed || old?.wake!==expected?.wake) return false
+    if (row) {
+      if (!validSleep(row) || (row.wake??row.bed)>Date.now()) return false
+      me[night]=row
+    } else delete me[night]
+    return commit(previous=>({...previous,sleep:{...sleep,me}}))
+  }
   function setMeal(date, owner, meal, value) {
     if (space.cloud && owner !== 'me') return false
     return updateDay(date, (day) => ({ ...day, meals: { ...day.meals, [owner]: { ...day.meals[owner], [meal]: value } } }))
@@ -221,7 +233,7 @@ export function DailyProvider({ children }) {
   }
   const setPeriodSettings = (cycleDays,durationDays,manual) => updatePeriod(period => ({...period,cycleDays,durationDays,manual}))
 
-  return <DailyContext.Provider value={{ data, cycle, getDay: (date) => getDay(data, date), storageError, notice, setMeal, addTask, editTask, moveTask, setRest, saveHours, toggleTask, removeTask, setGoal, setWeight, startTimer, pauseTimer, resetTimer, completeTimer, linkTask, setPomodoroSettings, setBackground, startPeriod, endPeriod, savePeriod, savePeriodNote, setPeriodSettings }}>{children}</DailyContext.Provider>
+  return <DailyContext.Provider value={{ data, cycle, getDay: (date) => getDay(data, date), storageError, notice, saveSleep, setMeal, addTask, editTask, moveTask, setRest, saveHours, toggleTask, removeTask, setGoal, setWeight, startTimer, pauseTimer, resetTimer, completeTimer, linkTask, setPomodoroSettings, setBackground, startPeriod, endPeriod, savePeriod, savePeriodNote, setPeriodSettings }}>{children}</DailyContext.Provider>
 }
 
 export const useDaily = () => useContext(DailyContext)

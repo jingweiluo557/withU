@@ -4,6 +4,7 @@ import { partnerLabel, periodView } from '../lib/profile.js'
 import { cloudQuestions } from '../lib/questions.js'
 import { dateKey } from '../lib/diary.js'
 import { daysBetween, isDate, mealParts } from '../lib/daily.js'
+import { validSleep } from '../lib/sleep.js'
 
 const emptyPeriod = () => ({ records: [], lastStart: null, cycleDays: 28, durationDays: 7, notes:{} })
 export function project(snapshot, uid) {
@@ -28,13 +29,18 @@ export function project(snapshot, uid) {
   const daily = { version:1, days:{}, weight:[], period:emptyPeriod(), partnerPeriod:emptyPeriod(),
     pomodoroSettings:settings('focus') || {...defaultPomodoroSettings}, pomodoroBg:settings('background')?.path || 'default',
     timer:rows.study_sessions.find(r => who(r)==='me')?.payload || null, creditedSessions:[],
-    schedule:settings('schedule') }
+    schedule:settings('schedule'), sleep:{me:{},partner:{}} }
   const day = date => daily.days[date] ||= createEmptyDay()
   for (const r of rows.meal_records) {
     const [date,meal] = r.id.split('/')
     if (isDate(date) && ['breakfast','lunch','dinner'].includes(meal)) day(date).meals[who(r)][meal] = mealParts(r.payload)
   }
   for (const r of rows.study_days) {
+    // Separate nightly rows keep sleep edits independent of focus timers and older clients.
+    if (r.id.startsWith('sleep/') && isDate(r.id.slice(6)) && validSleep(r.payload)) {
+      daily.sleep[who(r)][r.id.slice(6)]=r.payload
+      continue
+    }
     if (!isDate(r.id)) continue
     const study = day(r.id).study
     const {targetMin,focusedMin,pomodoroCount,work,rest}=r.payload
@@ -78,6 +84,9 @@ function serialize(section, data, {uid, people}) {
   const result = new Map()
   const put = (table,id,payload,user_id=uid) => result.set([table,user_id,id].join(':'),{table,user_id,id,payload})
   if (section==='daily') {
+    for (const [night,row] of Object.entries(data.sleep?.me || {})) {
+      if (isDate(night) && validSleep(row)) put('study_days','sleep/'+night,row)
+    }
     for (const [date,{ meals,study }] of Object.entries(data.days)) {
       for (const [meal,value] of Object.entries(meals.me)) {
         const {path,text}=mealParts(value)

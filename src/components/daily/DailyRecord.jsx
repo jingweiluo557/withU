@@ -1,6 +1,6 @@
 import { useSpace } from '../../context/SpaceContext.jsx'
 import { cloud } from '../../services/supabase.js'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BookOpen, Camera, ChevronRight, Dumbbell, Flower2, Plus, Scale, Timer, Trash2 } from 'lucide-react'
 import { dateKey } from '../../lib/diary.js'
 import { navigate } from '../../hooks/useAppRoute.js'
@@ -25,6 +25,23 @@ export function DailyRecord({ path, notify, onFeedback }) {
   const [date, setDate] = useState(dateKey(new Date()))
   const [perspective, setPerspective] = useState('both')
   const [sheet, setSheet] = useState(null)
+  const lastToday=useRef(dateKey(new Date()))
+  useEffect(()=>{
+    if (path!=='/daily' && path!=='/daily/study') return
+    function rollover() {
+      const today=dateKey(new Date())
+      const previous=lastToday.current
+      if (previous===today || document.hidden || document.querySelector('[role="dialog"]') ||
+          document.activeElement?.matches('input,textarea,select')) return
+      lastToday.current=today
+      // Keep a manually selected historical day and any unfinished form intact.
+      setDate(current=>current===previous?today:current)
+    }
+    rollover()
+    const interval=setInterval(rollover,30000)
+    document.addEventListener('visibilitychange',rollover)
+    return ()=>{clearInterval(interval);document.removeEventListener('visibilitychange',rollover)}
+  },[path,sheet])
   useEffect(() => setSheet(null), [path])
   const go = (page) => navigate(page ? `/daily/${page}` : '/daily')
   const shared = { date, onDate: setDate, perspective, onPerspective: setPerspective, onBack: () => go(), onFeedback, notify }

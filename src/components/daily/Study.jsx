@@ -6,6 +6,7 @@ import { useFitness } from '../../context/FitnessContext.jsx'
 import { CatAvatar } from '../Illustrations.jsx'
 import { Sheet } from '../Sheet.jsx'
 import { dateKey } from '../../lib/diary.js'
+import { sleepState } from '../../lib/sleep.js'
 import { duration, planFor, taskProgress, timeAdvice, usualHours } from '../../lib/planner.js'
 import { DailyDate, DailyHeader, Perspective } from './DailyShared.jsx'
 import { StudyBars } from './DailyCharts.jsx'
@@ -44,26 +45,27 @@ function Hours({date,onClose}) {
   </Sheet>
 }
 
-function PersonPlan({study,owner}) {
+function PersonPlan({study,owner,sleep}) {
   const {people}=useSpace()
   const {tasks,total,done,percent,rest}=planFor(study,owner)
   const label=people[owner].label
   const active=tasks.find(t=>!t.done && !t.deferred && t.spent)
   const recent=done.slice(-2).map(t=>t.title).join('、')
+  const empty=rest?'今天休息':sleep || '还没安排'
   return <div className={'plan-person '+owner}>
     <CatAvatar variant={people[owner].color} size={39} label={label}/>
     <div>
       <div className="plan-line"><strong>{label}</strong>
-        <span>{total?'计划 '+duration(total)+' · '+done.length+'/'+tasks.length+' 项':rest?'今天休息':'还没安排'}</span>
+        <span>{total?'计划 '+duration(total)+' · '+done.length+'/'+tasks.length+' 项':empty}</span>
         <b>{total?percent+'%':'—'}</b>
       </div>
       <div className="plan-track" role="progressbar" aria-label={label+'的任务完成度'} aria-valuenow={percent}
-        aria-valuetext={total?percent+'%':rest?'今天休息':'还没安排'}>
+        aria-valuetext={total?percent+'%':empty}>
         {tasks.map(t=><i key={t.id} style={{flex:t.durationMin}} className={t.done?'done':''}>
           {!t.done && <em style={{width:Math.min(100,100*t.spent/t.durationMin)+'%'}}/>}
         </i>)}
       </div>
-      {total>0 && <p>{recent?'已完成'+recent:active?'':'还没有完成项'}{active?(recent?' · ':'')+active.title+' 已投入 '+duration(active.spent):''}
+      {total>0 && <p>{sleep && sleep+' · '}{recent?'已完成'+recent:active?'':'还没有完成项'}{active?(recent?' · ':'')+active.title+' 已投入 '+duration(active.spent):''}
         {tasks.some(t=>t.deferred)?' · 已顺延 '+tasks.filter(t=>t.deferred).length+' 项':''}</p>}
     </div>
   </div>
@@ -81,15 +83,17 @@ export function StudyProgress({ study, perspective, date, compact=false }) {
   },[])
   const mine=perspective!=='partner'
   const today=date===dateKey(now)
-  const report=mine && today && timeAdvice(study,now.getHours()*60+now.getMinutes(),hoursFor(data.schedule,date))
+  const self=today && sleepState(data.sleep?.me,now)
+  const partner=today && sleepState(data.sleep?.partner,now)
+  const report=mine && today && !self.asleep && timeAdvice(study,now.getHours()*60+now.getMinutes(),hoursFor(data.schedule,date))
   const both=perspective==='both'
   const complete=both && ['me','partner'].every(owner=>planFor(study,owner).percent===100)
   return <div className="plan-overview">
     {!compact && <div className="plan-line"><strong>{today?'今天的计划':'当日计划'}</strong>
       {mine && today && <button onClick={()=>setEdit(true)}><SlidersHorizontal size={15}/>时间偏好</button>}
     </div>}
-    {mine && <PersonPlan study={study} owner="me"/>}
-    {(both || !mine) && <PersonPlan study={study} owner="partner"/>}
+    {mine && <PersonPlan study={study} owner="me" sleep={self?.plan}/>}
+    {(both || !mine) && <PersonPlan study={study} owner="partner" sleep={partner?.plan}/>}
     {complete && <div className="plan-pair"><CatAvatar variant="ginger" size={30} label=""/>♥<CatAvatar variant="cream" size={30} label=""/> 一起完成啦</div>}
     {!compact && report && <section className={'plan-note '+report.tone}>
       <strong>{report.title}</strong>

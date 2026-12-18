@@ -250,6 +250,31 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:160000}, asyn
   await a.reload()
   await expect(a.locator('.us-stats')).toContainText('她的日常碎片')
   await snap(a,'settings')
+  await go(a,'');await go(b,'')
+  // The same night belongs to two different accounts, with opposite viewpoints.
+  for(const p of [a,b]){
+    await p.clock.setFixedTime(new Date('2024-02-28T23:46:00+08:00'))
+    await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')))
+    await click(p,'晚安')
+  }
+  for(const p of [a,b]) await expect(p.locator('.left-night.right-night')).toBeVisible({timeout:13000})
+  for(const p of [a,b]){
+    await p.clock.setFixedTime(new Date('2024-02-29T07:32:00+08:00'))
+    await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')))
+  }
+  await click(a,'早安')
+  await expect(b.locator('.sleep-pair')).toHaveClass(/left-night$/,{timeout:13000})
+  await expect(a.locator('.sleep-pair')).toHaveClass(/right-night$/)
+  await b.locator('.sleep-read').click()
+  await expect(b.locator('.sleep-card').last()).toContainText('7小时46分钟')
+  await click(b,'关闭弹窗')
+  await go(a,'daily')
+  await expect(a.locator('.plan-person.partner')).toContainText('还没起床')
+  await click(b,'早安')
+  await expect(a.locator('.plan-person.partner')).toContainText('还没安排',{timeout:13000})
+  const nights=(await rpc(db,alice,'space_snapshot')).rows.study_days.filter(r=>r.id==='sleep/2024-02-28')
+  assert.equal(nights.length,2)
+  assert.notEqual(nights[0].user_id,nights[1].user_id)
   assert.deepEqual(errors,[])
   const snapA=await rpc(db,alice,'space_snapshot')
   assert.equal(snapA.rows.fitness_records.length,1)
