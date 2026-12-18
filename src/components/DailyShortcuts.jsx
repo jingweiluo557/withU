@@ -6,6 +6,7 @@ import { dateKey } from '../lib/diary.js'
 import { mealParts, MEALS, remainingSeconds, timerClock } from '../lib/daily.js'
 import { fitnessSummary } from '../lib/fitness.js'
 import { planFor } from '../lib/planner.js'
+import { TomatoTimer } from './Illustrations.jsx'
 
 const drawings = {
   meals: <g stroke="#976139">
@@ -21,12 +22,7 @@ const drawings = {
     <path d="M13 18L15 20L19 15M13 26L15 28L19 23" strokeWidth="2"/>
     <path d="M22 18H28M22 26H27" stroke="#9cb291"/>
   </g>,
-  focus: <g stroke="#ae5854">
-    <path d="M20 11C7 5 1 22 10 31Q14 35 20 33Q28 36 33 28C40 14 28 6 20 11Z" fill="#f39a8b"/>
-    <path d="M11 9L18 10L21 5L22 10L29 8L24 13L26 16L20 14L15 16L16 13Z" fill="#98b68a" stroke="#738660"/>
-    <path d="M7 22Q21 25 34 22M14 23V26M20 24V28M26 23V26"/>
-    <path d="M11 18L13 15" stroke="#fff1de" strokeWidth="3"/>
-  </g>,
+  focus: <TomatoTimer/>,
   fitness: <g transform="rotate(-32 20 20)" stroke="#5e7190" fill="#a7bfdc">
     <path fill="#fffaf3" d="M3 18H37V22H3Z"/>
     <rect x="5" y="14" width="5" height="12" rx="2"/>

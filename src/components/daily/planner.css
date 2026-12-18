@@ -22,6 +22,7 @@
 .plan-track i{border-radius:4px;overflow:hidden}
 .plan-track i.done{background:var(--fill)}
 .plan-track em{display:block;height:100%;background:repeating-linear-gradient(120deg,white 0 3px,var(--fill) 3px 5px);opacity:.64}
+@media(prefers-reduced-motion:no-preference){.plan-track em{transition:width .35s linear}}
 .plan-person p,.plan-overview .plan-note p{font-size:12px;line-height:1.65;color:#745950;overflow-wrap:anywhere}
 .plan-person p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .plan-note{position:relative;background:#fff0d7;color:#5f4538;margin-top:11px;padding:17px 14px 13px;border-radius:17px}

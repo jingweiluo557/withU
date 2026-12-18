@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, Heart, MoonStar, Sun, Undo2 } from 'lucide-react'
 import { Avatar, useSpace } from '../context/SpaceContext.jsx'
 import { useDaily } from '../context/DailyContext.jsx'
+import { useFitness } from '../context/FitnessContext.jsx'
+import { presenceFor } from '../lib/activity.js'
+import { ActivityArt, ActivityBadge, SharedSprouts } from './ActivityBadge.jsx'
 import { dateKey, dayLabel } from '../lib/diary.js'
 import { shiftDate } from '../lib/daily.js'
 import { clockText, intervalMinutes, sleepEntry, sleepLength, sleepState, validSleep } from '../lib/sleep.js'
@@ -11,34 +14,37 @@ import './sleep.css'
 const owners=['me','partner']
 const read=(nights,key)=>validSleep(nights?.[key]) ? nights[key] : null
 
-function Face({owner,state,size=64}) {
+function Face({owner,state,size=64,activity,online}) {
   return <div className={'avatar-ring sleep-face '+(state.asleep?'dreaming':'')}>
     <Avatar owner={owner} size={size} asleep={state.asleep}/>
+    {online && <span className="online-dot" role="img" aria-label="在线" title="在线"/>}
     {state.asleep && <span className="sleep-zzz" aria-hidden="true">z Z</span>}
-    {state.asleep ? <MoonStar className="sleep-icon" size={21} aria-hidden="true"/> :
+    {activity ? <ActivityArt activity={activity}/> :
+      state.asleep ? <MoonStar className="sleep-icon" size={21} aria-hidden="true"/> :
       state.awake && <Sun className="sleep-icon" size={22} aria-hidden="true"/>}
   </div>
 }
 
-function Member({owner,state,open,punch,busy}) {
-  const {people,cloud}=useSpace()
+function Member({owner,state,open,punch,busy,activity}) {
+  const {people,cloud,online}=useSpace()
   const person=people[owner]
   const mine=owner==='me'
   const action=mine && state.action
   const available=mine || !cloud || person.user_id
   const details=()=>open(state.night)
-  return <div className="person sleep-person" data-owner={owner}>
-    <Face owner={owner} state={state}/>
+  return <div className="person sleep-person" data-owner={owner} data-activity={activity?.kind}>
+    <Face owner={owner} state={state} activity={activity} online={online?.[person.role]}/>
     <p>{person.label}</p><span className="person-name">{person.name}</span>
+    {available && activity && <ActivityBadge activity={activity}/>}
     {available && (action ? <>
       <button className={'sleep-punch '+action} disabled={busy} onClick={punch}>
         {action==='wake'?<><Sun size={16}/>早安</>:<><MoonStar size={15}/>晚安</>}
       </button>
       <button className="sleep-stamp" onClick={details} aria-label={'我的睡眠记录，'+(state.stamp||'未记录')}>
-        {state.stamp || '未记录'}
+        {state.stamp || (activity?'睡眠未记录':'未记录')}
       </button>
     </> : <button className="sleep-read" onClick={details} aria-label={person.label+'的睡眠记录，'+state.label}>
-      <b>{state.label}</b>{state.stamp && <span>{state.stamp}</span>}
+      <b>{activity && !state.stamp?'睡眠未记录':state.label}</b>{state.stamp && <span>{state.stamp}</span>}
     </button>)}
   </div>
 }
@@ -130,7 +136,7 @@ function Records({start,close}) {
   </Sheet>
 }
 
-function useSleep() {
+function useSleep(ticking=false) {
   const {saving}=useSpace()
   const {data,saveSleep}=useDaily()
   const sleep=data.sleep||{}
@@ -138,11 +144,12 @@ function useSleep() {
   const pending=useRef(false)
   useEffect(()=>{
     const tick=()=>setNow(new Date())
-    const timer=setInterval(tick,30000)
+    tick()
+    const timer=setInterval(tick,ticking?1000:30000)
     document.addEventListener('visibilitychange',tick)
     window.addEventListener('pageshow',tick)
     return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',tick);window.removeEventListener('pageshow',tick)}
-  },[])
+  },[ticking])
   const save=async(night,row,before)=>{
     if(pending.current || saving) return false
     pending.current=true
@@ -170,9 +177,12 @@ export function SleepEntry({date}) {
   </>
 }
 
-export function SleepPair() {
+export function SleepPair({children}) {
   const {days}=useSpace()
-  const {sleep,now,setNow,save,busy:saving}=useSleep()
+  const {data}=useDaily()
+  const {fitness}=useFitness()
+  const ticking=!!(data.timer?.running || data.partnerTimer?.running || fitness.active.me || fitness.active.partner)
+  const {sleep,now,setNow,save,busy:saving}=useSleep(ticking)
   const [start,open]=useState(null)
   const [undo,setUndo]=useState(null)
   const [message,setMessage]=useState('')
@@ -181,8 +191,11 @@ export function SleepPair() {
     const timer=setTimeout(()=>setUndo(null),10000)
     return ()=>clearTimeout(timer)
   },[undo])
-  const me=sleepState(sleep.me,now), partner=sleepState(sleep.partner,now)
+  const {state:me,activity:mine}=presenceFor(data,fitness,'me',now)
+  const {state:partner,activity:theirs}=presenceFor(data,fitness,'partner',now)
   const both=me.asleep && partner.asleep
+  const quiet=theirs?.kind==='focus' && !theirs.paused
+  const together=quiet && mine?.kind==='focus' && !mine.paused
   const punch=async()=>{
     setMessage('')
     const at=new Date()
@@ -207,18 +220,20 @@ export function SleepPair() {
   return <>
     <div className={'couple-row sleep-pair'+(me.asleep?' left-night':'')+(partner.asleep?' right-night':'')}>
       <svg className="couple-thread" viewBox="0 0 400 90" aria-hidden="true"><path d="M40 46C120-6 269 104 360 43" stroke="#d6a6a7" strokeWidth="1.5" strokeDasharray="4 6" fill="none"/></svg>
-      <Member owner="me" state={me} open={show} punch={punch} busy={saving}/>
+      <Member owner="me" state={me} open={show} punch={punch} busy={saving} activity={mine}/>
       <div className="days-pill">
         {both && <div className="sleep-sky" aria-hidden="true">✦ <MoonStar size={23}/> ✧</div>}
         <span>在一起已经</span><div><strong>{days}</strong><span>天</span></div>
         <Heart className="pill-heart" size={12} fill="currentColor"/>
+        {together && <SharedSprouts/>}
       </div>
-      <Member owner="partner" state={partner} open={show}/>
+      <Member owner="partner" state={partner} open={show} activity={theirs}/>
     </div>
     {undo && <div className="sleep-undo" role="status">已记下{undo.row.wake?'早安':'晚安'}
       <button disabled={saving} onClick={revert}><Undo2 size={13}/>撤销</button>
     </div>}
     {message && <p role="alert" className="sleep-message">{message}</p>}
+    {!quiet && children}
     {start && <Records start={start} close={()=>open(null)}/>}
   </>
 }

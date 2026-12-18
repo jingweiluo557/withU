@@ -1,5 +1,14 @@
 import { moodById } from '../lib/diary.js'
 
+export function TomatoTimer(){
+  return <g stroke="#ae5854">
+    <path d="M20 11C7 5 1 22 10 31Q14 35 20 33Q28 36 33 28C40 14 28 6 20 11Z" fill="#f39a8b"/>
+    <path d="M11 9L18 10L21 5L22 10L29 8L24 13L26 16L20 14L15 16L16 13Z" fill="#98b68a" stroke="#738660"/>
+    <path d="M7 22Q21 25 34 22M14 23V26M20 24V28M26 23V26"/>
+    <path d="M11 18L13 15" stroke="#fff1de" strokeWidth="3"/>
+  </g>
+}
+
 export function MoodFace({ mood = 'happy', size = 48, className = '' }) {
   const info = moodById(mood)
   return <svg width={size} height={size} viewBox="0 0 100 100" className={`mood-face ${className}`} role="img" aria-label={info.label}>
