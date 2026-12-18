@@ -13,11 +13,13 @@ export function CycleDial({status:s,large,helping}) {
     if(i===0 || p!==days[i-1]) arcs.push({p,i,count:1})
     else arcs.at(-1).count++
   })
-  const selected=s.day>size?-1:s.day-1
+  // Keep a hollow pin at the boundary until the next actual start is recorded.
+  const pending=!s.latest || s.day>size
+  const angle=pending?0:360*(s.day-1)/size
   const headline=!s.latest?'从第一天记起':s.active?(helping?'她的':'')+'经期第 '+s.day+' 天'+(s.estimated?' · 估计':''):
     s.until<0?'已过预计日 '+(-s.until)+' 天':s.until===0?'预计今天开始':s.phase<0?'周期第 '+s.day+' 天':phases[s.phase]+' · 估计'
-  const sub=!s.latest?'还没有开始记录':s.active?dayLabel(s.latest.start)+' 开始 · '+(s.latest.end&&!s.latest.estimated?'至':'预计至')+dayLabel(s.end):
-    s.until<=0?dayLabel(s.nextStart)+' 为预计日期，待确认':'周期第 '+s.day+' 天 · 下次约 '+dayLabel(s.nextStart)
+  const sub=!s.latest?'空心指针 · 等待记录开始日':s.active?dayLabel(s.latest.start)+' 开始 · '+(s.latest.end&&!s.latest.estimated?'至':'预计至')+dayLabel(s.end):
+    s.until<=0?dayLabel(s.nextStart)+' 为预计日 · 等待确认':'周期第 '+s.day+' 天 · 下次约 '+dayLabel(s.nextStart)
   return <>
     <div className={'cycle-now'+(large?' expanded':'')}>
       <div className="cycle-dial" role="img" aria-label={s.latest?'周期第 '+s.day+' 天，参考周期 '+size+' 天':'暂无周期记录'}>
@@ -30,14 +32,18 @@ export function CycleDial({status:s,large,helping}) {
           })}
           {large && s.latest && days.map((_,i)=><circle data-day={i+1} key={i} cy="-83" r={Math.min(3.6,155/size)}
             fill="#fffcf4" transform={'rotate('+360*i/size+')'}/>)}
-          {selected>=0 && <g transform={'rotate('+360*selected/size+')'}>
-            <path d="M0 -49V-84" stroke="#fff9f4" strokeWidth="10"/>
-            <path d="M0 -49V-84" stroke="#b04667" strokeWidth="5" strokeLinecap="round"/>
-            <circle cy="-83" r="15" fill="#fffdf7" stroke="#b04667" strokeWidth="2.4"/>
-            <path d="M0 -76C-18 -86 -5 -96 0 -88C6 -96 17 -86 0 -76" fill="#c74769" transform={'rotate('+(-360*selected/size)+' 0 -83)'}/>
-          </g>}
         </svg>
         <CatAvatar label="周期" size={80}/>
+        <svg className="cycle-needle" viewBox="-110 -110 220 220" aria-hidden="true">
+          <g transform={'rotate('+angle+')'} className={pending?'waiting':'located'}>
+            <path d="M0 -50V-84" stroke="#fffcf5" strokeWidth="12" strokeLinecap="round"/>
+            <path d="M0 -50V-84" stroke="#b94463" strokeWidth="6" strokeLinecap="round"/>
+            <circle cy="-50" r="5" fill="#e87f94" stroke="#fffcf5" strokeWidth="2"/>
+            <circle cy="-83" r="19" fill="#fffcf5" stroke="#b94463" strokeWidth="3"/>
+            <path d="M0 -73C-23 -87 -7 -99 0 -90C7 -99 23 -87 0 -73Z" fill={pending?'none':'#d95776'}
+              stroke="#bc3f61" strokeWidth={pending?3:1.5} strokeLinejoin="round" transform={'rotate('+(-angle)+' 0 -83)'}/>
+          </g>
+        </svg>
       </div>
       <div className="cycle-title"><h2>{headline}</h2><p>{sub}</p></div>
     </div>

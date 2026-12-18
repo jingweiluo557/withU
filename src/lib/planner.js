@@ -1,4 +1,3 @@
-export const kinds = {study:'学习', fitness:'训练', life:'生活'}
 export const usualHours = { end:'22:30', blocks:[] }
 export const duration = n => n < 60 ? n+' 分钟' : Math.floor(n/60)+' 小时'+(n%60 ? ' '+n%60+' 分钟' : '')
 export const minute = t => Number(t.slice(0,2))*60 + Number(t.slice(3,5))
@@ -72,7 +71,7 @@ export function timeAdvice(study,now,prefs=usualHours) {
     '完成了 '+done.length+' 项'+(tasks.length>done.length?'，顺延了 '+(tasks.length-done.length)+' 项':'')+'，今天共专注 '+duration(study.focusedMin)+'。','free')
   const overtime=open.find(t=>!t.left)
   if(overtime) return report('这项比预计花的时间多一点',overtime.title+' 已投入 '+duration(overtime.spent)+'。如果已经做完就勾选，否则请更新剩余时间。')
-  const calc=prefs.end+' 前还可用 '+available+' 分钟，计划还需 '+needed+' 分钟。'
+  const calc=prefs.end+' 前还可用 '+duration(available)+'，计划还需 '+duration(needed)+'。'
   if(!available) return report(minute(prefs.end)<=now?'已到计划结束时间':'今天没有空档了','剩余 '+open.length+' 项，可以选想明天继续的任务。','busy',calc)
   const blocked=open.find(t=>t.continuous && t.left>longest)
   if(blocked) return report(diff<0?'预计还差 '+duration(-diff):'时间够，但空档有点短',

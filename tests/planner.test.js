@@ -6,6 +6,13 @@ import { initialDailyRecords } from '../src/data/dailyMock.js'
 
 const task=(durationMin,extra={})=>({id:'a',owner:'me',durationMin,title:'上肢训练',kind:'fitness',continuous:true,...extra})
 const prefs={end:'22:30',blocks:[['21:25','21:50']]}
+test('feasibility formats available and needed time without empty units',()=>{
+  const calc=(available,needed)=>timeAdvice({tasks:[task(needed)]},1350-available).calc
+  assert.equal(calc(125,60),'22:30 前还可用 2 小时 5 分钟，计划还需 1 小时。')
+  assert.equal(calc(59,95),'22:30 前还可用 59 分钟，计划还需 1 小时 35 分钟。')
+  assert.equal(calc(0,10),'22:30 前还可用 0 分钟，计划还需 10 分钟。')
+})
+
 test('overlapping or elapsed appointments and fragmented slots',()=>{
   assert.deepEqual(gapsFor(1260,{...prefs,blocks:[['21:40','21:50'],['21:25','21:45'],['18:00','19:00']]}),[[1260,1285],[1310,1350]])
   const summary=timeAdvice({tasks:[task(45)]},1260,prefs)

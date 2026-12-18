@@ -108,10 +108,16 @@ function Reading() {
   </details>
 }
 
-export function Period({date,onDate,onBack,onFeedback,notify}) {
+export function Period({date,onDate,onBack,onFeedback,notify,perspective='both'}) {
   const {cycle:view,startPeriod,endPeriod}=useDaily()
-  const {saving}=useSpace()
-  const {period,editable,helping,title,needsProfile}=view
+  const {saving,people}=useSpace()
+  const {period,editable,helping:accountHelps,title,needsProfile}=view
+  const [reader,setReader]=useState('me')
+  const shared=perspective==='both'
+  const preview=(shared?reader:perspective)==='partner'
+  // Reading the other side changes the guidance only, never the account or calendar.
+  const helping=preview?!accountHelps:accountHelps
+  const canWriteNote=!preview && !accountHelps
   const today=dateKey(new Date())
   const [calendar,setCalendar]=useState(false)
   const [drafts,setDrafts]=useState({})
@@ -144,10 +150,16 @@ export function Period({date,onDate,onBack,onFeedback,notify}) {
           <button aria-pressed={calendar} onClick={()=>setCalendar(true)}><CalendarDays size={16}/>周期日历</button>
         </nav>
         <section className="dr-period-hero">
-          <div className="cycle-date">
-            <button aria-label="前一天" onClick={()=>onDate(shiftDate(date,-1))}><ChevronLeft size={16}/></button>
-            <button onClick={()=>onDate(today)}>{dayLabel(date)}{date===today?' · 今天':' · 回今天'}</button>
-            <button aria-label="后一天" disabled={date>=today} onClick={()=>onDate(shiftDate(date,1))}><ChevronRight size={16}/></button>
+          <div className="cycle-toolbar">
+            <div className="cycle-date">
+              <button aria-label="前一天" onClick={()=>onDate(shiftDate(date,-1))}><ChevronLeft size={16}/></button>
+              <button onClick={()=>onDate(today)}>{dayLabel(date)}{date===today?' · 今天':' · 回今天'}</button>
+              <button aria-label="后一天" disabled={date>=today} onClick={()=>onDate(shiftDate(date,1))}><ChevronRight size={16}/></button>
+            </div>
+            {shared && <div className="cycle-reader" role="group" aria-label="生理期视角">
+              <button aria-pressed={!preview} onClick={()=>setReader('me')}>你看</button>
+              <button aria-pressed={preview} onClick={()=>setReader('partner')}>{people.partner.label}看</button>
+            </div>}
           </div>
           <CycleDial status={status} large={calendar} helping={helping}/>
           {!calendar && <p className="cycle-why">{care.why}</p>}
@@ -161,7 +173,7 @@ export function Period({date,onDate,onBack,onFeedback,notify}) {
           {calendar && period.notes?.[date] && <button onClick={()=>setCalendar(false)}>看小记</button>}
         </div>
         {!calendar && <>
-          <CycleJournal key={date} draft={drafts[date]} setDraft={value=>setDrafts(prev=>({...prev,[date]:value}))} date={date} today={today} note={note} helping={helping} notify={notify}/>
+          <CycleJournal key={date+reader} readOnly={!canWriteNote} draft={drafts[date]} setDraft={value=>setDrafts(prev=>({...prev,[date]:value}))} date={date} today={today} note={note} helping={helping} notify={notify}/>
           <section className="cycle-care">
             <h3><Heart size={14}/>{date===today?'今天':'这天'}{helping?'可以怎么陪她':'怎么照顾自己'}</h3>
             <p>{care.advice}</p>
@@ -184,7 +196,7 @@ export function Period({date,onDate,onBack,onFeedback,notify}) {
           </div>)}</div>
         </section>}
         {dialog==='settings' && <Settings period={period} onClose={close} notify={notify}/>}
-        {dialog?.id && <EditDates record={dialog} today={today} helping={helping} onClose={close} notify={notify}/>}
+        {dialog?.id && <EditDates record={dialog} today={today} helping={accountHelps} onClose={close} notify={notify}/>}
       </>}
     </div>
   </div>

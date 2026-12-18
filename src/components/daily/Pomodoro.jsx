@@ -4,7 +4,7 @@ import { uploadImage, removeImage } from '../../services/media.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Bell, BellOff, Check, ChevronDown, Heart, ImagePlus, Pause, Play, RotateCcw, Settings2, Timer } from 'lucide-react'
 import { useDaily } from '../../context/DailyContext.jsx'
-import { BG_PRESETS, TIMER_MODES, createTimer, formatMinutes, progressPercent, readImage, remainingSeconds } from '../../lib/daily.js'
+import { BG_PRESETS, TIMER_MODES, createTimer, formatMinutes, progressPercent, readImage, remainingSeconds, timerClock } from '../../lib/daily.js'
 import { dateKey } from '../../lib/diary.js'
 import { Sheet } from '../Sheet.jsx'
 import { DailyHeader } from './DailyShared.jsx'
@@ -42,7 +42,7 @@ export function Pomodoro({ onBack, onFeedback, onGoal, notify }) {
     return true
   }
   const percent = progressPercent(study.focusedMin, study.targetMin)
-  const time = `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`
+  const time = timerClock(remaining)
 
   const inProgress=timer.running || timer.status==='paused'
   function editMinutes() {

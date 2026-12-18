@@ -7,7 +7,16 @@
 .plan-line b{font:bold 20px Georgia;color:var(--tone)}
 .plan-line button,.plan-move,.plan-link,.plan-note button{font-size:12px;color:#9b4b5d;min-height:39px}
 .plan-move{min-width:38px;flex:none}
-.plan-link{margin-left:32px}
+.plan-link{display:flex;align-items:center;gap:6px;padding:0 10px;border-radius:12px;background:#fff1eb;margin:0 0 6px auto}
+.task-extras{border:1px solid #ebdcd2;border-radius:15px;background:#fcf5ee;color:#765446}
+.task-extras>button{width:100%;min-height:46px;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:13px}
+.task-extras>button small{margin-left:auto;color:#98536a;font-size:11px}
+.task-extras>button[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.task-extras>div{padding:0 8px 8px;display:grid;gap:5px}
+.dr-form .task-extras label{cursor:pointer;flex-direction:row;gap:8px;align-items:center;min-height:43px;padding:0 11px;border-radius:10px;background:#fffdf9;font-size:13px;color:#765446}
+.task-extras label:has(:checked){color:#9d435b;background:#f9e5e4}
+.task-extras label:has(:checked) svg{fill:#f7c9c6}
+.task-extras input{order:1;margin-left:auto;accent-color:#ac5267;width:17px;height:17px}
 .plan-track{display:flex;gap:3px;height:10px;margin:8px 0;border-radius:5px;overflow:hidden}
 .plan-track:empty,.plan-track i{background:#f0e4d9}
 .plan-track i{border-radius:4px;overflow:hidden}

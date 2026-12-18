@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Check, ChevronRight, Plus, SlidersHorizontal, Timer, Trash2 } from 'lucide-react'
+import { Check, ChevronRight, Dumbbell, Plus, SlidersHorizontal, Timer, Trash2 } from 'lucide-react'
 import { useSpace } from '../../context/SpaceContext.jsx'
 import { useDaily } from '../../context/DailyContext.jsx'
 import { useFitness } from '../../context/FitnessContext.jsx'
 import { CatAvatar } from '../Illustrations.jsx'
 import { Sheet } from '../Sheet.jsx'
 import { dateKey } from '../../lib/diary.js'
-import { duration, kinds, planFor, taskProgress, timeAdvice, usualHours } from '../../lib/planner.js'
+import { duration, planFor, taskProgress, timeAdvice, usualHours } from '../../lib/planner.js'
 import { DailyDate, DailyHeader, Perspective } from './DailyShared.jsx'
 import { StudyBars } from './DailyCharts.jsx'
 import './planner.css'
@@ -126,11 +126,18 @@ export function TaskList({ date, perspective, compact=false, onAdd, onDelete }) 
   const {fitness}=useFitness()
   const study=getDay(date).study
   const [error,setError]=useState('')
-  const [link,setLink]=useState('')
+  const [link,setLink]=useState(null)
   const tasks=study.tasks.filter(t=>perspective==='both' || t.owner===perspective || t.owner==='shared')
   const workouts=fitness.records.filter(r=>r.date===date && r.user==='me' && !study.tasks.some(t=>t.workout===r.id))
+  const candidates=tasks.filter(t=>t.owner==='me' && !t.done && !t.deferred)
+  const target=candidates.find(t=>t.id===link?.taskId)
+  const closeLink=()=>setLink(null)
   if(!tasks.length) return <div className="dr-empty-tasks"><p>这一天还没安排任务。</p>{compact && perspective!=='partner' && <button onClick={onAdd}>＋ 添加任务</button>}</div>
   return <div className="dr-task-list">
+    {!compact && workouts.length>0 && candidates.length>0 && <button className="plan-link"
+      onClick={()=>setLink({taskId:candidates.length===1?candidates[0].id:null})}>
+      <Dumbbell size={15}/>关联已完成的训练
+    </button>}
     {(compact?tasks.slice(0,3):tasks).map(raw=>{
       const t=taskProgress(raw,study,raw.owner==='partner'?'partner':'me')
       const readOnly=cloud && t.owner==='partner'
@@ -144,7 +151,7 @@ export function TaskList({ date, perspective, compact=false, onAdd, onDelete }) 
             aria-label={'完成任务：'+t.title} onClick={()=>toggleTask(date,t.id)}>
             <span>{t.done && <Check size={12}/>}</span>
             <div><p>{t.priority && <b className="plan-star">★ </b>}{t.title}</p>
-              <small>{owner} · {kinds[t.kind] || '学习'} · {t.deferred?'已顺延':t.done?'已完成':'预计 '+duration(t.durationMin)}
+              <small>{owner} · {t.deferred?'已顺延':t.done?'已完成':'预计 '+duration(t.durationMin)}
               {t.spent>0 && ' · 已专注 '+duration(t.spent)}{t.continuous && !t.done && ' · 连续'}
               {workout?' · 已关联训练 '+duration(workout.durationMin):t.workout?' · 训练记录已移除':''}</small>
             </div>
@@ -155,17 +162,17 @@ export function TaskList({ date, perspective, compact=false, onAdd, onDelete }) 
           }}>{t.deferred?'撤销顺延':'顺延'}</button>}
           {!compact && !readOnly && !t.deferred && <button className="dr-task-delete" aria-label={'删除任务：'+t.title} onClick={()=>onDelete(t)}><Trash2 size={14}/></button>}
         </div>
-        {personal && !t.done && !t.deferred && <>
-          {!active && <Remaining date={date} task={t}/>}
-          {t.kind==='fitness' && workouts.length>0 && <button className="plan-link" onClick={()=>setLink(t.id)}>关联已完成的训练</button>}
-        </>}
+        {personal && !t.done && !t.deferred && !active && <Remaining date={date} task={t}/>}
       </div>
     })}
     {error && <p className="form-error" role="alert">{error}</p>}
-    {link && <Sheet title="关联并完成任务" subtitle="选择当天的一次训练，训练时长只记录一次。" onClose={()=>setLink('')}>
-      {workouts.map(w=><button className="action-row" key={w.id} onClick={async()=>{
-        if(await editTask(date,link,{workout:w.id,done:true})) setLink('')
-      }}>{w.customContent || w.mainTag || '训练'} · {duration(w.durationMin)}</button>)}
+    {link && <Sheet title={target?'关联并完成任务':'选择对应任务'} onClose={closeLink}
+      subtitle={target?target.title+' · 选择当天的一次训练，时长只记录一次。':undefined}>
+      {!candidates.length || !workouts.length ? <p>任务或训练已更新，请重新选择。</p> :
+        target ? workouts.map(w=><button className="action-row" key={w.id} disabled={saving} onClick={async()=>{
+          if(await editTask(date,target.id,{workout:w.id,done:true})) closeLink()
+        }}>{w.customContent || w.mainTag || '训练'} · {duration(w.durationMin)}</button>) :
+        candidates.map(t=><button className="action-row" key={t.id} onClick={()=>setLink({taskId:t.id})}>{t.title}</button>)}
     </Sheet>}
   </div>
 }

@@ -6,16 +6,27 @@
 .cycle-tabs button,.cycle-actions button,.cycle-date button,.cj-save button,.cj-auto { display:inline-flex; align-items:center; justify-content:center; font-size:13px; gap:6px; min-height:39px; border-radius:13px; }
 .cycle-tabs button { flex:1; color:var(--quiet); }
 .cycle-tabs [aria-pressed=true] { background:#fffcf7; box-shadow:0 2px 5px #6b393011; color:var(--rose); font-weight:600; }
-.cycle-date { margin:8px auto 1px; }
+.cycle-toolbar { display:flex; align-items:center; justify-content:space-between; gap:4px; flex-wrap:wrap; margin:8px auto 2px; }
+.cycle-date { gap:0; }
+.cycle-date:only-child { margin:auto; }
+.cycle-reader { display:flex; padding:3px; border:1px solid #efdad4; border-radius:22px; background:#fffbf7; }
+.cycle-reader button { font-size:12px; min-width:50px; min-height:34px; color:var(--quiet); border-radius:18px; }
+.cycle-reader button[aria-pressed=true] { background:#f5dedf; color:#95374f; font-weight:600; }
+@media(max-width:370px) {
+  .cycle-toolbar .cycle-date button { min-width:30px; }
+  .cycle-toolbar .cycle-date button:nth-child(2) { min-width:102px; font-size:12px; }
+  .cycle-reader button { min-width:43px; }
+}
 .cycle-date button { min-width:36px; }
 .cycle-date button:nth-child(2) { font-weight:600; min-width:110px; }
 .cycle-page button:disabled:not(.cj-tile,.dr-period-days button,.cj-save button) { opacity:.45; }
 .cycle-now { display:flex; align-items:center; gap:12px; }
 .cycle-now.expanded { flex-direction:column; gap:3px; text-align:center; }
-.cycle-dial { position:relative; width:30%; flex:none; aspect-ratio:1; transition:width .34s ease; }
-.expanded .cycle-dial { width:min(64%,228px); }
+.cycle-dial { position:relative; width:34%; flex:none; aspect-ratio:1; transition:width .34s ease; }
+.expanded .cycle-dial { width:min(72%,260px); }
 .cycle-dial>svg { width:100%; height:100%; display:block; }
-.cycle-dial .cat-avatar { width:55%; height:55%; position:absolute; inset:22.5%; }
+.cycle-dial .cat-avatar { width:50%; height:50%; position:absolute; inset:25%; }
+.cycle-dial .cycle-needle { position:absolute; inset:0; pointer-events:none; filter:drop-shadow(0 2px 2px #8b394333); }
 .cycle-dial .cat-avatar circle:first-child { fill:#fff4e5; }
 .cycle-title h2 { font-size:19px; font-weight:600; color:var(--ink); line-height:1.4; }
 .cycle-title p { margin-top:5px; font-size:12px; color:var(--rose); line-height:1.6; }

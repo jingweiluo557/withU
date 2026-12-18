@@ -33,6 +33,8 @@ export function createTimer(settings, mode = 'focus', taskId = '', now = Date.no
   return { id: crypto.randomUUID(), mode, totalSec, remainingSec: totalSec, endsAt: null, running: false, status: 'idle', taskId, recordDate: dateKey(new Date(now)), autoComplete: settings.autoComplete }
 }
 
+export const timerClock = seconds => [Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':')
+
 export function remainingSeconds(timer, now = Date.now()) {
   return timer.running ? Math.max(0, Math.ceil((timer.endsAt - now) / 1000)) : timer.remainingSec
 }

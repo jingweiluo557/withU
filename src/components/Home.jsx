@@ -1,5 +1,6 @@
 import {useQa} from '../context/QaContext.jsx'
 import { Avatar, useSpace } from '../context/SpaceContext.jsx'
+import { DailyShortcuts } from './DailyShortcuts.jsx'
 import { SpaceTools } from './SpaceTools.jsx'
 import { ArrowUpRight, Bell, CalendarDays, Camera, Heart, MessageCircleHeart, MessageSquare, Sparkles, Sprout, Star, WandSparkles } from 'lucide-react'
 import { CatAvatar, Flower, LetterScene, MoodFace } from './Illustrations.jsx'
@@ -30,6 +31,7 @@ export function Home({ openDiary, openQa, openPlaceholder, writeDiary, notify, s
       <div className="illustration-wrap"><span className="story-stamp">FOR YOU<br/><Heart size={13}/><span>with love</span></span><LetterScene/><span className="hand-note">最好的地方，是你身旁 ♡</span></div>
       <div className="story-bottom"><span><span className="tiny-sparkle">✧</span> 我们的故事，慢慢写</span><div className="quick-tools"><button aria-label="打开心情日历" onClick={() => openDiary('calendar')}><CalendarDays size={16}/></button><button aria-label="打开心愿清单" onClick={() => openPlaceholder('一起完成的小心愿', '把想一起做的事写下来，未来我们慢慢实现。', 'wish')}><Heart size={16}/></button><button aria-label="打开相册" onClick={() => setTab('album')}><Camera size={16}/></button></div></div>
     </section>
+    <DailyShortcuts/>
     <section className="little-things"><div className="section-title"><h2>一起做的小事<span>✿</span></h2><span>LITTLE THINGS, BIG LOVE</span></div>
       <div className="feature-grid">
         <button className="feature-card feature-uu" onClick={() => openPlaceholder('UU AI规划小助手', 'UU AI规划小助手正在开发中，敬请期待～')}><span className="feature-doodle"><Sprout size={32} strokeWidth={1.5}/><span className="doodle-spark">✧</span></span><div><span className="feature-caption">AI 规划小助手 <Sparkles size={10}/></span><h3>UU<span className="small-heart">♡</span></h3><p>把小期待安排进生活</p></div><ArrowUpRight className="feature-arrow" size={17}/></button>

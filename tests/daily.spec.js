@@ -14,6 +14,31 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
 })
 
+test('four home shortcuts link to their daily modules and refresh after edits and midnight',async({page})=>{
+  await page.goto('/')
+  const row=page.getByRole('region',{name:'今日记录快捷入口'})
+  await expect(row.locator('strong')).toHaveText(['三餐','任务','专注','健身'])
+  await expect(row.locator('small')).toHaveText(['已记 2/3','完成 21%','150 分钟','未开始'])
+  await row.screenshot({path:output+'/home-daily.png',animations:'disabled'})
+  await page.setViewportSize({width:320,height:720})
+  await noOverflow(page)
+  for(const route of ['meals','study','fitness','focus']){
+    await row.locator('a[href="/daily/'+route+'"]').click()
+    await expect(page).toHaveURL('/daily/'+route)
+    await expect(page.locator('.dr-header')).toBeVisible()
+    if(route==='study') await page.getByRole('checkbox',{name:/背单词/}).click()
+    if(route==='focus'){
+      await page.clock.pauseAt(new Date('2026-12-15T10:05:00+08:00'))
+      await page.getByRole('button',{name:'开始专注',exact:true}).click()
+    }
+    await page.getByRole('navigation',{name:'主导航'}).getByText('首页').click()
+  }
+  await page.clock.fastForward(30000)
+  await expect(row.locator('small')).toHaveText(['已记 2/3','完成 43%','24:30','未开始'])
+  await page.clock.fastForward(14*3600000)
+  await expect(row.locator('small')).toHaveText(['已记 0/3','未安排','未开始','未开始'])
+})
+
 test('home daily entry, paired dashboard, perspectives, adding tasks and persistence', async ({ page }) => {
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
@@ -184,6 +209,49 @@ test('paired weight and period settings persist; calendar marks next predicted c
   expect(data.period.records.find((record) => record.id === 'period-dec').end).toBe('2026-12-15')
 })
 
+for(const [gender,other] of [['female','他'],['male','她']]) {
+  test('cycle follows the dashboard and swaps guidance for '+gender,async({page})=>{
+    await page.addInitScript(g=>localStorage.setItem('with-u.demo.gender',g),gender)
+    await page.goto('/daily')
+    const click=name=>page.getByRole('button',{name,exact:true}).click()
+    const guidance=page.locator('.cycle-care h3')
+    const own=gender==='female'?'照顾自己':'陪她'
+    const partner=gender==='female'?'陪她':'照顾自己'
+    for(const scope of ['我',other,'共同']){
+      await page.getByRole('group',{name:'记录视角'}).getByRole('button',{name:scope,exact:true}).click()
+      await click('记录生理期')
+      await expect(guidance).toContainText(scope===other?partner:own)
+      const group=page.getByRole('group',{name:'生理期视角'})
+      await expect(group).toHaveCount(scope==='共同'?1:0)
+      if(scope==='共同'){
+        if(gender==='female') await page.getByLabel('身体和心情').fill('还在写')
+        await click(other+'看')
+        await expect(guidance).toContainText(partner)
+        await expect(page.locator('.cycle-journal textarea')).toHaveCount(0)
+        await click('周期日历')
+        await expect(page.locator('.cycle-needle .located')).toBeVisible()
+        await click('每日小记')
+        await expect(guidance).toContainText(partner)
+        await click('你看')
+        await expect(guidance).toContainText(own)
+        if(gender==='female') await expect(page.getByLabel('身体和心情')).toHaveValue('还在写')
+      }
+      await click('返回每日记录')
+    }
+  })
+}
+
+test('cycle shows a waiting pin before any record and after the expected date',async({page})=>{
+  await page.goto('/daily')
+  await page.getByLabel('选择记录日期').fill('2026-10-10')
+  await page.getByLabel('记录生理期').click()
+  await expect(page.locator('.cycle-needle .waiting')).toBeVisible()
+  await page.clock.fastForward(35*86400000)
+  await page.reload()
+  await expect(page.locator('.cycle-title')).toContainText('已过预计日')
+  await expect(page.locator('.cycle-needle .waiting')).toBeVisible()
+})
+
 test('cycle journal changes care, keeps unsaved text across calendar views, and corrects dates',async({page})=>{
   const click=name=>page.getByRole('button',{name,exact:true}).first().click()
   await page.goto('/daily/period')
@@ -248,21 +316,39 @@ test('planner saves custom time, moves the remainder and links only my workout',
   await expect(page.locator('.plan-note')).toContainText('10:12')
   await click('前一天')
   await click('添加任务')
-  await click('训练')
+  const dialog=page.getByRole('dialog')
+  await expect(dialog.getByRole('group',{name:'任务分类'})).toHaveCount(0)
+  await expect(dialog.getByRole('checkbox')).toHaveCount(0)
+  const extras=dialog.getByRole('button',{name:/更多设置/})
+  await extras.click()
+  await dialog.getByLabel('需要连续完成').check()
+  await dialog.getByLabel('今日优先').check()
+  await screenshot(page,'task-options',false)
+  await extras.click()
+  await expect(extras).toContainText('今日优先 · 连续完成')
   await page.getByLabel('想认真做的一件事').fill('上肢练习')
   await page.getByRole('dialog').getByRole('button',{name:'添加任务'}).click()
   const row=page.locator('.plan-entry').filter({hasText:'上肢练习'})
   const input=page.getByLabel('上肢练习还需多少分钟')
+  await expect(row).toContainText('连续')
+  await expect(row.locator('.plan-star')).toBeVisible()
+  await expect(row).not.toContainText('学习')
   await input.fill('17')
   await input.press('Enter')
   await row.getByText('顺延',{exact:true}).click()
   await click('后一天')
   await expect(input).toHaveValue('17')
-  await expect(row.getByText('关联已完成的训练')).toHaveCount(0)
+  await expect(page.getByText('关联已完成的训练')).toHaveCount(0)
   await click('前一天')
   await row.getByText('撤销顺延').click()
+  await click('添加任务')
+  await page.getByLabel('想认真做的一件事').fill('整理书桌')
+  await dialog.getByRole('button',{name:'添加任务'}).click()
   await click('关联已完成的训练')
+  await dialog.getByRole('button',{name:'上肢练习'}).click()
   await page.getByRole('dialog').getByText(/胸 · 45/).click()
+  await expect(page.getByRole('checkbox',{name:/整理书桌/})).not.toBeChecked()
+  await expect(page.getByText('关联已完成的训练')).toHaveCount(0)
   await expect(row.getByRole('checkbox')).toBeChecked()
   await expect(row).toContainText('已关联训练 45 分钟')
   await click('后一天')
