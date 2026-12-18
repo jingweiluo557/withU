@@ -56,13 +56,14 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:160000}, asyn
     })
   }
   let pic, mealPayloadBytes
+  const completions=[]
   async function open(user) {
     const context=await browser.newContext({viewport:{width:390,height:844},timezoneId:'Asia/Shanghai'})
     const page=await context.newPage()
     page.setDefaultTimeout(14000)
     page.on('pageerror',e=>{console.error(e.message);errors.push(e.message)})
     await context.routeWebSocket('wss://withutest.supabase.co/**',connect)
-    await page.route('https://withutest.supabase.co/**', async route=>{
+    await context.route('https://withutest.supabase.co/**', async route=>{
       const req=route.request()
       const path=new URL(req.url()).pathname
       if(path.startsWith('/storage/v1/object/sign/') && req.method()==='GET') return route.fulfill({contentType:'image/png',body:pic})
@@ -72,7 +73,11 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:160000}, asyn
       if(path.startsWith('/storage/v1/object/'))return route.fulfill({json:{Key:path,Id:'test'}})
       if(!path.includes('/rpc/')) return route.fulfill({status:401,json:{error:'unexpected'}})
       try{
-        const data=await rpc(db,user,path.split('/').pop(),req.postDataJSON())
+        const args=req.postDataJSON()
+        for (const row of args.changes || []) {
+          if (row.table==='study_sessions' && row.payload?.status==='completed') completions.push(row.payload.id)
+        }
+        const data=await rpc(db,user,path.split('/').pop(),args)
         await route.fulfill({contentType:'application/json',body:JSON.stringify(data??null)})
       }catch(e){console.error('RPC',e.message);await route.fulfill({status:400,json:{message:e.message}})}
     })
@@ -348,6 +353,18 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:160000}, asyn
   await click(a,'暂停一下')
   await a.getByRole('button',{name:/提前结束并记录/}).click()
   await expect(a.getByText('再来一轮',{exact:true})).toBeVisible()
+  await click(a,'正向计时')
+  await expect(a.getByRole('timer')).toHaveText('00:00')
+  await click(a,'开始正计时')
+  await expect(a.locator('.timer-pill')).toContainText('专注中')
+  await go(b,'')
+  await expect(other).toContainText('已用',{timeout:13000})
+  await expect(b.locator('.timer-pill')).toContainText('已暂停')
+  await a.reload()
+  await expect(a.locator('.timer-pill')).toContainText('专注中')
+  await click(a,'浮窗结束并保存')
+  await expect(a.getByText('再来一轮',{exact:true})).toBeVisible()
+  await expect(other).toHaveCount(0,{timeout:13000})
   await go(a,'album');await go(b,'album')
   await a.getByLabel('上传照片').setInputFiles(photo)
   await expect(b.locator('.cloud-photos img')).toBeVisible({timeout:10000})
@@ -397,4 +414,24 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:160000}, asyn
   assert.equal(snapA.rows.diary_reads.length,1)
   assert.match(snapA.rows.meal_records[0].payload.path,/\/meal\/.*\.webp$/)
   assert.ok(mealPayloadBytes > 0 && mealPayloadBytes < 650 * 1024)
+
+  // Two tabs of the same account reach a deadline together. Only one may
+  // write the completed session, even before the other tab's next poll.
+  await go(a,'daily/focus')
+  await click(a,'倒计时')
+  await expect(a.getByRole('timer')).toHaveText('45:00')
+  await click(a,'开始专注')
+  await expect(a.locator('.timer-pill')).toContainText('专注中')
+  const copy=await a.context().newPage()
+  await copy.clock.setFixedTime(new Date('2024-02-29T07:32:00+08:00'))
+  await go(copy,'daily/focus')
+  await expect(copy.locator('.timer-pill')).toContainText('专注中')
+  const count=completions.length
+  const after=new Date('2024-02-29T08:17:02+08:00')
+  await Promise.all([a.clock.setFixedTime(after),copy.clock.setFixedTime(after)])
+  await Promise.all([a,copy].map(p=>p.evaluate(()=>window.dispatchEvent(new Event('focus')))))
+  await expect(a.getByText('再来一轮',{exact:true})).toBeVisible({timeout:13000})
+  await expect(copy.getByText('再来一轮',{exact:true})).toBeVisible({timeout:13000})
+  assert.equal(completions.length-count,1)
+  assert.deepEqual(errors,[])
 })

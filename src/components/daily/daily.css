@@ -135,12 +135,6 @@
 .dr-study-top { display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px; }
 .dr-study-top>span { display:flex;align-items:center;gap:6px;font-size:11px;color:#9d7b67; }
 .dr-study-top>button { display:flex;align-items:center;gap:2px;font-size:9px;color:#b48982; }
-.dr-focus-entry { display:flex;align-items:center;gap:10px;text-align:left;width:100%;background:#f8ece8;border:1px solid #eed8d2;border-radius:13px;padding:13px 11px; }
-.dr-focus-entry-icon { color:#bf8c95; }
-.dr-focus-entry>div { flex:1; }
-.dr-focus-entry h3 { font-size:10px;font-weight:400;color:#aa7e74; }
-.dr-focus-entry p { font-size:8px;color:#b99d89;line-height:1.7;margin-top:5px; }
-.dr-focus-entry>svg { color:#bba08c; }
 .dr-dashed-add { display:flex;align-items:center;justify-content:center;gap:7px;width:100%;padding:13px 8px;border:1px dashed #dcc2b3;border-radius:12px;color:#b38b7a;font-size:11px;margin-top:17px; }
 .dr-empty-tasks { display:flex;flex-direction:column;align-items:center;gap:11px;text-align:center;padding:20px 5px;color:#b99c86; }
 .dr-empty-tasks p { font-size:10px; }
@@ -267,14 +261,12 @@
   .dr-dashboard-intro { padding-left:5px; }.dr-dashboard-intro h2 { font-size:25px; }.dr-dashboard-intro p { font-size:9px; }.dr-dashboard-intro>.section-eyebrow { font-size:6px;letter-spacing:1.4px; }.dr-still-life { width:122px;height:120px;right:-2px;top:36px; }
   .dr-card { padding:16px 13px; }.dr-card-heading { gap:7px; }.dr-card-icon { width:29px;height:32px; }.dr-card-title,.dr-card-heading h2 { font-size:11px; }.dr-card-heading p { font-size:7px; }.dr-card-actions { gap:5px; }.dr-tomato-button { padding:7px 6px;font-size:7px;gap:3px; }.dr-tomato-button svg { width:11px; }.dr-add-button { width:24px;height:24px; }.dr-card-link { font-size:8px; }
   .dr-meals-grid { grid-template-columns:22px repeat(3,minmax(0,1fr));gap:7px; }.dr-meal-cell>span { font-size:7px; }.dr-meal-label { font-size:8px; }.dr-meal-label>svg { width:10px; }.dr-study-progress strong { font-size:21px; }.dr-study-progress button { font-size:8px; }.dr-study-progress>div:first-child>span { font-size:8px; }.dr-study-progress b { font-size:18px; }.dr-study-progress>p { font-size:7px; }
-  .dr-detail-intro h2 { font-size:23px; }.dr-focus-entry { gap:8px; }.dr-focus-entry h3 { font-size:9px; }.dr-focus-entry p { font-size:7px; }.dr-weight-values>div+div { padding-left:17px; }.dr-weight-values p { font-size:29px; }.dr-weight-values.compact p { font-size:25px; }
+  .dr-detail-intro h2 { font-size:23px; }.dr-weight-values>div+div { padding-left:17px; }.dr-weight-values p { font-size:29px; }.dr-weight-values.compact p { font-size:25px; }
   .dr-focus-body { padding-left:18px;padding-right:18px; }.dr-focus-tools>.handwritten { font-size:12px; }.dr-timer-dial { width:238px;height:238px; }.dr-timer-modes>button { font-size:10px;gap:3px; }.dr-timer-modes>button>span { font-size:8px; }.dr-focus-summary { padding:14px 12px; }.dr-focus-summary b { font-size:20px; }.dr-focus-summary>div:first-child>span { font-size:8px; }.dr-focus-summary footer>span:last-child { font-size:7px; }
   .dr-period-days { gap:8px 3px; }.dr-period-days>button { height:31px;font-size:10px; }.dr-period-legend { gap:8px;font-size:7px; }.dr-period-legend small { font-size:7px; }.dr-period-hero p { font-size:9px; }.dr-form-row { gap:9px; }.dr-form-row>label { font-size:10px; }.dr-fab { width:44px;height:44px;right:17px; }
 }
 .cycle-readonly {color:#a27776;background:#faf0eb;font-size:10px;border-radius:14px;padding:5px 10px}
-.dr-focus-body .dr-timer-dial {margin:16px auto 10px}
-.dr-focus-body .dr-timer-dial strong {font-size:clamp(46px,13vw,55px)}
-.focus-length {margin:0 auto 17px;max-width:345px;font-size:12px;color:#956d68}
+.focus-length {margin:0 0 17px;width:100%;font-size:12px;color:#956d68}
 .focus-length>div {display:flex;align-items:center;justify-content:space-between;gap:7px}
 .focus-length>div:first-child {margin-bottom:5px}
 .focus-length button {min-height:38px;display:flex;justify-content:center;align-items:center;gap:4px;color:inherit}
@@ -283,3 +275,35 @@
 .focus-length>div:first-child button {color:#9f5b68;font-weight:600}
 .focus-reminders { padding:14px;border-radius:15px;background:#f9eeeb; }
 .focus-reminders p { margin:5px 0 0 23px;color:#986e68;font-size:11px;line-height:1.7; }
+.timer-direction{display:flex;align-items:center;margin:0 auto 15px;width:max-content;background:#fffaf7ac;padding:4px;border-radius:24px;border:1px solid #eddcd4}
+.timer-direction button{min-width:96px;border-radius:20px;padding:9px 16px;font-size:13px;color:#9f7a6a}
+.timer-direction [aria-pressed=true]{background:#bc7885;color:white;box-shadow:0 2px 7px #76444421}
+.timer-goal-field small{font-size:11px;font-weight:400;line-height:1.7;margin:3px 0;color:#865d55}
+.focus-reminders p+.dr-checkbox-label{margin-top:10px}
+.bell-settings{display:grid;gap:10px}
+.bell-settings input:disabled{opacity:.45}
+.bell-row{display:flex;align-items:center;gap:6px;justify-content:space-between}
+.bell-preview{display:inline-flex;gap:4px;align-items:center;border:1px solid #e6c6c2;background:#fffaf6;border-radius:18px;font-size:12px;color:#99465b;padding:7px 10px;white-space:nowrap}
+.bell-settings p[role=status]{margin:0;color:#99565f}
+.dr-form .focus-reminders .dr-checkbox-label{font-size:12px}
+.dr-focus-page .dr-finish-line button{font-size:12px;color:#99465b}
+.dr-focus-page .dr-focus-tools{margin-bottom:10px}
+.dr-focus-page .dr-focus-body .dr-timer-dial{width:clamp(155px,calc(100svh - 536px - var(--nav-height)),249px);height:auto;aspect-ratio:1;margin:10px auto}
+.dr-focus-page .dr-link-task{margin-bottom:12px}
+.dr-focus-page .dr-focus-body{padding-bottom:12px}
+.dr-focus-page .dr-finish-line ~ .focus-length{border-top:1px dashed #e5d1c7;padding-top:6px;margin-top:7px}
+@media(max-height:720px){
+  .dr-focus-page .dr-header{padding-top:10px;padding-bottom:5px}
+  .dr-focus-page .dr-focus-body .dr-timer-dial{margin:3px auto}
+  .dr-focus-page .dr-link-task{flex-direction:row;align-items:center;gap:7px;text-align:left;margin-bottom:8px}
+  .dr-focus-page .dr-link-task label{white-space:nowrap;margin:0}
+  .dr-focus-page .dr-link-task>div{flex:1;min-width:0}
+}
+.dr-focus-page .dr-focus-body .dr-timer-dial strong{font-size:clamp(36px,min(13vw,6svh),55px)}
+@media(max-height:800px){
+  .dr-focus-page .dr-timer-dial>div>svg:last-child{display:none}
+  .dr-focus-page .dr-timer-caption{margin-top:5px}
+  .dr-focus-page .dr-focus-tools{margin:0 0 4px}
+  .timer-direction{margin-bottom:8px}
+  .dr-focus-page .focus-length{margin-bottom:8px}
+}

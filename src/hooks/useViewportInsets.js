@@ -10,6 +10,7 @@ export function useViewportInsets() {
     const measure = () => {
       const gap = view.scale === 1 ? Math.max(0, window.innerHeight - view.height - view.offsetTop) : 0
       root.setProperty('--viewport-gap', Math.round(gap) + 'px')
+      root.setProperty('--viewport-top', Math.round(view.offsetTop) + 'px')
       root.setProperty('--visible-height', Math.round(view.height) + 'px')
     }
     const schedule = () => {
@@ -36,6 +37,7 @@ export function useViewportInsets() {
       window.removeEventListener('pageshow', refocus)
       document.removeEventListener('focusout', refocus)
       root.removeProperty('--viewport-gap')
+      root.removeProperty('--viewport-top')
       root.removeProperty('--visible-height')
     }
   }, [])

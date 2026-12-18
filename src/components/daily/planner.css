@@ -50,3 +50,11 @@
 @media(max-width:375px){.plan-adjust{margin-left:0;gap:3px}.plan-line{font-size:11px;gap:4px}.plan-person{gap:7px}.plan-line b{font-size:17px}}
 @media(pointer:coarse){.plan-adjust button,.plan-adjust input,.plan-move,.plan-line button{min-height:44px;min-width:44px}}
 @media(prefers-reduced-motion:reduce){.plan-pair .cat-avatar{animation:none}}
+.plan-tools{display:flex;align-items:center;gap:10px}
+.plan-tools .plan-focus{background:#fae9e5;border:1px solid #eed4ce;min-height:34px;padding:0 11px;border-radius:20px;color:#a44d5e;white-space:nowrap}
+@media(max-width:359px){
+  .plan-overview>.plan-line strong{font-size:12px}
+  .plan-tools{gap:6px}
+  .plan-line .plan-tools button{font-size:11px;gap:3px}
+  .plan-tools .plan-focus{padding:0 7px}
+}

@@ -1,5 +1,7 @@
 # 发布和更新
 
+番茄钟锁屏推送需要独立的服务端部署和设备授权。请先按[推送部署与验收说明](TIMER_PUSH.md)核对目标环境。原有倒计时和站内提醒无需推送配置。
+
 1. 配置 [Supabase](SUPABASE.md) 后，在 GitHub 仓库 Settings → Secrets and variables → Actions → Variables 设置 SUPABASE_URL 和 SUPABASE_PUBLISHABLE_KEY。兼容旧名 SUPABASE_ANON_KEY。上述两个公开值也可通过 Actions Secrets 注入，构建后浏览器仍可获取它们。
 2. Settings → Pages 的 Source 选择 GitHub Actions。进入 Actions → Publish with u → Run workflow，使用 main 分支。正式部署时不要勾选本机预览。
 3. 工作流运行 npm ci、npm test、密钥类型校验，随后按实际仓库名设置 Vite base 并构建。只发布 dist。缺少正式配置时云端构建会停止，已发布版本仍保留。

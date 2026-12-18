@@ -3,7 +3,7 @@ import { useDaily } from '../context/DailyContext.jsx'
 import { useFitness } from '../context/FitnessContext.jsx'
 import { appLink, followAppLink } from '../hooks/useAppRoute.js'
 import { dateKey } from '../lib/diary.js'
-import { mealParts, MEALS, remainingSeconds, timerClock } from '../lib/daily.js'
+import { mealParts, MEALS, timerSeconds, timerClock } from '../lib/daily.js'
 import { fitnessSummary } from '../lib/fitness.js'
 import { planFor } from '../lib/planner.js'
 import { TomatoTimer } from './Illustrations.jsx'
@@ -47,7 +47,7 @@ function FocusStatus({timer,minutes}) {
     }
   },[timer?.running,timer?.endsAt])
   if(timer?.status==='paused') return '已暂停'
-  if(timer?.running) return (timer.mode==='focus'?'':'休 ')+timerClock(remainingSeconds(timer,now))
+  if(timer?.running) return (timer.countUp?'已用 ':timer.mode==='focus'?'':'休 ')+timerClock(timerSeconds(timer,now))
   return minutes?minutes+' 分钟':'未开始'
 }
 

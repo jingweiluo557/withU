@@ -29,6 +29,11 @@ export function studyTrend(state, date) {
 }
 
 export function createTimer(settings, mode = 'focus', taskId = '', now = Date.now()) {
+  if (mode === 'up') {
+    const goal = (settings.countUpGoalMin || 0) * 60
+    return { ...createTimer(settings, 'focus', taskId, now), countUp: true, elapsedMs: 0,
+      startedAt: null, totalSec: goal, remainingSec: goal }
+  }
   const totalSec = settings[TIMER_MODES[mode].field] * 60
   return { id: crypto.randomUUID(), mode, totalSec, remainingSec: totalSec, endsAt: null, running: false, status: 'idle', taskId, recordDate: dateKey(new Date(now)), autoComplete: settings.autoComplete }
 }
@@ -36,14 +41,35 @@ export function createTimer(settings, mode = 'focus', taskId = '', now = Date.no
 export const timerClock = seconds => [Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':')
 
 export function remainingSeconds(timer, now = Date.now()) {
-  return timer.running ? Math.max(0, Math.ceil((timer.endsAt - now) / 1000)) : timer.remainingSec
+  if (timer.countUp) return Math.max(0, timer.totalSec - elapsedSeconds(timer, now))
+  return timer.running ? Math.min(timer.totalSec, Math.max(0, Math.ceil((timer.endsAt - now) / 1000))) : timer.remainingSec
+}
+
+export const timerKind = timer => timer?.countUp ? 'up' : timer?.mode || 'focus'
+const stopwatchMs = (timer, now) => timer.elapsedMs + (timer.running ? Math.max(0, now - timer.startedAt) : 0)
+export function elapsedSeconds(timer, now = Date.now()) {
+  return timer.countUp ? Math.floor(stopwatchMs(timer, now) / 1000) : timer.totalSec - remainingSeconds(timer, now)
+}
+export const timerSeconds = (timer, now) => timer.countUp ? elapsedSeconds(timer, now) : remainingSeconds(timer, now)
+export const timerDue = (timer, now = Date.now()) => timer?.running && Number.isFinite(timer.endsAt) && timer.endsAt <= now
+
+// Anchor each run at the last resume. No ticks are persisted, including in background tabs.
+export function resumeTimer(timer, now = Date.now()) {
+  const left = timer.countUp ? timer.totalSec * 1000 - timer.elapsedMs : timer.remainingMs ?? timer.remainingSec * 1000
+  return { ...timer, running:true, status:'running', startedAt:now, endsAt:left > 0 ? now + left : null,
+    recordDate:timer.status === 'idle' ? dateKey(new Date(now)) : timer.recordDate }
+}
+
+export function pausedTimer(timer, now = Date.now()) {
+  return { ...timer, remainingSec:remainingSeconds(timer, now), running:false, status:'paused', endsAt:null, startedAt:null,
+    ...(timer.countUp ? { elapsedMs:stopwatchMs(timer, now) } : { remainingMs:Math.max(0, timer.endsAt - now) }) }
 }
 
 export function finishTimer(state, now = Date.now(), early = false) {
   const timer = state.timer
   if (!timer || timer.status === 'completed' || state.creditedSessions.includes(timer.id)) return state
-  if (!early && (!timer.running || remainingSeconds(timer, now) > 0)) return state
-  const seconds = early ? timer.totalSec - remainingSeconds(timer, now) : timer.totalSec
+  if (!early && (timer.countUp || !timerDue(timer, now))) return state
+  const seconds = elapsedSeconds(timer, now)
   const minutes = Math.floor(seconds / 60)
   let next = state
   if (timer.mode === 'focus' && minutes > 0) {
@@ -53,13 +79,13 @@ export function finishTimer(state, now = Date.now(), early = false) {
       if(target) {
         const {spent,left}=taskProgress(target,study)
         study.work={...study.work,[target.id]:spent+minutes}
-        if(timer.autoComplete && !early && left>0 && left<=minutes && target.owner==='me')
+        if(timer.autoComplete && (!early || timer.countUp) && left>0 && left<=minutes && target.owner==='me')
           study.tasks=study.tasks.map(t=>t===target?{...t,done:true}:t)
       }
       return {...day,study}
     })
   }
-  return { ...next, timer: { ...timer, remainingSec: 0, endsAt: null, running: false, status: 'completed' }, creditedSessions: [...state.creditedSessions, timer.id].slice(-200) }
+  return { ...next, timer: { ...pausedTimer(timer, now), remainingSec: 0, status: 'completed', finishedAt: now }, creditedSessions: [...state.creditedSessions, timer.id].slice(-200) }
 }
 
 export function weightInRange(state, date, range = 30) {
@@ -97,7 +123,12 @@ export function restoreDaily(serialized, background) {
     const settings = value.pomodoroSettings
     const validSettings = settings && ['focusMin', 'shortBreakMin', 'longBreakMin'].every((key) => Number.isInteger(settings[key]) && settings[key] >= 1 && settings[key] <= 180) && typeof settings.autoComplete === 'boolean' && typeof settings.soundEnabled === 'boolean'
     const timer = value.timer
-    const validTimer = timer === null || timer && typeof timer.id === 'string' && TIMER_MODES[timer.mode] && Number.isFinite(timer.totalSec) && timer.totalSec > 0 && Number.isFinite(timer.remainingSec) && timer.remainingSec >= 0 && timer.remainingSec <= timer.totalSec && typeof timer.running === 'boolean' && (!timer.running || Number.isFinite(timer.endsAt)) && isDate(timer.recordDate) && ['idle', 'running', 'paused', 'completed'].includes(timer.status)
+    const validTimer = timer === null || timer && typeof timer.id === 'string' && TIMER_MODES[timer.mode]
+      && Number.isFinite(timer.totalSec) && Number.isFinite(timer.remainingSec) && timer.remainingSec >= 0 && timer.remainingSec <= timer.totalSec
+      && typeof timer.running === 'boolean' && isDate(timer.recordDate) && ['idle', 'running', 'paused', 'completed'].includes(timer.status)
+      && (timer.countUp
+        ? timer.mode==='focus' && Number.isFinite(timer.elapsedMs) && timer.elapsedMs>=0 && (!timer.running || Number.isFinite(timer.startedAt))
+        : timer.totalSec > 0 && (!timer.running || Number.isFinite(timer.endsAt)))
     if (!validDays || !validWeight || !validPeriod || !validSettings || !validTimer || !Array.isArray(value.creditedSessions) || !value.creditedSessions.every((id) => typeof id === 'string')) return initialDailyRecords
     return { ...value, pomodoroBg: isBackground(background) ? background : isBackground(value.pomodoroBg) ? value.pomodoroBg : 'default' }
   } catch { return initialDailyRecords }

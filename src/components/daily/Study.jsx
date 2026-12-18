@@ -74,7 +74,7 @@ function PersonPlan({study,owner,sleep,timer,date}) {
   </div>
 }
 
-export function StudyProgress({ study, perspective, date, compact=false }) {
+export function StudyProgress({ study, perspective, date, compact=false, onFocus }) {
   const {data,setRest}=useDaily()
   const {fitness}=useFitness()
   const [edit,setEdit]=useState(false)
@@ -96,7 +96,10 @@ export function StudyProgress({ study, perspective, date, compact=false }) {
   const complete=both && ['me','partner'].every(owner=>planFor(study,owner).percent===100)
   return <div className="plan-overview">
     {!compact && <div className="plan-line"><strong>{today?'今天的计划':'当日计划'}</strong>
-      {mine && today && <button onClick={()=>setEdit(true)}><SlidersHorizontal size={15}/>时间偏好</button>}
+      <div className="plan-tools">
+        <button className="plan-focus" onClick={onFocus}><Timer size={15}/>番茄钟</button>
+        {mine && today && <button onClick={()=>setEdit(true)}><SlidersHorizontal size={15}/>时间偏好</button>}
+      </div>
     </div>}
     {mine && <PersonPlan study={study} owner="me" sleep={today && self.state.plan} timer={self.timer} date={date}/>}
     {(both || !mine) && <PersonPlan study={study} owner="partner" sleep={today && partner.state.plan} timer={partner.timer} date={date}/>}
@@ -197,7 +200,7 @@ export function Study({ date, onDate, perspective, onPerspective, onAdd, onGoal,
     <DailyHeader title="任务清单" onBack={onBack} onFeedback={onFeedback}/>
     <div className="dr-page-body">
       <div className="dr-detail-controls"><DailyDate date={date} onChange={onDate} compact/><Perspective value={perspective} onChange={onPerspective}/></div>
-      <section className="dr-card"><StudyProgress date={date} study={study} perspective={perspective}/></section>
+      <section className="dr-card"><StudyProgress date={date} study={study} perspective={perspective} onFocus={onFocus}/></section>
       <section className="dr-card">
         <div className="dr-section-heading"><h3>{today?'今日任务清单':'当日任务清单'}</h3><span>{tasks.filter(t=>t.done).length} / {tasks.length} 已完成</span></div>
         <TaskList date={date} perspective={perspective} onAdd={onAdd} onDelete={onDelete}/>
@@ -206,7 +209,6 @@ export function Study({ date, onDate, perspective, onPerspective, onAdd, onGoal,
       <section className="dr-card">
         <div className="plan-line"><strong>近 7 日专注</strong>{perspective!=='partner' && <button onClick={onGoal}>专注目标 <ChevronRight size={13}/></button>}</div>
         <StudyBars data={data} date={date}/>
-        <button className="dr-focus-entry" onClick={onFocus}><span className="dr-focus-entry-icon"><Timer size={22}/></span><div><h3>开启番茄钟</h3><p>关联任务，记录实际投入的时间。</p></div><ChevronRight size={15}/></button>
       </section>
       <p className="dr-page-footnote">按计划时长显示完成比例，斜纹表示已投入。勾选不会增加专注时长。</p>
     </div>
