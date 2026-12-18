@@ -3,9 +3,10 @@ import { createEmptyDay, defaultPomodoroSettings } from '../data/dailyMock.js'
 import { partnerLabel, periodView } from '../lib/profile.js'
 import { cloudQuestions } from '../lib/questions.js'
 import { dateKey } from '../lib/diary.js'
-import { daysBetween, isDate } from '../lib/daily.js'
+import { daysBetween, isDate, mealParts } from '../lib/daily.js'
+import { validSleep } from '../lib/sleep.js'
 
-const emptyPeriod = () => ({ records: [], lastStart: null, cycleDays: 28, durationDays: 5 })
+const emptyPeriod = () => ({ records: [], lastStart: null, cycleDays: 28, durationDays: 7, notes:{} })
 export function project(snapshot, uid) {
   const { rows, space, members } = snapshot
   const mine = members.find(m => m.user_id === uid)
@@ -27,17 +28,24 @@ export function project(snapshot, uid) {
   const settings = id => rows.user_settings.find(r => r.id === id)?.payload
   const daily = { version:1, days:{}, weight:[], period:emptyPeriod(), partnerPeriod:emptyPeriod(),
     pomodoroSettings:settings('focus') || {...defaultPomodoroSettings}, pomodoroBg:settings('background')?.path || 'default',
-    timer:rows.study_sessions.find(r => who(r)==='me')?.payload || null, creditedSessions:[] }
+    timer:rows.study_sessions.find(r => who(r)==='me')?.payload || null, creditedSessions:[],
+    schedule:settings('schedule'), sleep:{me:{},partner:{}} }
   const day = date => daily.days[date] ||= createEmptyDay()
   for (const r of rows.meal_records) {
     const [date,meal] = r.id.split('/')
-    if (isDate(date) && ['breakfast','lunch','dinner'].includes(meal)) day(date).meals[who(r)][meal] = r.payload.path
+    if (isDate(date) && ['breakfast','lunch','dinner'].includes(meal)) day(date).meals[who(r)][meal] = mealParts(r.payload)
   }
   for (const r of rows.study_days) {
+    // Separate nightly rows keep sleep edits independent of focus timers and older clients.
+    if (r.id.startsWith('sleep/') && isDate(r.id.slice(6)) && validSleep(r.payload)) {
+      daily.sleep[who(r)][r.id.slice(6)]=r.payload
+      continue
+    }
     if (!isDate(r.id)) continue
     const study = day(r.id).study
-    if (who(r)==='me') Object.assign(study,{targetMin:r.payload.targetMin,focusedMin:r.payload.focusedMin,pomodoroCount:r.payload.pomodoroCount})
-    else Object.assign(study,{partnerTargetMin:r.payload.targetMin,partnerFocusedMin:r.payload.focusedMin})
+    const {targetMin,focusedMin,pomodoroCount,work,rest}=r.payload
+    if (who(r)==='me') Object.assign(study,{targetMin,focusedMin,pomodoroCount,work,rest})
+    else Object.assign(study,{partnerTargetMin:targetMin,partnerFocusedMin:focusedMin,partnerWork:work,partnerRest:rest})
   }
   for (const r of rows.study_tasks) {
     const { date, owner, ...task } = r.payload
@@ -54,6 +62,10 @@ export function project(snapshot, uid) {
     if (r.id==='preferences') {
       if (r.payload.cycleDays>=7 && r.payload.cycleDays<=90) period.cycleDays=Number(r.payload.cycleDays)
       if (r.payload.durationDays>=1 && r.payload.durationDays<=20) period.durationDays=Number(r.payload.durationDays)
+      period.manual=r.payload.manual ?? true
+    } else if (r.id.startsWith('note/') && isDate(r.id.slice(5))) {
+      const {mood,sleep,feel,wish}=r.payload
+      period.notes[r.id.slice(5)]={mood,sleep,feel,wish}
     } else if (isDate(r.payload.start)) {
       period.records.push({ ...r.payload, id:r.id })
       if (!period.lastStart || period.lastStart<r.payload.start) period.lastStart=r.payload.start
@@ -72,23 +84,34 @@ function serialize(section, data, {uid, people}) {
   const result = new Map()
   const put = (table,id,payload,user_id=uid) => result.set([table,user_id,id].join(':'),{table,user_id,id,payload})
   if (section==='daily') {
+    for (const [night,row] of Object.entries(data.sleep?.me || {})) {
+      if (isDate(night) && validSleep(row)) put('study_days','sleep/'+night,row)
+    }
     for (const [date,{ meals,study }] of Object.entries(data.days)) {
-      for (const [meal,path] of Object.entries(meals.me)) if (path) put('meal_records',date+'/'+meal,{path})
-      const {targetMin,focusedMin,pomodoroCount}=study
-      if (targetMin!==180 || focusedMin || pomodoroCount) put('study_days',date,{targetMin,focusedMin,pomodoroCount})
-      for (const { id,creator,owner,title,durationMin,done } of study.tasks) {
-        if (owner!=='partner') put('study_tasks',id,{date,owner,title,durationMin,done},creator||uid)
+      for (const [meal,value] of Object.entries(meals.me)) {
+        const {path,text}=mealParts(value)
+        if (path || text) put('meal_records',date+'/'+meal,{...(path && {path}),...(text && {text})})
+      }
+      const {targetMin,focusedMin,pomodoroCount,work,rest}=study
+      if (targetMin!==180 || focusedMin || pomodoroCount || work || rest) put('study_days',date,{targetMin,focusedMin,pomodoroCount,work,rest})
+      for (const { id,creator,owner,title,durationMin,done,kind,priority,continuous,estimate,deferred,source,workout } of study.tasks) {
+        if (owner!=='partner') put('study_tasks',id,{date,owner,title,durationMin,done,kind,priority,continuous,estimate,deferred,source,workout},creator||uid)
       }
     }
     for (const r of data.weight) if (r.me!=null) put('weight_records',r.date,{kg:r.me})
     const { editable, helping, period } = periodView(data, people.me.gender, people.partner)
     if (editable) {
       const owner = helping ? people.partner.user_id : uid
-      for (const {id,start,end} of period.records) put('period_records',id,{start,end},owner)
-      put('period_records','preferences',{cycleDays:period.cycleDays,durationDays:period.durationDays},owner)
+      for (const {id,start,end,estimated} of period.records) put('period_records',id,{start,end,estimated},owner)
+      // A note covers just one day. Its end keeps it outside 004's one-open-period index.
+      // No start field, so older clients ignore it when reading cycle dates.
+      if(!helping) for(const [date,note] of Object.entries(period.notes || {}))
+        put('period_records','note/'+date,{...note,end:date},owner)
+      put('period_records','preferences',{cycleDays:period.cycleDays,durationDays:period.durationDays,manual:period.manual},owner)
     }
     if (data.timer) put('study_sessions','current',data.timer)
     put('user_settings','focus',data.pomodoroSettings)
+    if(data.schedule) put('user_settings','schedule',data.schedule)
     put('user_settings','background',{path:data.pomodoroBg})
   } else if (section==='fitness') {
     for (const [key,table] of [['records','fitness_records'],['specialDays','special_days']]) {

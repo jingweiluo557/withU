@@ -16,7 +16,7 @@
 .dr-couple-and-view>div:last-child { display:flex;flex-direction:column;align-items:flex-end;gap:8px; }
 .dr-perspective { display:flex;align-items:center;gap:2px;padding:3px;border-radius:11px;background:#f0e5e1; }
 .dr-perspective>button { border-radius:8px;font-size:10px;padding:6px 12px;color:#b09183;min-width:35px; }
-.dr-perspective>button.active { background:#fffcf8;color:#b57d88;box-shadow:0 2px 5px #80625208; }
+.dr-perspective>button.active { background:#fffcf8;color:#9d4a5c;box-shadow:0 2px 5px #80625217;font-weight:600; }
 .dr-date { display:flex;align-items:center;gap:7px;justify-content:center;margin:8px 0 20px;color:#a58b79; }
 .dr-date>button { display:flex;align-items:center;justify-content:center;min-width:29px;height:32px;border-radius:9px; }
 .dr-date>button:hover { background:#f3e7e2; }
@@ -59,7 +59,17 @@
 .dr-meal-cell>img { width:100%;height:100%;object-fit:cover;position:absolute;inset:0; }
 .dr-meals-grid.detailed { gap:11px 8px; }
 .detailed .dr-meal-cell { aspect-ratio:.85; }
-.dr-meal-cell>.dr-photo-change { position:absolute;bottom:5px;right:5px;color:#fffaf3;background:#8c7765a6;border-radius:7px;padding:3px 7px;font-size:8px; }
+.dr-meal-cell.has-note:not(.has-photo) { background:#fff1d9;color:#73533e;border:1px solid #efdcc1;padding:6px; }
+.dr-meal-cell.has-note:not(.has-photo)::before { content:"";position:absolute;top:2px;left:32%;width:36%;height:7px;background:repeating-linear-gradient(90deg,#e4b09270 0 4px,#f3ceb932 4px 8px);transform:rotate(-4deg); }
+.dr-meal-cell>.meal-note { display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;white-space:normal;overflow:hidden;overflow-wrap:anywhere;font-size:12px;line-height:1.45; }
+.dr-meal-cell.has-photo>.meal-note { position:absolute;bottom:0;width:100%;font-size:11px;text-align:left;color:white;white-space:nowrap;text-overflow:ellipsis;display:block;padding:12px 6px 4px;background:linear-gradient(transparent,#342017c4); }
+.meal-caption { white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.8;background:#fff1d9;color:#694b3b;padding:16px;border-radius:15px; }
+.meal-actions { display:flex;gap:9px; }
+.meal-actions button { display:flex;justify-content:center;align-items:center;gap:6px;flex:1;background:#f8ece4;color:#835854;border-radius:14px;min-height:44px;font-size:13px; }
+.meal-actions button:last-child { background:#eef1e6;color:#57705a; }
+.meal-form .dr-meal-preview { margin-bottom:0; }
+.meal-form textarea { font-size:16px; }
+.meal-form .meal-remove { font-size:13px;color:#a44959;min-height:40px; }
 .dr-meal-preview { display:block;margin:0 auto 17px;max-width:100%;width:190px;aspect-ratio:1;object-fit:cover;border-radius:17px;border:1px solid #e6d5c7; }
 .dr-tomato-button { display:flex;gap:4px;align-items:center;font-size:8px;background:#f4e2df;color:#b97f87;padding:7px 8px;border-radius:9px;white-space:nowrap; }
 .dr-study-progress { margin:2px 0 16px; }
@@ -148,15 +158,6 @@
 .dr-weight-table span:not(:first-child) { text-align:right;font-variant-numeric:tabular-nums; }
 .dr-weight-table span:nth-child(2) { color:#b78d94; }
 .dr-weight-table span:nth-child(3) { color:#9cabb3; }
-.dr-period-hero { display:flex;align-items:center;flex-direction:column;text-align:center;padding:21px 10px 23px;background:radial-gradient(ellipse at 50% 20%,#efd9da80,transparent 70%); }
-.dr-period-flower { color:#c89ba2;transform:rotate(13deg); }
-.dr-period-hero>.handwritten { font-size:13px;color:#bd9893;margin-top:15px; }
-.dr-period-hero h2 { font-size:24px;font-weight:400;color:#b6858d;margin-top:11px; }
-.dr-period-hero b { font-family:Georgia,serif;font-size:39px;font-weight:400;margin:0 5px; }
-.dr-period-hero p { font-size:10px;color:#b09381;margin-top:13px; }
-.dr-period-hero>div { display:flex;gap:9px;align-items:center;margin-top:23px; }
-.dr-period-hero>div>button { display:flex;gap:5px;align-items:center;padding:11px 13px;background:#f5e0df;border:1px solid #dfbdba;border-radius:12px;color:#b17d85;font-size:10px; }
-.dr-period-hero>div>button+button { background:#fffbf6;color:#b29a84;border-color:#e5d6c9; }
 .dr-period-month { display:flex;align-items:center;justify-content:space-between;margin-bottom:18px; }
 .dr-period-month h3 { font-family:Georgia,serif;font-size:22px;font-weight:400;color:#a17f69; }
 .dr-period-month>.icon-button { width:29px;height:29px; }
@@ -221,7 +222,7 @@
 .dr-timer-modes { display:flex;align-items:center;padding:4px;gap:4px;background:#ecddd98f;border-radius:14px; }
 .dr-timer-modes>button { display:flex;gap:5px;align-items:center;justify-content:center;flex:1;font-size:11px;padding:10px 5px;border-radius:11px;color:#ae8d7d; }
 .dr-timer-modes>button>span { font-size:9px;opacity:.8; }
-.dr-timer-modes>button.active { background:#fffaf5;color:#b27b87;box-shadow:0 3px 7px #95705b09; }
+.dr-timer-modes>button.active { background:#fffaf5;color:#9d4a5c;box-shadow:0 3px 7px #95705b17;font-weight:600; }
 .dr-timer-dial { position:relative;width:249px;height:249px;margin:32px auto 26px; }
 .dr-timer-dial>svg { width:100%;height:100%;display:block; }
 .dr-timer-dial>div { position:absolute;inset:25px;display:flex;align-items:center;flex-direction:column;justify-content:center;color:#b88d8e; }
@@ -277,8 +278,8 @@
 .focus-length>div {display:flex;align-items:center;justify-content:space-between;gap:7px}
 .focus-length>div:first-child {margin-bottom:5px}
 .focus-length button {min-height:38px;display:flex;justify-content:center;align-items:center;gap:4px;color:inherit}
-.focus-length [role=group] button {flex:1;background:#fffaf5d9;border-radius:13px;border:1px solid #e8d7cd}
-.focus-length [aria-pressed=true] {background:#f6dcdc!important;border-color:#dcaaad!important;color:#9d5668;font-weight:600}
+.focus-length [role=group] button {flex:1;min-height:44px;background:#fffefd;border-radius:14px;border:1px solid #eadcd1;color:#674d40}
+.focus-length [role=group] [aria-pressed=true] {background:#fbe6e3;border-color:#d9999f;color:#a44959;font-weight:600}
 .focus-length>div:first-child button {color:#9f5b68;font-weight:600}
 .focus-reminders { padding:14px;border-radius:15px;background:#f9eeeb; }
 .focus-reminders p { margin:5px 0 0 23px;color:#986e68;font-size:11px;line-height:1.7; }

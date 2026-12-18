@@ -11,7 +11,7 @@ function mealIllustration(type) {
 }
 
 export const EMPTY_MEALS = { breakfast: null, lunch: null, dinner: null }
-export const defaultPomodoroSettings = { focusMin: 25, shortBreakMin: 5, longBreakMin: 15, autoComplete: true, soundEnabled: false, notificationsEnabled: false }
+export const defaultPomodoroSettings = { focusMin: 25, shortBreakMin: 5, longBreakMin: 15, autoComplete: false, soundEnabled: false, notificationsEnabled: false }
 export const emptyStudy = { tasks: [], targetMin: 180, partnerTargetMin: 180, focusedMin: 0, pomodoroCount: 0, partnerFocusedMin: 0 }
 
 export function createEmptyDay() {
@@ -50,7 +50,7 @@ export const initialDailyRecords = {
     partner: Number((68.8 - index * .6 / 29 + Math.sin(index * .6) * .1 * (index === 29 ? 0 : 1)).toFixed(2)),
   })),
   period: {
-    lastStart: '2026-12-14', cycleDays: 28, durationDays: 5,
+    lastStart: '2026-12-14', cycleDays: 28, durationDays: 7,
     records: [{ id: 'period-nov', start: '2026-11-16', end: '2026-11-20' }, { id: 'period-dec', start: '2026-12-14', end: null }],
   },
   pomodoroSettings: { ...defaultPomodoroSettings },

@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { initialDailyRecords } from '../src/data/dailyMock.js'
-import { changeDay, createTimer, finishTimer, getDay, periodDayType, periodSummary, remainingSeconds, restoreDaily, shiftDate, studyTrend, weightInRange } from '../src/lib/daily.js'
+import { periodDayType, periodSummary } from '../src/lib/cycle.js'
+import { changeDay, createTimer, finishTimer, getDay, remainingSeconds, restoreDaily, shiftDate, studyTrend, weightInRange } from '../src/lib/daily.js'
 
 const now = new Date('2026-12-15T10:00:00+08:00').getTime()
 const settings = { focusMin: 25, shortBreakMin: 5, longBreakMin: 15, autoComplete: true }
@@ -39,12 +40,13 @@ test('deadline-based countdown supports pause and refresh without resetting elap
   assert.equal(remainingSeconds(restored.timer, now + 960000), 1350)
 })
 
-test('completed focus credits once, completes the linked task and survives another settlement', () => {
+test('completed focus credits once, leaves unfinished work open and survives another settlement', () => {
   const state = { ...initialDailyRecords, timer: running() }
   const completed = finishTimer(state, now + 25 * 60000)
   assert.equal(getDay(completed, '2026-12-15').study.focusedMin, 175)
   assert.equal(getDay(completed, '2026-12-15').study.pomodoroCount, 6)
-  assert.ok(getDay(completed, '2026-12-15').study.tasks.find((task) => task.id === 'task-words').done)
+  assert.equal(getDay(completed, '2026-12-15').study.tasks.find((task) => task.id === 'task-words').done,false)
+  assert.equal(getDay(completed,'2026-12-15').study.work['task-words'],25)
   assert.equal(finishTimer(completed, now + 26 * 60000), completed)
   assert.equal(getDay(state, '2026-12-15').study.focusedMin, 150)
 })
@@ -76,5 +78,5 @@ test('period summary and prediction use recorded dates and the chosen cycle', ()
   assert.equal(summary.nextStart, '2027-01-11')
   assert.equal(periodDayType(period, '2026-12-14', '2026-12-15'), 'recorded')
   assert.equal(periodDayType(period, '2027-01-11', '2026-12-15'), 'predicted')
-  assert.equal(periodDayType(period, '2027-01-16', '2026-12-15'), '')
+  assert.equal(periodDayType(period, '2027-01-18', '2026-12-15'), '')
 })

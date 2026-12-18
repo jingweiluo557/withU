@@ -1,10 +1,32 @@
 import { useSpace } from '../../context/SpaceContext.jsx'
 import { useState } from 'react'
-import { Check, Play } from 'lucide-react'
+import { Activity, Check, ChevronDown, Dumbbell, Flower2, Pencil, Play } from 'lucide-react'
 import { Sheet } from '../Sheet.jsx'
 import { FITNESS_GROUPS } from '../../data/fitnessMock.js'
 import { extraTags, fitnessOption, isSpecialCategory, trainingIds, validateContent } from '../../lib/fitness.js'
 import { dateKey } from '../../lib/diary.js'
+
+function OptionGroup({ label, options, categories, toggle }) {
+  const cardio = options[0].kind === 'cardio'
+  const special = isSpecialCategory(options[0].id)
+  const custom = options[0].id === 'custom'
+  const count = options.filter(item => categories.includes(item.id)).length
+  const [expanded, setExpanded] = useState(() => !cardio || count > 0)
+  const Icon = cardio ? Activity : special ? Flower2 : custom ? Pencil : Dumbbell
+  const heading = <><span><Icon size={17} aria-hidden="true"/></span>{label}</>
+  return <div role="group" aria-label={label} className={cardio ? 'ft-aerobic' : special ? 'ft-tags' : custom ? 'ft-other' : ''}>
+    {cardio ? <button type="button" className="ft-group-name" aria-expanded={expanded}
+      onClick={() => setExpanded(!expanded)}>
+      {heading}<small>{count ? '已选 ' + count + ' 项' : expanded ? '收起' : '展开'}</small>
+      <ChevronDown size={15} aria-hidden="true"/>
+    </button> : <h3 className="ft-group-name">{heading}{special && <small>单独记录</small>}</h3>}
+    {expanded && <div className="ft-options">{options.map(({ id, label }) =>
+      <button type="button" key={id} aria-pressed={categories.includes(id)} onClick={() => toggle(id)}>
+        <Check size={12} aria-hidden="true"/>{label}
+      </button>
+    )}</div>}
+  </div>
+}
 
 export function ContentSelectSheet({ mode = 'manual', user = 'me', date = dateKey(new Date()), record, onSave, onClose }) {
   const {cloud,people}=useSpace()
@@ -50,13 +72,8 @@ export function ContentSelectSheet({ mode = 'manual', user = 'me', date = dateKe
       <legend>训练内容 <small>可多选 · 已选 {categories.length} 项</small></legend>
       {FITNESS_GROUPS.map(group => {
         const options = group.items.filter(item => (mode !== 'active' || !isSpecialCategory(item.id)) && (item.id !== 'period' || people.me.gender === 'female'))
-        return options.length > 0 && <div role="group" aria-label={group.label} key={group.label}>
-          <h3>{group.label}{isSpecialCategory(options[0].id) && ' · 单独记录'}</h3>
-          <div>{options.map(({id,label,kind}) => <button type="button" key={id}
-            className={'ft-' + kind} aria-pressed={categories.includes(id)} onClick={() => toggle(id)}>
-            <Check size={13} aria-hidden="true"/>{label}
-          </button>)}</div>
-        </div>
+        return options.length > 0 && <OptionGroup key={group.label} label={group.label}
+          options={options} categories={categories} toggle={toggle}/>
       })}
     </fieldset>
     {categories.includes('custom') && <label>自定义训练<input aria-label="自定义训练" value={customContent} onChange={(event) => setCustomContent(event.target.value)} maxLength={80} placeholder="比如，今天一起打网球" required/></label>}

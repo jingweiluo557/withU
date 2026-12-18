@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test'
 test('a large real PNG is resized before local storage, and rejection keeps the previous photo',async({page})=>{
   await page.clock.setFixedTime(new Date('2026-12-15T12:00:00+08:00'))
   await page.goto('/daily/meals')
-  await page.getByRole('button',{name:'我的晚餐，上传图片'}).click()
+  await page.getByRole('button',{name:'我的晚餐，记一餐'}).click()
   const input = page.getByLabel('上传三餐图片')
   const size = await input.evaluate(async el => {
     const canvas=document.createElement('canvas')
@@ -22,6 +22,7 @@ test('a large real PNG is resized before local storage, and rejection keeps the 
   })
   expect(size).toBeGreaterThan(8*1024**2)
   expect(size).toBeLessThan(15*1024**2)
+  await page.getByText('保存这一餐').click()
   const image=page.getByAltText('我的晚餐打卡图片')
   await expect(image).toBeVisible({timeout:15000})
   await page.reload()
@@ -36,7 +37,8 @@ test('a large real PNG is resized before local storage, and rejection keeps the 
   expect(result[2]).toBeLessThan(390000)
   await image.click()
   await input.setInputFiles({name:'broken.jpg',mimeType:'image/jpeg',buffer:Buffer.from('bad')})
-  await expect(page.getByRole('status')).toContainText('无法读取')
+  await page.getByText('保存这一餐').click()
+  await expect(page.getByRole('alert')).toContainText('无法读取')
   await page.keyboard.press('Escape')
   await expect(image).toBeVisible()
 })

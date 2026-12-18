@@ -1,6 +1,6 @@
 import { useSpace } from '../../context/SpaceContext.jsx'
 import { cloud } from '../../services/supabase.js'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BookOpen, Camera, ChevronRight, Dumbbell, Flower2, Plus, Scale, Timer, Trash2 } from 'lucide-react'
 import { dateKey } from '../../lib/diary.js'
 import { navigate } from '../../hooks/useAppRoute.js'
@@ -25,6 +25,23 @@ export function DailyRecord({ path, notify, onFeedback }) {
   const [date, setDate] = useState(dateKey(new Date()))
   const [perspective, setPerspective] = useState('both')
   const [sheet, setSheet] = useState(null)
+  const lastToday=useRef(dateKey(new Date()))
+  useEffect(()=>{
+    if (path!=='/daily' && path!=='/daily/study') return
+    function rollover() {
+      const today=dateKey(new Date())
+      const previous=lastToday.current
+      if (previous===today || document.hidden || document.querySelector('[role="dialog"]') ||
+          document.activeElement?.matches('input,textarea,select')) return
+      lastToday.current=today
+      // Keep a manually selected historical day and any unfinished form intact.
+      setDate(current=>current===previous?today:current)
+    }
+    rollover()
+    const interval=setInterval(rollover,30000)
+    document.addEventListener('visibilitychange',rollover)
+    return ()=>{clearInterval(interval);document.removeEventListener('visibilitychange',rollover)}
+  },[path,sheet])
   useEffect(() => setSheet(null), [path])
   const go = (page) => navigate(page ? `/daily/${page}` : '/daily')
   const shared = { date, onDate: setDate, perspective, onPerspective: setPerspective, onBack: () => go(), onFeedback, notify }
@@ -49,8 +66,8 @@ export function DailyRecord({ path, notify, onFeedback }) {
     {sheet?.type === 'task' && <TaskForm date={sheet.date} perspective={perspective} onClose={() => setSheet(null)} notify={notify}/>}
     {sheet?.type === 'goal' && <GoalForm date={sheet.date} perspective={perspective} onClose={() => setSheet(null)} notify={notify}/>}
     {sheet?.type === 'weight' && <WeightForm date={sheet.date} onClose={() => setSheet(null)} notify={notify}/>}
-    {sheet?.type === 'quick' && <Sheet title="给今天，添一笔小日常" subtitle="每件平凡小事，都值得被认真收藏。" onClose={() => setSheet(null)}><div className="dr-quick-menu">{[{ icon: Camera, label: '记三餐', detail: '一餐一张小回忆', action: () => { setSheet(null); go('meals') } }, { icon: BookOpen, label: '加学习任务', detail: '给成长一个小目标', action: onTask }, { icon: Timer, label: '开番茄钟', detail: '留一段心无旁骛的时间', action: () => { setSheet(null); go('focus') } }, { icon: Dumbbell, label: '记健身', detail: '收藏今天的每一份认真', action: () => setSheet({ type: 'fitness-form', mode: 'manual', date, user: perspective === 'partner' ? 'partner' : 'me' }) }, { icon: Scale, label: '记体重', detail: '温柔记录每一点变化', action: onWeight }, { icon: Flower2, label: people.me.gender==='female'?'记生理期':people.me.gender==='male'?'她的生理期':'生理期记录', detail: people.me.gender==='female'?'把照顾自己放在心上':cycle.editable?'帮她记录经期':'查看经期日历', action: () => { setSheet(null); go('period') } }].map(({ icon: Icon, label, detail, action }) => <button key={label} onClick={action}><span><Icon size={22} strokeWidth={1.3}/></span><div><b>{label}</b><small>{detail}</small></div><ChevronRight size={16}/></button>)}</div></Sheet>}
-    {sheet?.type === 'delete-task' && <Sheet title="移除这个学习任务？" subtitle="已累计的专注时长会保留。" onClose={() => setSheet(null)}><p className="delete-preview">{sheet.task.title}</p><button className="primary-button danger-button" onClick={async () => { if (await removeTask(date, sheet.task.id)) { setSheet(null); notify('这项任务已移除') } }}><Trash2 size={15}/>确认移除</button><button className="cancel-button" onClick={() => setSheet(null)}>再留一会儿</button></Sheet>}
-    {sheet?.type === 'more' && <Sheet title="我们的小日常" subtitle="照片、学习、身体记录，都在这里慢慢收藏。" onClose={() => setSheet(null)}><p className="dr-storage-note">{cloud?'记录与照片同步到双人空间，专注背景仅自己可见。':'记录只保存在此浏览器，三餐和专注背景使用本地图片。浏览器空间有限，清除站点数据也会清除这些记录。'}</p><button className="cancel-button" onClick={() => { setDate(dateKey(new Date())); setSheet(null); notify('已经回到今天啦') }}>回到今天</button></Sheet>}
+    {sheet?.type === 'quick' && <Sheet title="给今天，添一笔小日常" subtitle="每件平凡小事，都值得被认真收藏。" onClose={() => setSheet(null)}><div className="dr-quick-menu">{[{ icon: Camera, label: '记三餐', detail: '写几句或拍张照', action: () => { setSheet(null); go('meals') } }, { icon: BookOpen, label: '加任务', detail: '安排学习、训练或生活事务', action: onTask }, { icon: Timer, label: '开番茄钟', detail: '留一段心无旁骛的时间', action: () => { setSheet(null); go('focus') } }, { icon: Dumbbell, label: '记健身', detail: '收藏今天的每一份认真', action: () => setSheet({ type: 'fitness-form', mode: 'manual', date, user: perspective === 'partner' ? 'partner' : 'me' }) }, { icon: Scale, label: '记体重', detail: '温柔记录每一点变化', action: onWeight }, { icon: Flower2, label: people.me.gender==='female'?'记生理期':people.me.gender==='male'?'她的生理期':'生理期记录', detail: people.me.gender==='female'?'把照顾自己放在心上':cycle.editable?'帮她记录经期':'查看经期日历', action: () => { setSheet(null); go('period') } }].map(({ icon: Icon, label, detail, action }) => <button key={label} onClick={action}><span><Icon size={22} strokeWidth={1.3}/></span><div><b>{label}</b><small>{detail}</small></div><ChevronRight size={16}/></button>)}</div></Sheet>}
+    {sheet?.type === 'delete-task' && <Sheet title="移除这个任务？" subtitle="已累计的专注时长会保留。" onClose={() => setSheet(null)}><p className="delete-preview">{sheet.task.title}</p><button className="primary-button danger-button" onClick={async () => { if (await removeTask(date, sheet.task.id)) { setSheet(null); notify('这项任务已移除') } }}><Trash2 size={15}/>确认移除</button><button className="cancel-button" onClick={() => setSheet(null)}>再留一会儿</button></Sheet>}
+    {sheet?.type === 'more' && <Sheet title="我们的小日常" subtitle="三餐、任务、身体记录，都在这里慢慢收藏。" onClose={() => setSheet(null)}><p className="dr-storage-note">{cloud?'记录与照片同步到双人空间，专注背景仅自己可见。':'记录只保存在此浏览器，三餐和专注背景使用本地图片。浏览器空间有限，清除站点数据也会清除这些记录。'}</p><button className="cancel-button" onClick={() => { setDate(dateKey(new Date())); setSheet(null); notify('已经回到今天啦') }}>回到今天</button></Sheet>}
   </>
 }
