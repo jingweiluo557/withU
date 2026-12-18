@@ -159,6 +159,10 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:160000}, asyn
   await a.getByLabel('日记内容').fill('今天也要早点休息')
   await click(a,'收藏这份心情')
   await expect(b.locator('.diary-card')).toContainText('今天也要早点休息',{timeout:13000})
+  const myMood = a.locator('.calendar-day.is-today .day-mood image')
+  const sharedMood = b.locator('.entry-mood image')
+  await expect(myMood).toHaveAttribute('href',/^\/withU\/assets\/cream-.*\.webp$/)
+  await expect(sharedMood).toHaveAttribute('href',await myMood.getAttribute('href'))
   await expect.poll(async()=>(await rpc(db,alice,'space_snapshot')).rows.diary_reads.length).toBe(1)
   await b.locator('.entry-actions button').first().click()
   await b.getByLabel('评论内容').fill('晚安')
@@ -357,6 +361,10 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:160000}, asyn
   await a.reload()
   await expect(a.locator('.us-stats')).toContainText('她的日常碎片')
   await snap(a,'settings')
+  // The same historical entry follows its author's updated profile on both devices.
+  await go(a,'diary'); await go(b,'diary/list')
+  await expect(myMood).toHaveAttribute('href',/^\/withU\/assets\/ginger-.*\.webp$/)
+  await expect(sharedMood).toHaveAttribute('href',await myMood.getAttribute('href'))
   await go(a,'');await go(b,'')
   // The same night belongs to two different accounts, with opposite viewpoints.
   for(const p of [a,b]){

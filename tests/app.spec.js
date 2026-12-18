@@ -44,6 +44,33 @@ test('mobile home, calendar, date drilldown, filters and month controls', async 
   expect(errors).toEqual([])
 })
 
+for (const [gender, mine, theirs] of [['female', 'cream', 'ginger'], ['male', 'ginger', 'cream']]) {
+  test(`happy home icon and diary cats follow the ${gender} profile`, async ({ page }) => {
+    await page.evaluate(g => localStorage.setItem('with-u.demo.gender', g), gender)
+    await page.reload()
+    const sheet = variant => new RegExp('/' + variant + '\\.webp$')
+    const home = page.locator('.feature-diary').getByRole('img', { name: '开心' })
+    await expect(home.locator('image')).toHaveAttribute('href', sheet('happy'))
+    await expect(home).toHaveAttribute('viewBox', gender === 'female' ? '0 0 1 1' : '1 0 1 1')
+    await openDiary(page)
+    const pair = page.getByRole('button', { name: /^5日，/ }).locator('.day-mood image')
+    await expect(pair.first()).toHaveAttribute('href', sheet(mine))
+    await expect(pair.last()).toHaveAttribute('href', sheet(theirs))
+    await page.locator('.toolbar-write').click()
+    const icons = page.locator('.mood-option .mood-face')
+    await expect(icons).toHaveCount(8)
+    const tiles = await icons.evaluateAll(items => items.map(icon => icon.getAttribute('viewBox')))
+    expect(new Set(tiles).size).toBe(8)
+    await expect(icons.locator(`image[href$="/${mine}.webp"]`)).toHaveCount(8)
+    await page.getByRole('button', { name: '选择无聊' }).click()
+    await expect(page.locator('.selected-mood image')).toHaveAttribute('href', sheet(mine))
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: /^5日，/ }).click()
+    await expect(page.locator('[data-diary-id="seed-9"] .entry-mood image')).toHaveAttribute('href', sheet(mine))
+    await expect(page.locator('[data-diary-id="seed-10"] .entry-mood image')).toHaveAttribute('href', sheet(theirs))
+  })
+}
+
 test('select mood, save, persist, comment, edit and delete with calendar synchronization', async ({ page }) => {
   await openDiary(page)
   await page.getByRole('button', { name: '写日记', exact: true }).first().click()

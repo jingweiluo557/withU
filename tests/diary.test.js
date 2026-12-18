@@ -1,6 +1,26 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { dateKey, monthDays, filterEntries, initialEntries, isValidEntry, upsertEntry } from '../src/lib/diary.js'
+import { dateKey, monthDays, filterEntries, initialEntries, isValidEntry, upsertEntry, moodCatFor } from '../src/lib/diary.js'
+
+test('mood cats follow the author profile, regardless of room role or viewer', () => {
+  const owner = { gender: 'male', color: 'cream' }
+  const guest = { gender: 'female', color: 'ginger' }
+  const fromOwner = { me: owner, partner: guest }
+  const fromGuest = { me: guest, partner: owner }
+  assert.equal(moodCatFor(fromOwner), 'ginger')
+  assert.equal(moodCatFor(fromGuest, 'partner'), 'ginger')
+  assert.equal(moodCatFor(fromGuest), 'cream')
+  assert.equal(moodCatFor(fromOwner, 'partner'), 'cream')
+  assert.equal(moodCatFor({ me: owner, partner: { gender: 'male' } }, 'partner'), 'ginger')
+})
+
+test('demo and older profiles fall back consistently when gender is missing', () => {
+  const old = { color: 'ginger' }
+  const known = { gender: 'male' }
+  assert.equal(moodCatFor({ me: known, partner: old }, 'partner'), 'cream')
+  assert.equal(moodCatFor({ me: old, partner: known }), 'cream')
+  assert.equal(moodCatFor({ me: old, partner: { color: 'cream' } }), 'ginger')
+})
 
 test('December 2026 starts on Tuesday, uses Monday-first columns and ends on Thursday', () => {
   const days = monthDays(new Date(2026, 11, 1))

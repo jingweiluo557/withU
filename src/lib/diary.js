@@ -14,6 +14,19 @@ export const MOODS = [
   { id: 'bored', label: '无聊', color: '#CDC0D4', note: '平淡也是日子可爱的模样。' },
 ]
 export const moodById = (id) => MOODS.find((mood) => mood.id === id) || MOODS[0]
+
+export function moodCatFor(people, author = 'me') {
+  const person = people[author]
+  if (person.gender === 'female') return 'cream'
+  if (person.gender === 'male') return 'ginger'
+
+  // The demo partner and some older profiles have no gender of their own.
+  const other = people[author === 'me' ? 'partner' : 'me']
+  if (other.gender === 'female') return 'ginger'
+  if (other.gender === 'male') return 'cream'
+  return person.color
+}
+
 export const dateKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 export const parseDate = (key) => new Date(`${key}T12:00:00`)
 export const monthKey = (date) => dateKey(date).slice(0, 7)
