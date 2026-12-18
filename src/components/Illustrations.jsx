@@ -1,4 +1,7 @@
 import { moodById } from '../lib/diary.js'
+import creamMoods from '../assets/moods/cream.webp'
+import gingerMoods from '../assets/moods/ginger.webp'
+import happyCats from '../assets/moods/happy.webp'
 
 export function TomatoTimer(){
   return <g stroke="#ae5854">
@@ -9,21 +12,27 @@ export function TomatoTimer(){
   </g>
 }
 
-export function MoodFace({ mood = 'happy', size = 48, className = '' }) {
+// The home card uses just the two cat heads, without the diary's crayon swatches.
+export function HappyCat({ variant }) {
+  return <svg width="32" height="32" viewBox={variant === 'ginger' ? '1 0 1 1' : '0 0 1 1'}
+    role="img" aria-label="开心" overflow="hidden">
+    <image href={happyCats} width="2" height="1"/>
+  </svg>
+}
+
+// Each square in the 4 × 2 sheets contains one illustration, without a text label.
+const moodTiles = {
+  happy: [0, 0], excited: [1, 0], calm: [2, 0], sad: [3, 0],
+  angry: [0, 1], annoyed: [1, 1], tired: [2, 1], bored: [3, 1],
+}
+
+export function MoodFace({ mood = 'happy', variant = 'cream', size = 48, className = '' }) {
   const info = moodById(mood)
-  return <svg width={size} height={size} viewBox="0 0 100 100" className={`mood-face ${className}`} role="img" aria-label={info.label}>
-    <path d="M22 6 33 7 43 5 54 7 66 5 76 8 87 11 91 21 93 32 91 43 94 54 91 65 92 76 87 87 75 91 65 92 54 91 43 94 32 91 22 92 12 87 7 76 8 65 5 54 7 43 6 32 9 21 12 12Z" fill={info.color} />
-    <g fill="none" stroke="#59483f" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-      {mood === 'happy' && <><ellipse cx="34" cy="42" rx="3" ry="4" fill="#59483f" stroke="none"/><path d="m64 34-7 6 8 1M27 60q24 31 48-9Z"/><path d="M30 62q21 6 42-8" strokeWidth="2"/></>}
-      {mood === 'excited' && <><path d="m29 37 3-6 3 6 7 1-5 5 1 7-6-4-6 4 1-7-5-5Zm36 0 3-6 3 6 7 1-5 5 1 7-6-4-6 4 1-7-5-5Z" fill="#59483f" strokeWidth="1"/><path d="M39 60q11 18 23 0"/><path d="M82 18c-4-10-12-2-7 5l7 6 7-8c4-8-5-11-7-3Z" fill="#dc8d9e" stroke="none"/></>}
-      {mood === 'calm' && <><path d="M24 42q8 6 16 0m20 0q8 6 16 0M36 64q14 7 28 0"/><path d="m50 49-1 5" strokeWidth="3"/></>}
-      {mood === 'sad' && <><path d="m27 34 8-5m30 0 8 5M38 67q12-13 24 0"/><ellipse cx="33" cy="46" rx="2.3" ry="3" fill="#59483f"/><ellipse cx="67" cy="46" rx="2.3" ry="3" fill="#59483f"/><path d="M25 52q-8 11 0 12 7 0 0-12m49 0q-8 11 0 12 7 0 0-12" fill="#d6eafd" stroke="#658baa" strokeWidth="2"/></>}
-      {mood === 'angry' && <><path d="m25 32 15 6m20 0 15-6M35 67q15-21 30 0"/><circle cx="33" cy="46" r="2.5" fill="#59483f"/><circle cx="67" cy="46" r="2.5" fill="#59483f"/><path d="m16 17 5 1 1-6m-8 11 5-1 2 5" strokeWidth="2"/></>}
-      {mood === 'annoyed' && <><path d="m24 37 13 5-13 5m51-10-13 5 13 5M34 67q16-13 32 0"/><path d="M77 9c-17-5-8 18 5 9s-14-18-12-5 21 8 12-2-21 5-9 11" stroke="#98785f" strokeWidth="2"/></>}
-      {mood === 'tired' && <><path d="m26 41 11-4m26 0 11 4M43 68l16-5"/><ellipse cx="32" cy="49" rx="7" ry="3" strokeWidth="2"/><ellipse cx="68" cy="49" rx="7" ry="3" strokeWidth="2"/><path d="m14 17 8 0-8 8h8m6-6h6l-6 6h6" stroke="#a8a19a" strokeWidth="2"/></>}
-      {mood === 'bored' && <><path d="m23 34 17 3m20-3 17 3M39 66q10-4 22 0"/><circle cx="32" cy="47" r="2.5" fill="#59483f"/><circle cx="68" cy="47" r="2.5" fill="#59483f"/></>}
-    </g>
-    {['happy', 'excited', 'calm'].includes(mood) && <g fill="#e18e8b" opacity=".44"><ellipse cx="23" cy="53" rx="6" ry="3"/><ellipse cx="77" cy="53" rx="6" ry="3"/></g>}
+  const [column, row] = moodTiles[info.id]
+  const sheet = variant === 'ginger' ? gingerMoods : creamMoods
+  return <svg width={size} height={size} viewBox={`${column} ${row} 1 1`}
+    className={`mood-face ${className}`} data-mood={info.id} role="img" aria-label={info.label} overflow="hidden">
+    <image href={sheet} width="4" height="2"/>
   </svg>
 }
 
