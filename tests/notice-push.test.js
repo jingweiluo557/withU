@@ -7,12 +7,31 @@ import { dispatch } from '../supabase/functions/notice-push/dispatch.js'
 
 const endpointRegex = /^[a-z0-9_-]{1,120}$/
 
-test('notice pushes are queued only for the partner and only for miss/question',async t=>{
+test('partner pushes respect greeting undo, opt-out, retry and device isolation',async t=>{
   const db=await createDb()
   t.after(()=>db.close())
   await db.exec('reset role; create role service_role')
   await db.exec(await readFile(new URL('../supabase/migrations/005_timer_push.sql',import.meta.url),'utf8'))
   await db.exec(await readFile(new URL('../supabase/migrations/007_notice_push.sql',import.meta.url),'utf8'))
+  // Exercise the scheduler SQL without connecting to a push service.
+  await db.exec(`
+    create schema cron;
+    create function cron.schedule(text,text,text) returns bigint language sql as $$select 1::bigint$$;
+    create schema vault;
+    create table vault.decrypted_secrets(name text, decrypted_secret text);
+    insert into vault.decrypted_secrets values ('withu_push_project_url','https://localtest.supabase.co'),
+      ('withu_push_cron_secret',repeat('x',32));
+    create schema net;
+    create table net.calls(url text);
+    create function net.http_post(url text,headers jsonb,body jsonb,timeout_milliseconds integer)
+      returns bigint language sql as $$insert into net.calls values ($1) returning 1::bigint$$;
+  `)
+  await db.exec((await readFile(new URL('../supabase/migrations/008_notice_push_cron.sql',import.meta.url),'utf8'))
+    .replace(/^create extension .*;$/gm,''))
+  const tick=()=>db.transaction(async tx=>{
+    await tx.exec('set local role postgres; select withu_private.dispatch_notice_push()')
+    return (await tx.query('select url from net.calls')).rows
+  })
   await db.exec("insert into withu_private.timer_push_config(public_key) values(repeat('a',87)); set role authenticated")
   const code=await rpc(db,alice,'manage_space',{action:'create',nick:'阿狸',since_day:'2024-01-01'})
   await rpc(db,bob,'manage_space',{action:'join',nick:'小熊',invite:code})
@@ -45,6 +64,15 @@ test('notice pushes are queued only for the partner and only for miss/question',
     })
   }
 
+  const deviceState=(uid,enroll)=>asUser(db,uid,
+    'select public.notice_push_device($1,$2) as ready',['https://web.push.apple.com/bob',enroll])
+  await notice('timer-only','night')
+  assert.equal((await queue()).length,0)
+  assert.equal((await deviceState(alice,true))[0].ready,false)
+  assert.equal((await deviceState(bob,false))[0].ready,false)
+  assert.equal((await deviceState(bob,true))[0].ready,true)
+  assert.equal((await deviceState(bob,false))[0].ready,true)
+  assert.deepEqual(await tick(),[])
   await notice('n1','miss')
   assert.equal((await queue()).length,1)
   // A repeated id is rejected by compare-and-swap, so the trigger never runs twice.
@@ -52,7 +80,7 @@ test('notice pushes are queued only for the partner and only for miss/question',
   assert.equal((await queue()).length,1)
   await notice('n2','question',{questionId:'42'})
   await notice('legacy',undefined)
-  for(const kind of ['morning','night','fitness-comment']) await notice('n-'+kind,kind)
+  await notice('comment','fitness-comment')
   assert.equal((await queue()).length,2)
   const rows=await queue()
   assert.ok(rows.every(row=>row.user_id===bob && row.kind!==null))
@@ -61,19 +89,37 @@ test('notice pushes are queued only for the partner and only for miss/question',
   assert.equal(rows[0].question_id,null)
   assert.ok(endpointRegex.test(rows[1].question_id))
 
+  await notice('wake','morning',{sentAt:0})
+  await notice('sleep','night')
+  await notice('undo','morning')
+  const greetings=(await queue()).filter(row=>['morning','night'].includes(row.kind))
+  assert.equal(greetings.length,3)
+  assert.ok(greetings.every(row=>row.sender_id===alice && row.user_id===bob &&
+    +row.retry_at - +row.queued_at===15000))
+  const original=(await rpc(db,alice,'space_snapshot')).rows.notifications.find(n=>n.id==='undo')
+  await rpc(db,alice,'space_commit',{changes:[{table:'notifications',id:'undo',op:'delete',version:original.version}]})
+  assert.equal((await queue()).some(row=>row.notice_id==='undo'),false)
   const batch=await claim()
   assert.equal(batch.length,2)
   assert.ok(batch.every(row=>row.subscription.endpoint==='https://web.push.apple.com/bob'))
   assert.equal(batch.find(row=>row.kind==='question').question_id,'42')
   assert.equal((await claim()).length,0)   // lease held
+  assert.deepEqual(await tick(),[])
   await finish(batch[0].device_id,batch[0].claim_id,'sent')
   assert.equal((await claim()).length,0)
   assert.equal((await queue()).filter(row=>row.delivered_at).length,1)
+  await db.exec("reset role; update withu_private.notice_push_queue set retry_at=now() where kind in ('morning','night'); set role authenticated")
+  assert.deepEqual(await tick(),[{url:'https://localtest.supabase.co/functions/v1/notice-push'}])
+  const ready=await claim()
+  assert.deepEqual(ready.map(row=>row.kind).sort(),['morning','night'])
+  for(const row of ready)await finish(row.device_id,row.claim_id,'retry')
+  assert.equal((await claim()).length,0)
 
   // Account-level opt-out belongs to the recipient and defaults to on.
   await notice('waiting','miss')
   await rpc(db,bob,'space_commit',{changes:[{table:'user_settings',id:'noticePush',payload:{enabled:false}}]})
   await notice('n3','miss')
+  await notice('optout','night')
   assert.equal((await queue()).length,1)
   assert.ok((await queue())[0].delivered_at)
   assert.equal((await claim()).length,0)
@@ -101,6 +147,8 @@ test('notice pushes are queued only for the partner and only for miss/question',
   assert.equal((await queue()).some(row=>row.device===device),true)
   await finish(device,fresh.claim_id,'expired')
   assert.equal((await queue()).some(row=>row.device===device),false)
+  await register(bob,'https://web.push.apple.com/bob')
+  assert.equal((await deviceState(bob,false))[0].ready,false)
 })
 
 test('notice dispatch keeps content private and acknowledges every claim',async()=>{
@@ -153,6 +201,16 @@ test('worker shows a private notice, routes by kind and leaves timer clicks unch
   assert.ok(seen.every(notification=>!('body' in notification)))
   assert.equal(JSON.stringify(seen[1].data),JSON.stringify({type:'notice',kind:'question',questionId:'42'}))
   assert.ok(!JSON.stringify(seen).includes('private'))
+  for(const [kind,word] of [['morning','早安'],['night','晚安']]){
+    await fire('push',{data:{json:()=>({type:'notice',id:kind,kind,name:'小熊',stamp:'07:32'})}})
+    const item=seen.at(-1)
+    assert.ok(item.title.includes(word) && item.title.startsWith('小熊'))
+    assert.ok(!JSON.stringify(item).includes('07:32'))
+    await fire('notificationclick',{notification:{close(){},data:item.data}})
+    assert.equal(clicks.pop(),base+'#/')
+  }
+  await fire('push',{data:{json:()=>({type:'notice',kind:'fitness-comment'})}})
+  assert.equal(seen.length,4)
   await fire('push',{data:{json:()=>({type:'notice',id:{bad:true},kind:'miss',name:''})}})
   assert.equal(seen.at(-1).title,'TA 想你了 ♡')
   assert.equal(seen.at(-1).tag,'with-u-notice-notice')

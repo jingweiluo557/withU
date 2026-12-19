@@ -155,6 +155,7 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:160000}, asyn
   await b.locator('.note-preview').click()
   await expect(b.locator('.pair-inbox')).toContainText('想你了')
   const pushes=p=>p.getByRole('switch',{name:'手机提醒开关'})
+  await expect(b.locator('.notice-push-text')).toContainText('早安、晚安、想念和问答')
   await expect(pushes(b)).toBeChecked()
   await pushes(b).click()
   await expect(pushes(b)).not.toBeChecked()

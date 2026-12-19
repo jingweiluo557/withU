@@ -4,7 +4,7 @@ import { useSpace } from '../context/SpaceContext.jsx'
 import { dateKey } from '../lib/diary.js'
 import { appLink, followAppLink } from '../hooks/useAppRoute.js'
 import { supabase } from '../services/supabase.js'
-import { enablePush, pushActive, verifyPush } from '../services/timerPush.js'
+import { noticeDevice } from '../services/timerPush.js'
 import { Sheet } from './Sheet.jsx'
 import './notice.css'
 
@@ -33,18 +33,24 @@ export function NoticeCenter({home=false,notify,partnerState,activity,now=Date.n
   const room=useSpace()
   const {partner}=room.people
   const [open,setOpen]=useState(false)
-  const [deviceOn,setDeviceOn]=useState(()=>pushActive(room.uid))
+  const [deviceOn,setDeviceOn]=useState(false)
   const [deviceBusy,setDeviceBusy]=useState(false)
+  const [checking,setChecking]=useState(false)
   const [accountBusy,setAccountBusy]=useState(false)
   const [hint,setHint]=useState('')
   const noticePush=room.rows?.user_settings.find(r=>r.id==='noticePush')?.payload
   const accountPush=noticePush?.enabled!==false
   useEffect(()=>{
-    if(!room.cloud || !open || deviceBusy)return
+    if(!room.cloud || !open || !accountPush)return
     let active=true
-    verifyPush(room.uid).then(value=>{if(active)setDeviceOn(value)}).catch(()=>{})
+    setChecking(true)
+    setDeviceOn(false)
+    setHint('')
+    noticeDevice(room.uid,supabase).then(value=>{if(active)setDeviceOn(value)})
+      .catch(()=>{if(active)setHint('暂时无法确认本机状态，请稍后重试。')})
+      .finally(()=>{if(active)setChecking(false)})
     return ()=>{active=false}
-  },[room.cloud,room.uid,open,deviceBusy])
+  },[room.cloud,room.uid,open,accountPush])
   async function togglePush(){
     if(accountBusy||room.saving)return
     setAccountBusy(true);setHint('')
@@ -54,7 +60,7 @@ export function NoticeCenter({home=false,notify,partnerState,activity,now=Date.n
   async function enableDevice(){
     if(deviceBusy)return
     setDeviceBusy(true);setHint('')
-    try{await enablePush(room.uid,supabase);setDeviceOn(true)}
+    try{setDeviceOn(await noticeDevice(room.uid,supabase,true))}
     catch(e){setHint(e.name==='Error'?e.message:'无法订阅，请检查网络和通知权限。')}
     finally{setDeviceBusy(false)}
   }
@@ -109,16 +115,16 @@ export function NoticeCenter({home=false,notify,partnerState,activity,now=Date.n
       {room.cloud && <div className="cloud-list notice-push">
         <div className="notice-push-card">
           <span className="note-art" aria-hidden="true"><Smartphone size={19}/></span>
-          <div className="notice-push-text"><b>手机提醒</b><small>想念和问答提醒 · 所有已订阅设备</small></div>
+          <div className="notice-push-text"><b>手机提醒</b><small>早安、晚安、想念和问答</small></div>
           <button className={`notice-push-switch ${accountPush?'on':''}`} role="switch"
-            aria-checked={accountPush} aria-label="手机提醒开关" disabled={accountBusy||room.saving}
+            aria-checked={accountPush} aria-label="手机提醒开关" disabled={accountBusy||deviceBusy||room.saving}
             onClick={togglePush}><span/></button>
         </div>
-        {accountPush && !deviceOn && <button className="notice-push-enable" disabled={deviceBusy} onClick={enableDevice}>
+        {accountPush && !deviceOn && <button className="notice-push-enable" disabled={checking||deviceBusy} onClick={enableDevice}>
           {deviceBusy?'正在开启…':'开启本机手机通知'}
         </button>}
         {hint && <p role="status">{hint}</p>}
-        <p className="notice-push-note">{!accountPush?'已关闭，不影响番茄钟和站内消息。':deviceOn?'本机已订阅，锁屏只显示昵称和提醒类型。':'本机尚未订阅。开启后与番茄钟共用本机订阅。'}</p>
+        <p className="notice-push-note">{!accountPush?'所有设备已关闭，不影响番茄钟和站内消息。':deviceOn?'本机已开启，锁屏只显示昵称和提醒类型。':'每台设备需开启一次，与番茄钟共用本机订阅。'}</p>
       </div>}
       <ul className="cloud-list pair-inbox">
         {inbox.map(({id,payload:p,updated_at})=>{

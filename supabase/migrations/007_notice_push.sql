@@ -1,14 +1,40 @@
--- Optional delivery of "miss" and "question" notices to the partner's devices.
+-- Optional partner delivery for greetings, miss and question notices.
 -- Reuses 005's private device subscriptions; scheduling and Vault live in 008.
 
 begin;
 
+-- An older timer-only worker cannot display these messages. Each device must
+-- explicitly enable the extra category in the updated app before delivery.
+create table withu_private.notice_devices (
+  device uuid primary key references withu_private.timer_devices(device) on delete cascade
+);
+alter table withu_private.notice_devices enable row level security;
+revoke all on withu_private.notice_devices from public,anon,authenticated;
+
+create function public.notice_push_device(endpoint text, enroll boolean) returns boolean
+language plpgsql security definer set search_path='' as $$
+declare
+  target uuid;
+begin
+  select d.device into target from withu_private.timer_devices d
+    where d.user_id=auth.uid() and d.space_id=withu_private.my_space()
+      and d.subscription->>'endpoint'=$1;
+  if target is null then return false; end if;
+  if enroll then
+    insert into withu_private.notice_devices(device) values(target) on conflict do nothing;
+  end if;
+  return exists(select 1 from withu_private.notice_devices where device=target);
+end $$;
+revoke all on function public.notice_push_device(text,boolean) from public,anon,authenticated;
+grant execute on function public.notice_push_device(text,boolean) to authenticated;
+
 create table withu_private.notice_push_queue (
   space_id uuid not null,
   user_id uuid not null,
+  sender_id uuid not null,
   notice_id text not null check(length(notice_id) between 1 and 120),
   device uuid not null references withu_private.timer_devices(device) on delete cascade,
-  kind text not null check(kind in ('miss','question')),
+  kind text not null check(kind in ('miss','question','morning','night')),
   sender_name text not null check(length(sender_name) between 1 and 24),
   question_id text check(question_id is null or question_id ~ '^[A-Za-z0-9_-]{1,120}$'),
   queued_at timestamptz not null default now(),
@@ -17,6 +43,8 @@ create table withu_private.notice_push_queue (
   attempts integer not null default 0,
   retry_at timestamptz,
   primary key(space_id,user_id,notice_id,device),
+  -- Undo deletes the original greeting and its pending deliveries atomically.
+  foreign key(space_id,sender_id,notice_id) references public.notifications(space_id,user_id,id) on delete cascade,
   foreign key(space_id,user_id) references public.members(space_id,user_id) on delete cascade
 );
 create index notice_push_pending on withu_private.notice_push_queue(queued_at)
@@ -34,7 +62,7 @@ declare
   disabled boolean;
   kind text := new.payload->>'kind';
 begin
-  if kind is null or kind not in ('miss','question') then return null; end if;
+  if kind is null or kind not in ('miss','question','morning','night') then return null; end if;
   select m.user_id into recipient from public.members m
     where m.space_id=new.space_id and m.user_id<>new.user_id;
   if recipient is null then return null; end if;
@@ -46,11 +74,13 @@ begin
     where s.space_id=new.space_id and s.user_id=recipient and s.id='noticePush';
   if disabled then return null; end if;
   insert into withu_private.notice_push_queue
-    (space_id,user_id,notice_id,device,kind,sender_name,question_id)
-  select d.space_id,d.user_id,new.id,d.device,kind,nick,
+    (space_id,user_id,sender_id,notice_id,device,kind,sender_name,retry_at,question_id)
+  select d.space_id,d.user_id,new.user_id,new.id,d.device,kind,nick,
+    -- Allow the 10s undo UI plus a small network margin. Never trust phone time.
+    case when kind in ('morning','night') then now()+interval '15 seconds' end,
     case when kind='question' and new.payload->>'questionId' ~ '^[A-Za-z0-9_-]{1,120}$'
       then new.payload->>'questionId' end
-  from withu_private.timer_devices d
+  from withu_private.timer_devices d join withu_private.notice_devices nd on nd.device=d.device
   where d.space_id=new.space_id and d.user_id=recipient
   on conflict do nothing;
   return null;

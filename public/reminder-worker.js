@@ -7,16 +7,22 @@ self.addEventListener('push', event => {
   try { data = event.data.json() } catch { return }
   if (!data || (data.type !== 'timer' && data.type !== 'notice')) return
   if (data.type === 'notice') {
-    const name = typeof data.name==='string' && data.name.length>=1 && data.name.length<=24 ? data.name : 'TA'
+    if (!['question','miss','morning','night'].includes(data.kind)) return
+    const name = typeof data.name==='string' && data.name.trim() && [...data.name].length<=24 ? data.name : 'TA'
     const id = typeof data.id==='string' && /^[A-Za-z0-9_-]{1,120}$/.test(data.id) ? data.id : 'notice'
     const questionId = typeof data.questionId==='string' && /^[A-Za-z0-9_-]{1,120}$/.test(data.questionId) ? data.questionId : null
-    const title = data.kind==='question' ? name+' 在问答里戳了你一下' : name+' 想你了 ♡'
+    const title = name + {
+      question:' 在问答里戳了你一下',
+      miss:' 想你了 ♡',
+      morning:' 起床啦，向你道了早安 ☀️',
+      night:' 准备休息啦，向你道了晚安 🌙'
+    }[data.kind]
     event.waitUntil(self.registration.showNotification(title, {
       // Request the platform's alert sound. The OS still controls actual playback.
       silent:false,
       icon:new URL('icon-192.png', self.registration.scope).href,
       tag:'with-u-notice-'+id,
-      data:{type:'notice',kind:data.kind==='question'?'question':'miss',questionId}
+      data:{type:'notice',kind:data.kind,questionId:data.kind==='question'?questionId:null}
     }))
     return
   }
