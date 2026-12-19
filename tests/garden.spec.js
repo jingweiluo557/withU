@@ -212,20 +212,22 @@ test('only overlap joins the vines, separate sessions keep their own roses',asyn
   await page.goto('/daily/study')
   await page.getByRole('checkbox',{name:/背单词/}).click()
   const pair=page.locator('.sleep-pair')
-  for(const overlap of [-1,0,4,10]){
+  for(const overlap of [-1,0,4,10,30]){
     await page.evaluate(overlap=>{
       const key='with-u.daily.v1',data=JSON.parse(localStorage.getItem(key))
       const study=data.days['2026-12-15'].study
       const at=m=>Date.parse('2026-12-15T06:00:00+08:00')+60000*m
       study.sessions=[{id:'a',ranges:[[at(0),at(overlap<0?12:45)]]}]
-      study.partnerSessions=overlap<0?[]:[{id:'b',ranges:[[at(45-overlap),at(90)]]}]
+      study.partnerSessions=overlap<0?[]:[{id:'b',ranges:[[at(45-overlap),at(overlap===30?60:90)]]}]
       localStorage.setItem(key,JSON.stringify(data))
     },overlap)
     await page.goto('/')
-    await expect(pair.locator('.joining')).toHaveCount(overlap>0?2:0)
-    await expect(pair.locator('.twig')).toHaveCount(overlap<0?0:2)
-    await expect(pair.locator('.seedling')).toHaveCount(overlap<0?1:0)
-    await expect(pair.locator('.home-vines')).toHaveAttribute('data-joined',String(overlap===10))
+    await expect(pair.locator('.joining')).toHaveCount(overlap<0?1:2)
+    await expect(pair.locator('.twig')).toHaveCount(overlap<0?0:overlap===30?1:2)
+    if(overlap===30)expect(Number(await pair.locator('.twig').getAttribute('data-vine-bloom'))).toBeGreaterThan(1)
+    await expect(pair.locator('.home-vines')).toHaveAttribute('data-joined',String(overlap>0))
+    await expect.poll(()=>pair.locator('.tip-window').evaluateAll(nodes=>nodes.map(n=>Math.round(parseFloat(getComputedStyle(n).width))))).toEqual(
+      overlap<0?[130]:overlap>0?[194,194]:[158,158])
     await pair.screenshot({path:'outputs/home-growth-'+overlap+'.png',animations:'disabled'})
   }
 })

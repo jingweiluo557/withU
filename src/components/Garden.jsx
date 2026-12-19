@@ -39,16 +39,17 @@ export function HomeVines({book,together,growing}){
   const time=[0,0,0]
   for(const r of d.runs) if(r.day===today)time[r.type]+=r.b-r.a
   // Garden artwork is always in room order. Mirror once for the guest.
-  const sprouts=[0,1].map(i=>time[i]>0 || growing[i===me?0:1])
   const joint=together || time[2]>0
-  const linked=d.records.some(b=>b.day===today && b.type===2)
-  // First overlap starts two tips. They meet after ten minutes, or sooner
-  // when a partly grown bud from yesterday opens. Pauses freeze progress.
-  const progress=linked?1:Math.min(1,time[2]/600000)
-  const tip=97+97*progress
-  const html=vineArt(d,joint,sprouts,tip>=140).replace('<svg ','<svg preserveAspectRatio="none" ')
+  // Even two long solo sessions leave a gap. Only real overlap closes it.
+  const tips=[0,1].map(i=>{
+    if(joint)return 194
+    if(!time[i] && !growing[i===me?0:1])return 0
+    const bloomed=d.records.some(b=>b.day===today && b.type===i)
+    return bloomed?158:112+46*Math.min(1,time[i]/1800000)
+  })
+  const html=vineArt(d,tips.map(Boolean)).replace('<svg ','<svg preserveAspectRatio="none" ')
   return <span aria-hidden="true" className={'home-vines'+(me?' mirrored':'')}
-    data-empty={!joint && !sprouts.some(Boolean)} data-joined={progress===1} style={{'--tip':tip}} dangerouslySetInnerHTML={{__html:html}}/>
+    data-empty={!tips.some(Boolean)} data-joined={joint} style={{'--tip-0':tips[0],'--tip-1':tips[1]}} dangerouslySetInnerHTML={{__html:html}}/>
 }
 
 export function GardenEntry({book,together}){

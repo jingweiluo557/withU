@@ -170,19 +170,15 @@
 .sleep-pair .home-vines{position:absolute;inset:0 0 auto;height:163px;pointer-events:none;z-index:-1;--stem:#799360;--leaf:#839864;--fern:#a9b875;--petiole:#738958}
 .sleep-pair .home-heart{display:grid;grid-template-rows:134px auto;min-width:0;align-items:start;justify-items:center}
 .home-vines[data-empty="true"]~.home-heart{grid-template-rows:105px auto}
-.home-vines[data-joined="false"] .joining{clip-path:url(#pair-growth)}
 .home-vines .tip-window{width:calc(var(--tip)*1px)}
 .home-vines .vine-leaf{opacity:clamp(0,(var(--tip) - var(--root))*.25,1)}
-.home-vines .seedling{transform-origin:0 0}
 @media(prefers-reduced-motion:no-preference){
  .home-vines .tip-window{transition:width 1.2s ease}
  .home-vines .vine-leaf{transition:opacity .6s .8s}
- .home-vines[data-joined="false"] .vine-leaf{animation:leaf-open .65s .95s backwards}
+ .home-vines:not(:has(.twig)) .vine-leaf{animation:leaf-open .65s .95s backwards}
  @keyframes leaf-open{from{opacity:0}}
- .home-vines[data-joined="false"] .tip-window{animation:vine-start 1.4s ease-out}
+ .home-vines:not(:has(.twig)) .tip-window{animation:vine-start 1.4s ease-out}
  @keyframes vine-start{from{width:60px}}
- .home-vines .seedling{animation:sprout-in .75s ease-out, vine-wind 4.5s ease-in-out infinite}
- @keyframes sprout-in{from{scale:.2;opacity:0}}
 }
 .home-vines .twig{transform-box:view-box;transform-origin:0 0}
 .home-bloom{display:flex;flex-direction:column;align-items:center;text-align:center;max-width:100%;gap:2px;color:#65774f;font-size:12px;line-height:1.55}
