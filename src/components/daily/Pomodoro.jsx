@@ -7,7 +7,7 @@ import { PushSetting } from './PushSetting.jsx'
 import { useMemo, useRef, useState } from 'react'
 import { Bell, BellOff, Check, ChevronDown, Heart, ImagePlus, Pause, Play, RotateCcw, Settings2, Timer, Volume2 } from 'lucide-react'
 import { useDaily } from '../../context/DailyContext.jsx'
-import { BG_PRESETS, TIMER_MODES, createTimer, formatMinutes, progressPercent, readImage, elapsedSeconds, timerClock, timerSeconds, timerKind } from '../../lib/daily.js'
+import { BG_PRESETS, TIMER_MODES, DEFAULT_FOCUS_PRESETS, DEFAULT_BREAK_PRESETS, createTimer, formatMinutes, normalizePresets, presetsFor, progressPercent, readImage, elapsedSeconds, timerClock, timerSeconds, timerKind } from '../../lib/daily.js'
 import { dateKey } from '../../lib/diary.js'
 import { Sheet } from '../Sheet.jsx'
 import { DailyHeader } from './DailyShared.jsx'
@@ -26,6 +26,7 @@ export function Pomodoro({ onBack, onFeedback, onGoal, notify }) {
   const [permission, setPermission] = useState(notificationPermission)
   const [asking, setAsking] = useState(false)
   const [soundHint, setSoundHint] = useState('')
+  const [settingsError, setSettingsError] = useState('')
   const [uploading, setUploading] = useState(false)
   const imageInput = useRef(null)
   const elapsed = elapsedSeconds(timer, now)
@@ -52,9 +53,11 @@ export function Pomodoro({ onBack, onFeedback, onGoal, notify }) {
   const time = timerClock(seconds)
 
   function editMinutes() {
-    setSoundHint('')
+    setSoundHint('');setSettingsError('')
     setPermission(notificationPermission())
-    setSettings(timerSettings)
+    setSettings({...timerSettings,
+      focusPresets:presetsFor(timerSettings,'focusMin'),
+      breakPresets:presetsFor(timerSettings,'shortBreakMin')})
     setSheet({type:'settings'})
   }
   async function toggleNotifications(enabled) {
@@ -68,11 +71,12 @@ export function Pomodoro({ onBack, onFeedback, onGoal, notify }) {
     setSettings(previous => ({...previous, notificationsEnabled:result === 'granted'}))
     setAsking(false)
   }
-  async function usePreset(focusMin) {
-    if(focusMin===timerSettings.focusMin) return true
-    if(await setPomodoroSettings({...timerSettings,focusMin})) {
+  async function usePreset(minutes,field) {
+    if(minutes===timerSettings[field]) return true
+    if(await setPomodoroSettings({...timerSettings,[field]:minutes})) {
       setSheet(null)
-      notify(unsettled?'下轮专注已设为 '+focusMin+' 分钟':'专注时长已设为 '+focusMin+' 分钟')
+      const label=field==='focusMin'?'专注':'休息'
+      notify(unsettled?'下轮'+label+'已设为 '+minutes+' 分钟':label+'时长已设为 '+minutes+' 分钟')
     }
   }
   function chooseMode(value) {
@@ -96,17 +100,30 @@ export function Pomodoro({ onBack, onFeedback, onGoal, notify }) {
 
   async function saveSettings(event) {
     event.preventDefault()
+    setSettingsError('')
     const next = { ...settings, countUpGoalMin:Number(settings.countUpGoalMin || 0) }
     for (const item of Object.values(modes)) next[item.field] = Number(next[item.field])
+    for (const [key,fallback] of [['focusPresets',DEFAULT_FOCUS_PRESETS],['breakPresets',DEFAULT_BREAK_PRESETS]]) {
+      const list = Array.isArray(next[key]) ? next[key].map(Number) : []
+      if (list.length!==3 || list.some(n=>!Number.isInteger(n) || n<1 || n>180)) {
+        setSettingsError('预设需为 1–180 分钟的整数，每组 3 个。')
+        return
+      }
+      next[key]=normalizePresets(list,fallback)
+    }
     if (await setPomodoroSettings(next)) { setSheet(null); notify('番茄钟设置已更新') }
   }
 
-  const durations = current==='focus' && <div className="focus-length">
-    <small>{unsettled?'下轮专注':'专注时长'} · {timerSettings.focusMin} 分钟</small>
-    <div role="group" aria-label="常用专注时长">{[15,25,45,60].map(n=>
-      <button key={n} disabled={room.saving} aria-pressed={n===timerSettings.focusMin} onClick={()=>usePreset(n)}>{n} 分钟</button>
-    )}<button aria-label="自定义专注时长" aria-pressed={![15,25,45,60].includes(timerSettings.focusMin)}
-      onClick={()=>{changeMinutes(String(timerSettings.focusMin));setSheet({type:'minutes'})}}>自定义</button></div>
+  // Legacy long-break timers keep their old layout; count-up has no countdown presets.
+  const presetField = timer.mode==='long' ? null : current==='focus' ? 'focusMin' : current==='short' ? 'shortBreakMin' : null
+  const presets = presetField ? presetsFor(timerSettings,presetField) : []
+  const presetLabel = presetField==='focusMin' ? '专注' : '休息'
+  const durations = presetField && <div className="focus-length">
+    <small>{unsettled?'下轮'+presetLabel:presetLabel+'时长'} · {timerSettings[presetField]} 分钟</small>
+    <div role="group" aria-label={'常用'+presetLabel+'时长'}>{presets.map((n,i)=>
+      <button key={i} disabled={room.saving} aria-pressed={n===timerSettings[presetField]} onClick={()=>usePreset(n,presetField)}>{n} 分钟</button>
+    )}<button aria-label={'自定义'+presetLabel+'时长'} aria-pressed={!presets.includes(timerSettings[presetField])}
+      onClick={()=>{changeMinutes(String(timerSettings[presetField]));setSheet({type:'minutes',field:presetField})}}>自定义</button></div>
   </div>
 
   return <div className={`dr-page dr-focus-page dr-bg-${custom ? 'custom' : data.pomodoroBg}`} style={bgUrl ? { backgroundImage: `url("${bgUrl}")` } : undefined}>
@@ -130,8 +147,10 @@ export function Pomodoro({ onBack, onFeedback, onGoal, notify }) {
       <section className="dr-focus-summary"><div><span>今天已经认真了 <b>{formatMinutes(study.focusedMin)}</b></span><button onClick={() => onGoal(today)}>目标 {formatMinutes(study.targetMin)}<Settings2 size={11}/></button></div><div className="dr-progress-track"><span style={{ width: `${percent}%` }}/></div><footer><span><Timer size={12}/>× {study.pomodoroCount}<small>完成番茄</small></span><span>{room.people.partner.label}也专注了 {formatMinutes(study.partnerFocusedMin)}<Heart size={11}/></span></footer></section>
     </div>
     {sheet?.type === 'background' && <Sheet title="选一片喜欢的风景" subtitle="背景会加上柔光，让每一秒都清楚可见。" onClose={() => setSheet(null)}><input ref={imageInput} className="sr-only" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={upload} aria-label="上传番茄钟背景"/><button className="dr-upload-background" onClick={() => imageInput.current?.click()} disabled={uploading}><ImagePlus size={19}/>{uploading ? '正在收藏风景…' : '上传本地图片'}<span>{room.cloud?'自动压缩':'小于 1.5MB'}</span></button><div className="dr-background-options">{BG_PRESETS.map((background) => <button key={background.id} onClick={async () => { if (await changeBackground(background.id)) { setSheet(null); notify('专注的小风景已更换') } }} className={data.pomodoroBg === background.id ? 'active' : ''}><span className={`dr-background-swatch dr-bg-${background.id}`}>{background.id === data.pomodoroBg && <Check size={18}/>}</span>{background.label}</button>)}</div><button className="cancel-button" onClick={async () => { if (await changeBackground('default')) { setSheet(null); notify('已恢复粉白默认背景') } }}><RotateCcw size={13}/>恢复默认</button></Sheet>}
-    {sheet?.type==='minutes' && <Sheet title={unsettled?'下轮专注时长':'自定义专注时长'} onClose={()=>setSheet(null)}>
-      <form className="dr-form" onSubmit={e=>{e.preventDefault();if(+minutes===timerSettings.focusMin)setSheet(null);else usePreset(+minutes)}}>
+    {sheet?.type==='minutes' && <Sheet title={(unsettled?'下轮':'自定义')+(sheet.field==='focusMin'?'专注':'休息')+'时长'} onClose={()=>setSheet(null)}>
+      <form className="dr-form" onSubmit={e=>{e.preventDefault();const value=Number(minutes);
+        if(!Number.isInteger(value)||value<1||value>180)return
+        if(value===timerSettings[sheet.field])setSheet(null);else usePreset(value,sheet.field)}}>
         <label>时长（分钟）<input type="number" inputMode="numeric" required min={1} max={180} step={1} value={minutes} onChange={e=>changeMinutes(e.target.value)}/></label>
         <button className="primary-button" disabled={room.saving}>确定</button>
       </form></Sheet>}
@@ -141,6 +160,18 @@ export function Pomodoro({ onBack, onFeedback, onGoal, notify }) {
           {t.title}{t.durationMin?' · '+t.durationMin+' 分钟':''}{(selected?.id||'')===t.id && <Check size={14}/>}
         </button>)}</div></Sheet>}
     {sheet?.type === 'settings' && <Sheet title="按你的节奏，认真一会儿" subtitle={unsettled ? '本轮不变，下轮使用新时长（1–180 分钟）。' : '每轮 1–180 分钟，选择舒服的节奏。'} onClose={() => setSheet(null)}><form className="dr-form" onSubmit={saveSettings}><div className="dr-form-row">{Object.values(modes).map((item) => <label key={item.field}>{item.label}（分钟）<input type="number" inputMode="numeric" step={1} min={1} max={180} value={settings[item.field]} onChange={(event) => setSettings({ ...settings, [item.field]: event.target.value })} required/></label>)}</div>
+      {[['focusPresets','专注预设'],['breakPresets','休息预设']].map(([key,label])=>
+        <div className="dr-form-row" key={key} aria-label={label}>{[0,1,2].map(i=>
+          <label key={i}>{label} {i+1}
+            <input type="number" inputMode="numeric" min={1} max={180} step={1} required
+              value={settings[key]?.[i] ?? ''} onChange={e=>{
+                const index=i,value=e.target.value
+                setSettings(previous=>{
+                  const list=[...(previous[key]||[])];list[index]=value
+                  return {...previous,[key]:list}
+                })
+              }}/>
+          </label>)}</div>)}
       <label className="timer-goal-field">正向计时目标（分钟）
         <input type="number" min="0" max="1440" step="1" inputMode="numeric" placeholder="0" value={settings.countUpGoalMin ?? 0}
           onChange={e=>setSettings({...settings,countUpGoalMin:e.target.value})}/>
@@ -171,6 +202,7 @@ export function Pomodoro({ onBack, onFeedback, onGoal, notify }) {
           : '请保持网页打开。浏览器暂停后台运行时，返回页面会补提醒。'}</p>
         {room.uid && permission==='granted' && <PushSetting notificationsEnabled={settings.notificationsEnabled} onPermission={setPermission}/>}
       </div>
+      {settingsError && <p className="form-error" role="alert">{settingsError}</p>}
       <button className="primary-button" type="submit" disabled={asking}><Check size={16}/>保存番茄钟设置</button></form></Sheet>}
     {sheet?.type === 'reset' && <Sheet title="给这一轮画个小句号？" subtitle="重置会清空本轮计时，之前累计的专注时长会保留。" onClose={() => setSheet(null)}><button className="primary-button" onClick={async () => { if(await completeTimer(true, sheet.mode)) setSheet(null) }}>记录已专注时间并重置</button><button className="cancel-button" onClick={() => { resetTimer(sheet.mode); setSheet(null); notify('本轮已重置') }}>直接重置这一轮</button><button className="text-button dr-center" onClick={() => setSheet(null)}>继续留在这一刻</button></Sheet>}
   </div>
