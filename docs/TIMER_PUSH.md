@@ -1,4 +1,4 @@
-# 番茄钟与锁屏提醒
+# 锁屏提醒与手机提醒
 
 ## 使用和验收
 
@@ -11,10 +11,12 @@
 - 在有 HTTPS 的测试前端用自己的测试账号登录。iPhone / iPad 需要系统 16.4 或更高版本，在 Safari 用「分享 → 添加到主屏幕」，从主屏幕打开后再设置通知。普通 Safari 标签页锁屏后只能依靠回前台补提示。参见 [WebKit 的主屏幕 Web Push 说明](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/)。
 - 实机验收可用 1 分钟短休，避免增加专注时长。先确认没有进行中的计时，保存原设置，开启订阅，开始短休并锁屏。应收到休息结束通知。点通知应进入番茄钟，显示完成卡且不补响。复查暂停、重置或提前结束后原定时间不会再次推送，再恢复原设置。声音受系统音量、静音和专注模式影响。网络和系统调度会产生延迟。
 - 电脑的 localhost:5173 仅用于本地开发。手机需要能访问的 HTTPS 前端、对应的登录回调地址和正确的测试库配置。请勿用正式站登录测试空间。测试数据库不等于一个已部署的测试前端。
+- 「想你了」和问答页「戳一下」也能推到对方手机：在首页「站内提醒」弹层顶部打开「手机提醒」（默认开，按账号生效），再点「开启本机手机通知」授权本机。通知只有标题，不含消息正文或题目内容；点通知分别进入首页或对应题目。`morning`、`night`、训练留言仍只在站内显示。关掉开关后本机所有设备都不再收到这类推送，站内提醒不受影响。
+- 本机订阅与番茄钟「锁屏时也提醒」共用一份设备登记，两边都能开启；在番茄钟设置里取消勾选或退出登录会撤销订阅，此时回到「站内提醒」弹层重新开启即可。每类推送的队列、领取与回执彼此独立，互不影响番茄钟的结束提醒。
 
 ## 部署范围
 
-测试项目 `withU-test` 的编号是 `iwfxgceqlqkquqiiohry`，正式项目 `withU` 与它均已启用推送，勿重复执行。两个项目使用各自独立的密钥和订阅，不要混用或互相复制。下列步骤仅用于以后新增环境或排障重建；针对已完成 001–004 的旧环境，不能重跑初始化。GitHub Pages 只部署前端。
+测试项目 `withU-test` 的编号是 `iwfxgceqlqkquqiiohry`，正式项目 `withU` 与它均已启用番茄钟推送，勿重复执行。两个项目使用各自独立的密钥和订阅，不要混用或互相复制。**手机提醒（007/008 与 `notice-push`）尚未在这两个项目执行**，需按下文步骤 6 各做一次；先在 `withU-test` 实机验收，再由维护者在 `withU` 执行并验收。下列步骤仅用于以后新增环境或排障重建；针对已完成 001–004 的旧环境，不能重跑初始化。GitHub Pages 只部署前端。
 
 客户端继续写入 `study_sessions` 中本人的 `current` 记录。原有用户、空间、任务和截止时间共同用于同步，订阅仅保存在私有表。倒计时暂停、重置、提前结束后原截止时间失效。若隐藏的页面先自动结算，保留自然到期时间供调度读取。正计时只为设定了未来目标的会话安排推送。服务端只发送类型、会话 ID 和提醒类别，不包含任务标题、成员资料或记录正文。
 
@@ -67,17 +69,34 @@
    select count(*) as due_now from withu_private.due_timer_pushes;
    ```
 
+6. 启用手机提醒：先执行 [007_notice_push.sql](../supabase/migrations/007_notice_push.sql)（私有投递队列、`notifications` 插入触发器、领取与回执 RPC），部署 `notice-push` 函数，再执行 [008_notice_push_cron.sql](../supabase/migrations/008_notice_push_cron.sql)（调度函数与 `withu-notice-push` 定时任务）。每个脚本只执行一次，先确认同名表、函数、触发器与任务不存在。
+
+   ```sh
+   supabase db query --remote=<ref> --file supabase/migrations/007_notice_push.sql
+   supabase functions deploy notice-push --remote=<ref> --no-verify-jwt --use-api
+   supabase db query --remote=<ref> --file supabase/migrations/008_notice_push_cron.sql
+   ```
+
+   沿用本环境已有的 4 个 Edge Function Secret 与两枚 Vault 项，不新增密钥。`notice-push` 同样只接受带正确 `x-withu-cron` 的 POST，恒定时间比较；通知 TTL 为 600 秒。
+
+   ```sql
+   select j.jobname, j.active, j.schedule from cron.job j where j.jobname='withu-notice-push';
+   select count(*) as pending_notices from withu_private.notice_push_queue where delivered_at is null;
+   ```
+
 ## 运维与回退
 
-每 5 秒检查一次，仅有到期订阅时才发 HTTP 请求。每次最多领取 30 台设备，仅处理近 5 分钟到期的会话，每台设备同一轮最多尝试 4 次。通知 TTL 为 180 秒。收到 404 或 410 会清理失效订阅。若设备收不到消息，请检查权限、网络、项目配置、服务配额、函数状态及调度记录，避免导出设备端点或请求头。更换 VAPID 密钥对后需重新订阅。
+每 5 秒检查一次，仅有到期订阅时才发 HTTP 请求。番茄钟每次最多领取 30 台设备，仅处理近 5 分钟到期的会话，每台设备同一轮最多尝试 4 次，通知 TTL 为 180 秒。手机提醒每次最多领取 30 条队列行，仅处理 10 分钟内入队的提醒，每台设备每条提醒最多尝试 3 次，通知 TTL 为 600 秒，已投递记录保留 1 天。收到 404 或 410 会清理失效订阅。若设备收不到消息，请检查权限、网络、项目配置、服务配额、函数状态及调度记录，避免导出设备端点或请求头。更换 VAPID 密钥对后需重新订阅。
 
-需要暂停时只停本任务，保留历史与其他调度。恢复前先修复问题并确认任务没有重名。勿重复运行整个迁移。
+需要暂停时只停对应任务，保留历史与其他调度。恢复前先修复问题并确认任务没有重名。勿重复运行整个迁移。
 
 ```sql
--- 暂停
+-- 暂停 / 恢复番茄钟
 select cron.unschedule('withu-timer-push');
--- 恢复时单独执行
 select cron.schedule('withu-timer-push','5 seconds','select withu_private.dispatch_timer_push();');
+-- 暂停 / 恢复手机提醒
+select cron.unschedule('withu-notice-push');
+select cron.schedule('withu-notice-push','5 seconds','select withu_private.dispatch_notice_push();');
 ```
 
 旧版前端回退前先让双方结束正计时并同步。即使不启用云端推送，前台铃声、计时与回前台补提示仍可运行。

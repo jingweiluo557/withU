@@ -1,0 +1,106 @@
+-- Optional delivery of "miss" and "question" notices to the partner's devices.
+-- Reuses 005's private device subscriptions; scheduling and Vault live in 008.
+
+begin;
+
+create table withu_private.notice_push_queue (
+  space_id uuid not null,
+  user_id uuid not null,
+  notice_id text not null check(length(notice_id) between 1 and 120),
+  device uuid not null references withu_private.timer_devices(device) on delete cascade,
+  kind text not null check(kind in ('miss','question')),
+  sender_name text not null check(length(sender_name) between 1 and 24),
+  question_id text check(question_id is null or question_id ~ '^[A-Za-z0-9_-]{1,120}$'),
+  queued_at timestamptz not null default now(),
+  delivered_at timestamptz,
+  lease uuid,
+  attempts integer not null default 0,
+  retry_at timestamptz,
+  primary key(space_id,user_id,notice_id,device),
+  foreign key(space_id,user_id) references public.members(space_id,user_id) on delete cascade
+);
+create index notice_push_pending on withu_private.notice_push_queue(queued_at)
+  where delivered_at is null;
+alter table withu_private.notice_push_queue enable row level security;
+revoke all on withu_private.notice_push_queue from public,anon,authenticated;
+
+-- The notice row belongs to its sender; the recipient is the other member of the
+-- same space. Only the recipient's own account-level opt-out suppresses a push.
+create function withu_private.enqueue_notice_push() returns trigger
+language plpgsql security definer set search_path='' as $$
+declare
+  recipient uuid;
+  nick text;
+  disabled boolean;
+  kind text := new.payload->>'kind';
+begin
+  if kind not in ('miss','question') then return null; end if;
+  select m.user_id into recipient from public.members m
+    where m.space_id=new.space_id and m.user_id<>new.user_id;
+  if recipient is null then return null; end if;
+  select m.nickname into nick from public.members m
+    where m.space_id=new.space_id and m.user_id=new.user_id;
+  if nick is null then return null; end if;
+  select coalesce((s.payload->>'enabled')='false',false) into disabled
+    from public.user_settings s
+    where s.space_id=new.space_id and s.user_id=recipient and s.id='noticePush';
+  if disabled then return null; end if;
+  insert into withu_private.notice_push_queue
+    (space_id,user_id,notice_id,device,kind,sender_name,question_id)
+  select d.space_id,d.user_id,new.id,d.device,kind,nick,
+    case when kind='question' and new.payload->>'questionId' ~ '^[A-Za-z0-9_-]{1,120}$'
+      then new.payload->>'questionId' end
+  from withu_private.timer_devices d
+  where d.space_id=new.space_id and d.user_id=recipient
+  on conflict do nothing;
+  return null;
+end $$;
+revoke all on function withu_private.enqueue_notice_push() from public,anon,authenticated;
+create trigger notice_push_enqueue after insert on public.notifications
+  for each row execute function withu_private.enqueue_notice_push();
+
+create function public.claim_notice_pushes()
+returns table(device_id uuid, claim_id uuid, notice_id text, kind text,
+  question_id text, sender_name text, subscription jsonb)
+language sql security definer set search_path='' as $$
+  with batch as (
+    select q.* from withu_private.notice_push_queue q
+    where q.delivered_at is null and q.queued_at>now()-interval '10 minutes'
+      and q.attempts<3 and (q.retry_at is null or q.retry_at<=now())
+    order by q.queued_at limit 30 for update skip locked
+  )
+  update withu_private.notice_push_queue q set
+    lease=gen_random_uuid(), attempts=q.attempts+1,
+    retry_at=now()+interval '45 seconds'
+  from batch b
+  where q.space_id=b.space_id and q.user_id=b.user_id
+    and q.notice_id=b.notice_id and q.device=b.device
+  returning q.device,q.lease,q.notice_id,q.kind,q.question_id,q.sender_name,
+    (select d.subscription from withu_private.timer_devices d where d.device=q.device)
+$$;
+
+create function public.finish_notice_push(device_id uuid,claim_id uuid,result text) returns void
+language plpgsql security definer set search_path='' as $$
+begin
+  if result='expired' then
+    -- The subscription itself is gone: let the cascade remove queued rows.
+    -- Only the leased claim may retire a device.
+    delete from withu_private.timer_devices d
+      where d.device=device_id and exists(
+        select 1 from withu_private.notice_push_queue q
+        where q.device=d.device and q.lease=claim_id);
+  else
+    update withu_private.notice_push_queue set lease=null,
+      delivered_at=case when result='sent' then now() else delivered_at end,
+      retry_at=now()+interval '15 seconds'
+    where device=device_id and lease=claim_id;
+  end if;
+  delete from withu_private.notice_push_queue
+    where delivered_at is not null and delivered_at<now()-interval '1 day';
+end $$;
+
+revoke all on function public.claim_notice_pushes(),
+  public.finish_notice_push(uuid,uuid,text) from public,anon,authenticated;
+grant execute on function public.claim_notice_pushes(),
+  public.finish_notice_push(uuid,uuid,text) to service_role;
+commit;
