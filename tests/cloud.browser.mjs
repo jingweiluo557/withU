@@ -523,5 +523,13 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:160000}, asyn
     await click(p,'打开花园信箱')
     await expect(p.locator('.envelope')).toContainText('1 朵花')
   }
+  await a.route('**/version.json*',route=>route.fulfill({json:{buildTime:Number.MAX_SAFE_INTEGER}}),{times:1})
+  await a.reload()
+  const update=a.getByRole('button',{name:'更新页面'})
+  await expect(update).toBeVisible()
+  await update.click()
+  await a.waitForURL(url=>url.searchParams.has('update') && url.hash==='#/daily/garden')
+  await expect(a.locator('.capcount')).toBeVisible()
+  await expect(update).toHaveCount(0)
   assert.deepEqual(errors,[])
 })

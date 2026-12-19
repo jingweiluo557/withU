@@ -7,6 +7,20 @@ import {linkTraining} from '../src/lib/trainingLink.js'
 import {intervalMinutes,sleepRow,sleepEntry,validSleep,canSaveSleep,punchSleep} from '../src/lib/sleep.js'
 
 const day='2026-12-31',at=t=>+new Date(day+'T'+t),min=60000
+test('recovered overlap and later real minutes stay distinct and agree in both views',()=>{
+  const a=at('09:00'),b=at('10:00'),c=at('11:00')
+  const one=[{estimated:true,ranges:[[a+min,a+30*min],[b,b+min]]},{ranges:[[c,c+min]]}]
+  const two=[{ranges:[[a,a+30*min],[b,b+min],[c,c+min]]}]
+  for(const first of [true,false]){
+    const study=first?{sessions:one,partnerSessions:two}:{sessions:two,partnerSessions:one}
+    const d=gardenFor({days:{[day]:{study}}},{active:{}},first,c+min).current
+    assert.deepEqual(stats(d).minutes,[31,32,31])
+    assert.deepEqual(stats(d).flowers,[0,0,1])
+    assert.equal(d.partial[2],min)
+    assert.ok(d.records[0].parts.every(p=>p.estimated))
+    assert.ok(!d.runs.at(-1).estimated)
+  }
+})
 test('overlap, midnight, carry across month, automatic and two-party closures',()=>{
   const a=at('23:40'),b=a+60*min
   const log=[[0,a,b],[0,a+min,b],[1,a+25*min,b]]
