@@ -35,7 +35,6 @@ const tone=['香槟玫瑰','绯粉玫瑰','洋甘菊','勿忘我','向日葵','�
 const blade=(x,y,a,z,i)=>at(x,y,path('M0 0Q-9-6 0-18Q8-7 0 0',i%2?'var(--fern,#a2b878)':'var(--leaf,#78945f)'),z,a)
 const green='var(--petiole,#6b8e5a)'
 const heart=path('M0 5C-13-2-6-10 0-4C6-11 12-2 0 5','#dc837a')
-const today=d=>d.records.filter(r=>r.day===d.last)
 function bud(k){
  if(k===0||k===1||k===6){
   const [c,l,ink]=k===0?['#ffbc72','#ffe2ac','#c7824a']:k===1?['#ed8e8c','#ffc2b0','#bc6066']:['#baa0d2','#e7cdea','#8e72a1']
@@ -64,53 +63,6 @@ function shoot(k,h,lean,z,id,j){
 
  const head=id?'<g data-pos="'+j+'"><rect x="-15" y="-17" width="30" height="25" fill="transparent"/>'+use(id+'f'+k)+'</g>':blooms[k]
  return stem+leaf(.32,sign*58,.88,1)+leaf(.58,-sign*52,.76,0)+at(lean,-h,head,z,Math.max(-34,Math.min(34,lean*3.1+13*Math.cos(j))))
-}
-function vines(d,sprouts){
- const day=today(d)
- const trace='M60 65C116 57 87 154 150 154Q170 159 190 159'
- const onVine=x=>{
-  x=Math.min(x,380-x)
-  if(x>=150)return 159-5*((x-190)/40)**2
-  const bez=(t,a,b,c,d)=>a*(1-t)**3+3*b*t*(1-t)**2+3*c*t*t*(1-t)+d*t**3
-  let l=0,r=1
-  for(let j=0;j<18;j++){const t=(l+r)/2;if(bez(t,60,116,87,150)<x)l=t;else r=t}
-  return bez((l+r)/2,65,57,154,154)
- }
- let out=''
- for(let side=0;side<2;side++){
-  // Only the main stem is clipped. A curling tendril must not appear detached
-  // just because its free end bends back across the advancing tip.
-  const leafAt=(x,art)=>'<g class="vine-leaf" style="--root:'+x+'">'+art+'</g>'
-  let s=leafAt(106,at(106,onVine(106),swish('M0 0q-11 7-2 15q10 7 10-2q-1-4-5-1','var(--stem)',1)))
-    +leafAt(139,at(139,onVine(139),swish('M0 0q8 7 1 12q-8 4-7-3','var(--stem)',1)))
-  ;[[84,-54],[94,106],[101,-91],[111,6],[126,-116],[139,-12],[151,-135],[169,-52],[182,-135]].forEach(([x,r],j)=>s+=leafAt(x,blade(x,onVine(x),r,.46+j%3*.1,j)))
-  let branch=''
-  if(sprouts[side]){
-   const clip='pair-growth-'+side
-   branch='<g class="vine-arm" style="--tip:var(--tip-'+side+')">'
-     +'<defs><clipPath id="'+clip+'"><rect class="tip-window" width="194" height="180"/></clipPath></defs>'
-     +'<g class="joining" clip-path="url(#'+clip+')">'+swish(trace,'var(--stem)',1.7)+'</g>'+s+'</g>'
-  }
-  else branch='<path d="M63 63Q87 74 109 63" stroke="#d59591" stroke-width="1.35" stroke-dasharray="2 6" fill="none"/>'+star(98,65,.68)
-  out+=side?group('translate(380 0) scale(-1 1)',branch):branch
- }
- const flower=(b,x,h,a,size,index,y=onVine(x))=>at(x,y,'<g data-vine-bloom="'+b.k+'" class="twig" style="--lag:-'+(index*.6)+'s">'+shoot(b.k,h,a,size,null,index)+'</g>')
-
- for(const side of [0,1]){
-  const solo=day.filter(b=>b.type===side)
-  solo.forEach((b,j)=>{
-   const t=(j+1)/(solo.length+1),dir=side?-1:1
-   const x=91+47*t
-   out+=flower(b,side?380-x:x,j%2?16:11,dir*(j%2?4:-6),solo.length>8?.42:.55,j+side)
-  })
- }
- const shared=day.filter(b=>b.type===2).reverse()
- const spread=shared.length>5?shared.map((_,j)=>104*(j/(shared.length-1)-.5)):shared.length===1?[0]:shared.length===2?[-13,13]:[0,-25,25,-51,51]
- shared.forEach((b,j)=>{
-  const offset=spread[j],x=190+offset
-  out+=flower(b,x,j===0?17:j%2?14:19,j===0?2:Math.sign(offset)*4,shared.length>8?.44:j===0?.65:.53,j+4)
- })
- return out
 }
 function letterbox(){
  const ink='#91594a'
@@ -284,7 +236,7 @@ function sprout(m){
  }
 
 export {countByKind,artIcon,words,tone,postBox,sprout,field}
-export const vineArt=(d,sprouts)=>draw('0 0 380 180',vines(d,sprouts),'w-vine')
+export {blade,shoot,star}
 
 export function listenGarden(host,onPick,mail){
  const lowMotion=matchMedia('(prefers-reduced-motion: reduce)')

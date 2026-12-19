@@ -226,8 +226,62 @@ test('only overlap joins the vines, separate sessions keep their own roses',asyn
     await expect(pair.locator('.twig')).toHaveCount(overlap<0?0:overlap===30?1:2)
     if(overlap===30)expect(Number(await pair.locator('.twig').getAttribute('data-vine-bloom'))).toBeGreaterThan(1)
     await expect(pair.locator('.home-vines')).toHaveAttribute('data-joined',String(overlap>0))
-    await expect.poll(()=>pair.locator('.tip-window').evaluateAll(nodes=>nodes.map(n=>Math.round(parseFloat(getComputedStyle(n).width))))).toEqual(
-      overlap<0?[130]:overlap>0?[194,194]:[158,158])
+    // At 12 minutes the two sides of a solo vine are still growing.
+    // Completed solo vines curl back, while shared ones meet under the heart.
+    const paths=await pair.locator('.joining').evaluateAll(arms=>arms.map(arm=>
+      [...arm.querySelectorAll('.vine-path')].map(p=>Number(p.getAttribute('stroke-dashoffset')))))
+    if(overlap<0){
+      expect(paths[0]).toHaveLength(3)
+      expect(paths[0][1]).toBeCloseTo(.396)
+      expect(paths[0][2]).toBeCloseTo(.396)
+    }else{
+      expect(paths).toEqual([[0,0,0,0],[0,0,0,0]])
+      const tips=await pair.locator('.joining').evaluateAll(arms=>arms.map(arm=>{
+        const p=[...arm.querySelectorAll('.vine-path')].at(-1)
+        return p.getPointAtLength(p.getTotalLength()).matrixTransform(p.getScreenCTM()).x
+      }))
+      expect(tips[0]>tips[1]).toBe(overlap>0)
+    }
     await pair.screenshot({path:'outputs/home-growth-'+overlap+'.png',animations:'disabled'})
   }
+})
+
+test('window vines follow the original frame through resizes and leave the day count clear',async({page})=>{
+  await page.goto('/daily/study')
+  await page.getByRole('checkbox',{name:/背单词/}).click()
+  await page.clock.setFixedTime(new Date('2026-12-15T16:00:00+08:00'))
+  await page.evaluate(()=>{
+    const key='with-u.daily.v1',data=JSON.parse(localStorage.getItem(key))
+    const study=data.days['2026-12-15'].study
+    const at=m=>Date.parse('2026-12-15T06:00:00+08:00')+m*60000
+    study.sessions=[{id:'a',ranges:[[at(0),at(180)]]}]
+    study.partnerSessions=[{id:'b',ranges:[[at(90),at(270)]]}]
+    localStorage.setItem(key,JSON.stringify(data))
+  })
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto('/')
+  const pair=page.locator('.sleep-pair')
+  await expect(pair.locator('.twig')).toHaveCount(9)
+  for(const width of [430,320,375]){
+    await page.setViewportSize({width,height:800})
+    await expect.poll(()=>pair.evaluate(el=>{
+      const svg=el.querySelector('.w-vine')
+      return Math.abs(svg.viewBox.baseVal.width-el.getBoundingClientRect().width)
+    })).toBeLessThan(1)
+    const layout=await pair.evaluate(el=>{
+      const days=el.querySelector('.days-pill strong').getBoundingClientRect()
+      const petals=[...el.querySelectorAll('.twig>g:last-child')].map(g=>g.getBoundingClientRect())
+      const roots=[...el.querySelectorAll('.joining')].map((arm,i)=>{
+        const p=arm.querySelector('path')
+        const start=p.getPointAtLength(0).matrixTransform(p.getScreenCTM())
+        const cat=el.querySelectorAll('.sleep-face')[i].getBoundingClientRect()
+        return start.x>=cat.left && start.x<=cat.right && start.y>=cat.top && start.y<=cat.bottom
+      })
+      return {roots,clear:petals.every(p=>p.width>0 && (p.right<=days.left||p.left>=days.right||p.bottom<=days.top||p.top>=days.bottom))}
+    })
+    expect(layout).toEqual({roots:[true,true],clear:true})
+    await pair.screenshot({path:'outputs/along-frame-'+width+'.png'})
+  }
+  await pair.locator('.garden-entry').click()
+  await expect(page.locator('.capcount')).toContainText('9 朵')
 })

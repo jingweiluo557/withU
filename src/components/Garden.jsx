@@ -7,7 +7,7 @@ import {navigate} from '../hooks/useAppRoute.js'
 import {gardenFor,stats,stamp} from '../lib/garden.js'
 import {duration} from '../lib/planner.js'
 import {clockText} from '../lib/sleep.js'
-import {artIcon,countByKind,field,listenGarden,postBox,sprout,tone,vineArt,words} from './gardenArt.js'
+import {artIcon,countByKind,field,listenGarden,postBox,sprout,tone,words} from './gardenArt.js'
 import './garden.css'
 
 export function useBook(){
@@ -34,23 +34,6 @@ function Art({html,cls}){
   return <span className={cls} dangerouslySetInnerHTML={{__html:html}}/>
 }
 
-export function HomeVines({book,together,growing}){
-  const {current:d,today,me}=book
-  const time=[0,0,0]
-  for(const r of d.runs) if(r.day===today)time[r.type]+=r.b-r.a
-  // Garden artwork is always in room order. Mirror once for the guest.
-  const joint=together || time[2]>0
-  // Even two long solo sessions leave a gap. Only real overlap closes it.
-  const tips=[0,1].map(i=>{
-    if(joint)return 194
-    if(!time[i] && !growing[i===me?0:1])return 0
-    const bloomed=d.records.some(b=>b.day===today && b.type===i)
-    return bloomed?158:112+46*Math.min(1,time[i]/1800000)
-  })
-  const html=vineArt(d,tips.map(Boolean)).replace('<svg ','<svg preserveAspectRatio="none" ')
-  return <span aria-hidden="true" className={'home-vines'+(me?' mirrored':'')}
-    data-empty={!tips.some(Boolean)} data-joined={joint} style={{'--tip-0':tips[0],'--tip-1':tips[1]}} dangerouslySetInnerHTML={{__html:html}}/>
-}
 
 export function GardenEntry({book,together}){
   const {current:d,today,letters}=book
