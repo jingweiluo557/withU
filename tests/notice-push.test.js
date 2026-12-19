@@ -51,6 +51,7 @@ test('notice pushes are queued only for the partner and only for miss/question',
   await assert.rejects(notice('n1','miss'),/STALE_OR_FORBIDDEN/)
   assert.equal((await queue()).length,1)
   await notice('n2','question',{questionId:'42'})
+  await notice('legacy',undefined)
   for(const kind of ['morning','night','fitness-comment']) await notice('n-'+kind,kind)
   assert.equal((await queue()).length,2)
   const rows=await queue()
@@ -70,19 +71,26 @@ test('notice pushes are queued only for the partner and only for miss/question',
   assert.equal((await queue()).filter(row=>row.delivered_at).length,1)
 
   // Account-level opt-out belongs to the recipient and defaults to on.
+  await notice('waiting','miss')
   await rpc(db,bob,'space_commit',{changes:[{table:'user_settings',id:'noticePush',payload:{enabled:false}}]})
   await notice('n3','miss')
-  assert.equal((await queue()).length,2)
+  assert.equal((await queue()).length,1)
+  assert.ok((await queue())[0].delivered_at)
+  assert.equal((await claim()).length,0)
   await db.exec('reset role')
   await db.query("update public.user_settings set payload='{\"enabled\":true}' where id='noticePush'")
   await db.exec('set role authenticated')
   await notice('n4','miss')
+  await notice('stale','question')
+  const nextBatch=await claim()
+  const fresh=nextBatch.find(row=>row.notice_id==='n4')
+  assert.ok(fresh && nextBatch.some(row=>row.notice_id==='stale'))
   assert.equal((await queue()).length,3)
 
   // Old notices, exhausted attempts and expired devices drop out of the queue.
   await db.exec('reset role')
-  await db.query("update withu_private.notice_push_queue set attempts=3 where notice_id='n4'")
-  await db.query("update withu_private.notice_push_queue set queued_at=now()-interval '11 minutes' where notice_id='n2'")
+  await db.query("update withu_private.notice_push_queue set attempts=3, retry_at=null where notice_id='n4'")
+  await db.query("update withu_private.notice_push_queue set retry_at=null, queued_at=now()-interval '11 minutes' where notice_id='stale'")
   await db.exec('set role authenticated')
   assert.equal((await claim()).length,0)
   const device=batch[1].device_id
@@ -90,6 +98,8 @@ test('notice pushes are queued only for the partner and only for miss/question',
   await finish(device,'00000000-0000-4000-8000-000000000009','expired')
   assert.equal((await queue()).some(row=>row.device===device),true)
   await finish(device,batch[1].claim_id,'expired')
+  assert.equal((await queue()).some(row=>row.device===device),true)
+  await finish(device,fresh.claim_id,'expired')
   assert.equal((await queue()).some(row=>row.device===device),false)
 })
 

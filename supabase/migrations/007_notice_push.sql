@@ -34,11 +34,11 @@ declare
   disabled boolean;
   kind text := new.payload->>'kind';
 begin
-  if kind not in ('miss','question') then return null; end if;
+  if kind is null or kind not in ('miss','question') then return null; end if;
   select m.user_id into recipient from public.members m
     where m.space_id=new.space_id and m.user_id<>new.user_id;
   if recipient is null then return null; end if;
-  select m.nickname into nick from public.members m
+  select btrim(m.nickname) into nick from public.members m
     where m.space_id=new.space_id and m.user_id=new.user_id;
   if nick is null then return null; end if;
   select coalesce((s.payload->>'enabled')='false',false) into disabled
@@ -59,6 +59,20 @@ revoke all on function withu_private.enqueue_notice_push() from public,anon,auth
 create trigger notice_push_enqueue after insert on public.notifications
   for each row execute function withu_private.enqueue_notice_push();
 
+-- Turning reminders back on must not replay pending or failed deliveries.
+-- Already dispatched notifications cannot be recalled from the push service.
+create function withu_private.clear_pending_notices() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+  delete from withu_private.notice_push_queue q
+    where q.space_id=new.space_id and q.user_id=new.user_id and q.delivered_at is null;
+  return null;
+end $$;
+revoke all on function withu_private.clear_pending_notices() from public,anon,authenticated;
+create trigger notice_push_opt_out after insert or update on public.user_settings
+  for each row when (new.id='noticePush' and new.payload->>'enabled'='false')
+  execute function withu_private.clear_pending_notices();
+
 create function public.claim_notice_pushes()
 returns table(device_id uuid, claim_id uuid, notice_id text, kind text,
   question_id text, sender_name text, subscription jsonb)
@@ -67,6 +81,9 @@ language sql security definer set search_path='' as $$
     select q.* from withu_private.notice_push_queue q
     where q.delivered_at is null and q.queued_at>now()-interval '10 minutes'
       and q.attempts<3 and (q.retry_at is null or q.retry_at<=now())
+      and not exists(select 1 from public.user_settings s
+        where s.space_id=q.space_id and s.user_id=q.user_id and s.id='noticePush'
+          and s.payload->>'enabled'='false')
     order by q.queued_at limit 30 for update skip locked
   )
   update withu_private.notice_push_queue q set
@@ -96,7 +113,7 @@ begin
     where device=device_id and lease=claim_id;
   end if;
   delete from withu_private.notice_push_queue
-    where delivered_at is not null and delivered_at<now()-interval '1 day';
+    where coalesce(delivered_at,queued_at)<now()-interval '1 day';
 end $$;
 
 revoke all on function public.claim_notice_pushes(),

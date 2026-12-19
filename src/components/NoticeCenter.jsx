@@ -40,11 +40,11 @@ export function NoticeCenter({home=false,notify,partnerState,activity,now=Date.n
   const noticePush=room.rows?.user_settings.find(r=>r.id==='noticePush')?.payload
   const accountPush=noticePush?.enabled!==false
   useEffect(()=>{
-    if(!room.cloud)return
+    if(!room.cloud || !open || deviceBusy)return
     let active=true
     verifyPush(room.uid).then(value=>{if(active)setDeviceOn(value)}).catch(()=>{})
     return ()=>{active=false}
-  },[room.cloud,room.uid,open])
+  },[room.cloud,room.uid,open,deviceBusy])
   async function togglePush(){
     if(accountBusy||room.saving)return
     setAccountBusy(true);setHint('')
@@ -109,7 +109,7 @@ export function NoticeCenter({home=false,notify,partnerState,activity,now=Date.n
       {room.cloud && <div className="cloud-list notice-push">
         <div className="notice-push-card">
           <span className="note-art" aria-hidden="true"><Smartphone size={19}/></span>
-          <div className="notice-push-text"><b>手机提醒</b><small>想你了、戳一下，也能推到手机上</small></div>
+          <div className="notice-push-text"><b>手机提醒</b><small>想念和问答提醒 · 所有已订阅设备</small></div>
           <button className={`notice-push-switch ${accountPush?'on':''}`} role="switch"
             aria-checked={accountPush} aria-label="手机提醒开关" disabled={accountBusy||room.saving}
             onClick={togglePush}><span/></button>
@@ -118,7 +118,7 @@ export function NoticeCenter({home=false,notify,partnerState,activity,now=Date.n
           {deviceBusy?'正在开启…':'开启本机手机通知'}
         </button>}
         {hint && <p role="status">{hint}</p>}
-        <p className="notice-push-note">与番茄钟「锁屏时也提醒」共用本机订阅；在那边关闭后，可在这里重新开启。</p>
+        <p className="notice-push-note">{!accountPush?'已关闭，不影响番茄钟和站内消息。':deviceOn?'本机已订阅，锁屏只显示昵称和提醒类型。':'本机尚未订阅。开启后与番茄钟共用本机订阅。'}</p>
       </div>}
       <ul className="cloud-list pair-inbox">
         {inbox.map(({id,payload:p,updated_at})=>{

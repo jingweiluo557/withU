@@ -10,6 +10,9 @@ declare
   base_url text;
   cron_secret text;
 begin
+  -- Expired retries also need cleanup when no new messages arrive.
+  delete from withu_private.notice_push_queue
+    where coalesce(delivered_at,queued_at)<now()-interval '1 day';
   if not exists(select 1 from withu_private.notice_push_queue q
     where q.delivered_at is null and q.queued_at>now()-interval '10 minutes'
       and q.attempts<3 and (q.retry_at is null or q.retry_at<=now())) then return; end if;
