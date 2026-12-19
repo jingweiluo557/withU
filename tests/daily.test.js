@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { initialDailyRecords } from '../src/data/dailyMock.js'
 import { periodDayType, periodSummary } from '../src/lib/cycle.js'
-import { changeDay, createTimer, finishTimer, getDay, remainingSeconds, restoreDaily, shiftDate, studyTrend, weightInRange } from '../src/lib/daily.js'
+import { changeDay, createTimer, finishTimer, getDay, normalizePresets, presetsFor, remainingSeconds, restoreDaily, shiftDate, studyTrend, weightInRange } from '../src/lib/daily.js'
 
 const now = new Date('2026-12-15T10:00:00+08:00').getTime()
 const settings = { focusMin: 25, shortBreakMin: 5, longBreakMin: 15, autoComplete: true }
@@ -79,4 +79,29 @@ test('period summary and prediction use recorded dates and the chosen cycle', ()
   assert.equal(periodDayType(period, '2026-12-14', '2026-12-15'), 'recorded')
   assert.equal(periodDayType(period, '2027-01-11', '2026-12-15'), 'predicted')
   assert.equal(periodDayType(period, '2027-01-18', '2026-12-15'), '')
+})
+
+test('pomodoro presets default, restore old data and fall back without rejecting the record', () => {
+  assert.deepEqual(initialDailyRecords.pomodoroSettings.focusPresets, [15,25,45])
+  assert.deepEqual(initialDailyRecords.pomodoroSettings.breakPresets, [5,10,15])
+  const old = { ...initialDailyRecords, pomodoroSettings: { focusMin:25, shortBreakMin:5, longBreakMin:15, autoComplete:false, soundEnabled:true } }
+  const restored = restoreDaily(JSON.stringify(old))
+  assert.equal(restored.pomodoroSettings.focusMin, 25)
+  assert.deepEqual(restored.pomodoroSettings.focusPresets, [15,25,45])
+  assert.deepEqual(restored.pomodoroSettings.breakPresets, [5,10,15])
+  const broken = { ...initialDailyRecords, pomodoroSettings: { ...old.pomodoroSettings, focusPresets:[45,15,'x'], breakPresets:[10] } }
+  const fixed = restoreDaily(JSON.stringify(broken))
+  assert.deepEqual(fixed.pomodoroSettings.focusPresets, [15,25,45])
+  assert.deepEqual(fixed.pomodoroSettings.breakPresets, [5,10,15])
+  assert.equal(fixed.pomodoroSettings.shortBreakMin, 5)
+})
+
+test('presetsFor returns a sorted copy and createTimer uses the chosen length', () => {
+  const custom = { ...settings, focusPresets:[45,15,25], breakPresets:[15,5,10] }
+  assert.deepEqual(presetsFor(custom,'focusMin'), [15,25,45])
+  assert.deepEqual(presetsFor(custom,'shortBreakMin'), [5,10,15])
+  assert.deepEqual(presetsFor(custom,'longBreakMin'), [])
+  assert.deepEqual(normalizePresets([1,181,3],[1,2,3]), [1,2,3])
+  assert.equal(createTimer({ ...settings, focusMin:45 },'focus','',now).totalSec, 45*60)
+  assert.equal(createTimer({ ...settings, shortBreakMin:10 },'short','',now).totalSec, 10*60)
 })

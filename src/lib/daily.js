@@ -7,6 +7,18 @@ export const BACKGROUND_STORAGE_KEY = 'pomodoro_bg'
 export const MEALS = [{ id: 'breakfast', label: '早餐' }, { id: 'lunch', label: '午餐' }, { id: 'dinner', label: '晚餐' }]
 export const TIMER_MODES = { focus: { label: '专注', field: 'focusMin' }, short: { label: '休息', field: 'shortBreakMin' }, long: { label: '休息', field: 'longBreakMin' } }
 export const BG_PRESETS = [{ id: 'default', label: '粉白日常' }, { id: 'clouds', label: '治愈云朵' }, { id: 'forest', label: '森林来信' }, { id: 'night', label: '晚安星空' }]
+export const DEFAULT_FOCUS_PRESETS = [15,25,45]
+export const DEFAULT_BREAK_PRESETS = [5,10,15]
+export const PRESET_KEYS = { focusMin:'focusPresets', shortBreakMin:'breakPresets' }
+// Old records may lack the preset arrays; fall back without rejecting the whole record.
+export function normalizePresets(value, fallback) {
+  return Array.isArray(value) && value.length===3 && value.every(n=>Number.isInteger(n) && n>=1 && n<=180)
+    ? [...value].sort((a,b)=>a-b) : [...fallback]
+}
+export function presetsFor(settings, field) {
+  const key=PRESET_KEYS[field]
+  return key ? normalizePresets(settings?.[key], field==='focusMin'?DEFAULT_FOCUS_PRESETS:DEFAULT_BREAK_PRESETS) : []
+}
 export const getDay = (state, date) => state.days[date] || createEmptyDay()
 export const shiftDate = (key, amount) => { const date = parseDate(key); date.setDate(date.getDate() + amount); return dateKey(date) }
 export const daysBetween = (start, end) => Math.round((parseDate(end) - parseDate(start)) / 86400000)
@@ -129,7 +141,11 @@ export function restoreDaily(serialized, background) {
         ? timer.mode==='focus' && Number.isFinite(timer.elapsedMs) && timer.elapsedMs>=0 && (!timer.running || Number.isFinite(timer.startedAt))
         : timer.totalSec > 0 && (!timer.running || Number.isFinite(timer.endsAt)))
     if (!validDays || !validWeight || !validPeriod || !validSettings || !validTimer || !Array.isArray(value.creditedSessions) || !value.creditedSessions.every((id) => typeof id === 'string')) return initialDailyRecords
-    return { ...value, pomodoroBg: isBackground(background) ? background : isBackground(value.pomodoroBg) ? value.pomodoroBg : 'default' }
+    return { ...value,
+      pomodoroSettings: { ...value.pomodoroSettings,
+        focusPresets: normalizePresets(value.pomodoroSettings.focusPresets, DEFAULT_FOCUS_PRESETS),
+        breakPresets: normalizePresets(value.pomodoroSettings.breakPresets, DEFAULT_BREAK_PRESETS) },
+      pomodoroBg: isBackground(background) ? background : isBackground(value.pomodoroBg) ? value.pomodoroBg : 'default' }
   } catch { return initialDailyRecords }
 }
 
