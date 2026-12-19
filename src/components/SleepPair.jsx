@@ -1,4 +1,5 @@
-import { HomeVines, GardenEntry } from './Garden.jsx'
+import { GardenEntry } from './Garden.jsx'
+import { HomeVines, frameCurve } from './HomeVines.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, Heart, MoonStar, Sun, Undo2 } from 'lucide-react'
 import { Avatar, useSpace } from '../context/SpaceContext.jsx'
@@ -239,7 +240,7 @@ export function SleepPair({children,book}) {
         <div className={'days-pill'+(together?' growing':'')}>
           <svg className="day-flourish" viewBox="0 0 160 102" aria-hidden="true" fill="none" strokeLinecap="round">
             {['','translate(160 0) scale(-1 1)'].map(t=><g key={t} transform={t}>
-              <path d="M71 90C46 86 13 68 12 41C11 19 30 6 49 10" stroke="currentColor" strokeWidth="1.1"/>
+              <path d={frameCurve} stroke="currentColor" strokeWidth="1.1"/>
               <path d="M17 23Q6 36 14 55M28 78Q43 88 60 90" stroke="currentColor" opacity=".55"/>
               <path d="M31 11q-7 0-10-6 7 0 10 6M32 11q-1-8 6-10 0 6-6 10" fill="currentColor"/>
               <path d="M11 61q0 5-4 6 4 0 4 5 1-5 5-5-4-1-5-6" fill="#dfaf6b"/>

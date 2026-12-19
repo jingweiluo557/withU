@@ -368,6 +368,11 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:160000}, asyn
   await expect(b.locator('.online-dot')).toHaveCount(2)
   await expect(b.locator('.send-heart')).toHaveText('想你了')
   await expect(b.locator('[data-owner=me] .activity-status')).toHaveCount(0)
+  await expect.poll(()=>b.locator('.home-vines.mirrored .joining:first-of-type .vine-path').first().evaluate(path=>{
+    const root=path.getPointAtLength(0).matrixTransform(path.getScreenCTM())
+    const cat=document.querySelector('[data-owner=partner] .sleep-face').getBoundingClientRect()
+    return root.x>=cat.left && root.x<=cat.right
+  })).toBe(true)
   await snap(b,'partner-focus')
   await click(a,'暂停一下')
   await expect(other).toContainText('已暂停',{timeout:13000})
@@ -390,6 +395,7 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:160000}, asyn
   await go(b,'')
   await expect(b.locator('.focus-sprouts')).toBeVisible()
   await expect(b.locator('.home-vines.mirrored')).toHaveCount(1)
+  await expect(b.locator('.home-vines[data-joined="true"] .joining')).toHaveCount(2)
   await expect(b.locator('.home-bloom')).toContainText('一起发芽啦')
   await snap(b,'together-focus')
   await go(b,'daily/focus')
