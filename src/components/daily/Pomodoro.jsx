@@ -12,6 +12,9 @@ import { dateKey } from '../../lib/diary.js'
 import { Sheet } from '../Sheet.jsx'
 import { DailyHeader } from './DailyShared.jsx'
 
+// Older saved timers can still finish a long break. New rounds use one break setting.
+const modes = {focus:TIMER_MODES.focus, short:TIMER_MODES.short}
+
 export function Pomodoro({ onBack, onFeedback, onGoal, notify }) {
   const { data, timerSettings, getDay, toggleTask, previewBell, startTimer, pauseTimer, resetTimer, completeTimer, linkTask, setPomodoroSettings, setBackground } = useDaily()
   const {fitness}=useFitness()
@@ -94,7 +97,7 @@ export function Pomodoro({ onBack, onFeedback, onGoal, notify }) {
   async function saveSettings(event) {
     event.preventDefault()
     const next = { ...settings, countUpGoalMin:Number(settings.countUpGoalMin || 0) }
-    for (const item of Object.values(TIMER_MODES)) next[item.field] = Number(next[item.field])
+    for (const item of Object.values(modes)) next[item.field] = Number(next[item.field])
     if (await setPomodoroSettings(next)) { setSheet(null); notify('番茄钟设置已更新') }
   }
 
@@ -113,7 +116,7 @@ export function Pomodoro({ onBack, onFeedback, onGoal, notify }) {
         <button aria-pressed={!up} onClick={()=>up && chooseMode('focus')}>倒计时</button>
         <button aria-pressed={up} onClick={()=>chooseMode('up')}>正向计时</button>
       </div>
-      {!up && <div className="dr-timer-modes" role="group" aria-label="番茄钟模式">{Object.entries(TIMER_MODES).map(([id, item]) => <button key={id} className={id === timer.mode ? 'active' : ''} onClick={() => chooseMode(id)} aria-pressed={id === timer.mode}>{item.label}<span>{timerSettings[item.field]}分钟</span></button>)}</div>}
+      {!up && <div className="dr-timer-modes" role="group" aria-label="番茄钟模式">{Object.entries(modes).map(([id, item]) => <button key={id} className={id === current ? 'active' : ''} onClick={() => chooseMode(id)} aria-pressed={id === current}>{item.label}<span>{id===current && timer.mode==='long' ? timer.totalSec/60 : timerSettings[item.field]}分钟</span></button>)}</div>}
       <div className={`dr-timer-dial ${timer.running ? 'running' : ''}`}><svg viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="108" fill="#fffbf7b5" stroke="#ead8d1" strokeWidth="3"/><circle cx="120" cy="120" r="108" fill="none" stroke="#c8949e" strokeWidth="4" strokeLinecap="round" strokeDasharray={2 * Math.PI * 108} strokeDashoffset={2 * Math.PI * 108 * (1 - ratio)} transform="rotate(-90 120 120)"/><path d="m116 14 4 4 4-4" stroke="#d4b1a6" fill="none" strokeWidth="1.2"/></svg><div><Timer size={21} strokeWidth={1.25}/><span className="dr-timer-caption">{timer.status === 'completed' ? '这一段，已好好完成' : timer.running ? `${mode.label}中` : timer.status === 'paused' ? '暂停一下，也没关系' : '准备好，慢慢开始'}</span><strong role="timer" aria-label={up?"番茄钟已用时间":"番茄钟剩余时间"}>{time}</strong><Heart size={12}/></div></div>
       {!unsettled && durations}
       {timer.mode==='focus' && <button className="task-picker" aria-label="关联今日任务" disabled={unsettled} onClick={()=>setSheet({type:'picker'})}>
@@ -137,7 +140,7 @@ export function Pomodoro({ onBack, onFeedback, onGoal, notify }) {
         <button key={t.id} disabled={room.saving} aria-pressed={(selected?.id||'')===t.id} onClick={async()=>{if(await linkTask(t.id))setSheet(null)}}>
           {t.title}{t.durationMin?' · '+t.durationMin+' 分钟':''}{(selected?.id||'')===t.id && <Check size={14}/>}
         </button>)}</div></Sheet>}
-    {sheet?.type === 'settings' && <Sheet title="按你的节奏，认真一会儿" subtitle={unsettled ? '本轮不变，下轮使用新时长（1–180 分钟）。' : '每轮 1–180 分钟，选择舒服的节奏。'} onClose={() => setSheet(null)}><form className="dr-form" onSubmit={saveSettings}><div className="dr-form-row dr-three-fields">{Object.values(TIMER_MODES).map((item) => <label key={item.field}>{item.label}（分钟）<input type="number" inputMode="numeric" step={1} min={1} max={180} value={settings[item.field]} onChange={(event) => setSettings({ ...settings, [item.field]: event.target.value })} required/></label>)}</div>
+    {sheet?.type === 'settings' && <Sheet title="按你的节奏，认真一会儿" subtitle={unsettled ? '本轮不变，下轮使用新时长（1–180 分钟）。' : '每轮 1–180 分钟，选择舒服的节奏。'} onClose={() => setSheet(null)}><form className="dr-form" onSubmit={saveSettings}><div className="dr-form-row">{Object.values(modes).map((item) => <label key={item.field}>{item.label}（分钟）<input type="number" inputMode="numeric" step={1} min={1} max={180} value={settings[item.field]} onChange={(event) => setSettings({ ...settings, [item.field]: event.target.value })} required/></label>)}</div>
       <label className="timer-goal-field">正向计时目标（分钟）
         <input type="number" min="0" max="1440" step="1" inputMode="numeric" placeholder="0" value={settings.countUpGoalMin ?? 0}
           onChange={e=>setSettings({...settings,countUpGoalMin:e.target.value})}/>

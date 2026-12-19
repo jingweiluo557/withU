@@ -1,7 +1,7 @@
-import { appLink, followAppLink } from '../hooks/useAppRoute.js'
+import { NoticeCenter } from './NoticeCenter.jsx'
 import { GenderField } from './GenderField.jsx'
 import { useRef, useState } from 'react'
-import { Bell, Copy, Heart, ImagePlus, LogOut, RefreshCw, Settings, Trash2 } from 'lucide-react'
+import { Copy, Heart, ImagePlus, LogOut, RefreshCw, Settings, Trash2 } from 'lucide-react'
 import { useImage, useSpace, Avatar } from '../context/SpaceContext.jsx'
 import { dateKey } from '../lib/diary.js'
 import { uploadImage, removeImage } from '../services/media.js'
@@ -34,8 +34,6 @@ export function SpaceTools({notify,home=false}) {
   const [error,fail]=useState('')
   const {me,partner}=room.people
   const canInvite=me.role==='owner' && !partner.user_id
-  const messages=room.rows.notifications.filter(r=>r.user_id!==room.uid).reverse()
-  const last=room.rows.user_settings.find(r=>r.id==='lastNotice')?.payload.id
   async function action(fn) {
     if(busy)return
     wait(true);fail('')
@@ -53,8 +51,7 @@ export function SpaceTools({notify,home=false}) {
       set('');notify('资料已更新 ♡')
     })
   }
-  const unread=messages.length>0 && messages[0].id!==last
-  if(home && !canInvite && !unread && !dialog) return null
+  if(home && !canInvite)return null
   return <div className="room-tools">
     {!home && !me.gender && <p>在「我的资料」选择性别，更新称呼和经期视图。</p>}
     {canInvite && <><div className="tool-row"><b>邀请另一半</b>
@@ -66,7 +63,7 @@ export function SpaceTools({notify,home=false}) {
     {!home && <div className="tool-row"><button onClick={()=>set('profile')}><Settings size={16}/>我的资料</button>
       <button disabled={busy} onClick={()=>action(async()=>{if(await room.refresh())notify('同步完成')})}><RefreshCw size={15}/>立即同步</button>
       <button onClick={()=>set('logout')}><LogOut size={15}/>退出</button></div>}
-    {(!home||unread) && <button onClick={()=>{set('messages');if(unread)room.put('user_settings','lastNotice',{id:messages[0].id})}}><Bell size={14}/>{unread?'收到一份新的想念':'站内提醒'}</button>}
+    {!home && <NoticeCenter notify={notify}/>}
     {!home && <Transfer notify={notify}/>}
     {error && !dialog && <p role="alert">{error}</p>}
     {dialog==='profile' && <Sheet title="我的资料" onClose={()=>set('')}><form className="cloud-fields" onSubmit={submit}>
@@ -75,13 +72,6 @@ export function SpaceTools({notify,home=false}) {
       <GenderField value={me.gender}/>
       <label>在一起的第一天<input type="date" name="date" required defaultValue={room.space.together_since} max={dateKey(new Date())} disabled={me.role!=='owner'}/></label>
       {error && <p role="alert">{error}</p>}<button className="primary-button" disabled={busy}>保存资料</button></form></Sheet>}
-    {dialog==='messages' && <Sheet title="站内提醒" onClose={()=>set('')}><ul className="cloud-list">
-      {room.questions.length>0 && <li><a href={appLink('/qa/'+room.questions.at(-1).id)} onClick={e=>{followAppLink(e);set('')}}>
-        <b>今日一问 · 第 {room.questions.at(-1).id} 天</b><p>{room.questions.at(-1).question}</p>
-        <time>{room.questions.at(-1).date} · {room.questions.at(-1).answers.me?'查看答案':'去回答'} ›</time>
-      </a></li>}
-      {messages.length?messages.map(r=><li key={r.id}>{partner.name} · {r.payload.message}<time>{new Date(r.updated_at).toLocaleString('zh-CN')}</time></li>):!room.questions.length && <li>暂时还没有提醒。</li>}
-    </ul></Sheet>}
     {dialog==='logout' && <Sheet title="退出当前设备？" onClose={()=>set('')}><p className="cloud-note">重新用同一个 GitHub 账号登录，就会回到你们的空间。</p>
       <button className="primary-button" onClick={()=>action(async()=>{const {error}=await logout();if(error)throw error})}>确认退出</button>
       <button className="cancel-button" onClick={()=>set('')}>取消</button>{error && <p role="alert">{error}</p>}</Sheet>}

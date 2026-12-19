@@ -30,7 +30,7 @@ export function DailyRecord({ path, notify, onFeedback }) {
   const [sheet, setSheet] = useState(null)
   const lastToday=useRef(dateKey(new Date()))
   useEffect(()=>{
-    if (path!=='/daily' && path!=='/daily/study' && path!=='/daily/fitness') return
+    if (path==='/daily/garden' || path==='/daily/focus') return
     function rollover() {
       const today=dateKey(new Date())
       const previous=lastToday.current

@@ -167,8 +167,23 @@
 .garden-book .info .piece{white-space:pre-line}
 
 .garden-book .cols button{min-width:0;padding-inline:0;overflow-wrap:anywhere}
-.sleep-pair .home-vines{position:absolute;inset:0 0 auto;height:152px;pointer-events:none;z-index:-1;--stem:#799360;--leaf:#839864;--fern:#a9b875;--petiole:#738958}
-.sleep-pair .home-heart{display:grid;grid-template-rows:123px auto;min-width:0;align-items:start;justify-items:center}
+.sleep-pair .home-vines{position:absolute;inset:0 0 auto;height:163px;pointer-events:none;z-index:-1;--stem:#799360;--leaf:#839864;--fern:#a9b875;--petiole:#738958}
+.sleep-pair .home-heart{display:grid;grid-template-rows:134px auto;min-width:0;align-items:start;justify-items:center}
+.home-vines[data-empty="true"]~.home-heart{grid-template-rows:105px auto}
+.home-vines[data-joined="false"] .joining{clip-path:url(#pair-growth)}
+.home-vines .tip-window{width:calc(var(--tip)*1px)}
+.home-vines .vine-leaf{opacity:clamp(0,(var(--tip) - var(--root))*.25,1)}
+.home-vines .seedling{transform-origin:0 0}
+@media(prefers-reduced-motion:no-preference){
+ .home-vines .tip-window{transition:width 1.2s ease}
+ .home-vines .vine-leaf{transition:opacity .6s .8s}
+ .home-vines[data-joined="false"] .vine-leaf{animation:leaf-open .65s .95s backwards}
+ @keyframes leaf-open{from{opacity:0}}
+ .home-vines[data-joined="false"] .tip-window{animation:vine-start 1.4s ease-out}
+ @keyframes vine-start{from{width:60px}}
+ .home-vines .seedling{animation:sprout-in .75s ease-out, vine-wind 4.5s ease-in-out infinite}
+ @keyframes sprout-in{from{scale:.2;opacity:0}}
+}
 .home-vines .twig{transform-box:view-box;transform-origin:0 0}
 .home-bloom{display:flex;flex-direction:column;align-items:center;text-align:center;max-width:100%;gap:2px;color:#65774f;font-size:12px;line-height:1.55}
 .home-bloom i{font:16px/1.45 'Kaiti SC',STKaiti,KaiTi,serif;color:#a05860;background:linear-gradient(transparent 69%,#f5dddd 69% 90%,transparent 90%)}
@@ -177,7 +192,9 @@
 .home-bloom .garden-entry{display:inline-flex;align-items:center;gap:2px;min-height:34px;margin-top:3px;padding:5px 10px 5px 14px;border-radius:20px;border:1px solid #dfe4d0;background:#f2f5e9;color:#516846;font-size:12px}
 .home-bloom .garden-entry:hover{background:#e9f1db}
 @media(max-width:350px){.home-bloom i{font-size:14px}.home-bloom small{font-size:10px}}
-@media(prefers-reduced-motion:no-preference){.home-vines .twig{animation:vine-wind 4.6s ease-in-out var(--lag,0s) infinite}}
+@media(prefers-reduced-motion:no-preference){.home-vines .twig{animation:vine-wind 4.6s ease-in-out var(--lag,0s) infinite}
+ .home-vines .twig>g:last-child{transform-box:fill-box;transform-origin:center;animation:petal-unfold .72s ease-out}
+ @keyframes petal-unfold{from{opacity:.2;scale:.45}75%{scale:1.08}}}
 .home-vines.mirrored{transform:scaleX(-1)}
 .home-vines svg{width:100%;height:100%;overflow:visible}
 

@@ -173,9 +173,11 @@ function Connected({uid,children}) {
   if(model.unbound) return <Join manage={manage}/>
   const put=(table,id,payload,owner)=>commit([mutation(model,table,id,payload,owner)])
   const save=(section,next)=>commit(changesFor(model,section,next))
-  const nudge=async(message,notify)=>{
+  const nudge=async(message,notify,details={})=>{
     if(!model.people.partner.user_id) return notify('邀请对方加入空间后就能提醒啦。')
-    if(await put('notifications',crypto.randomUUID(),{message})) notify('已送达你们的空间 ♡')
+    const saved=await put('notifications',crypto.randomUUID(),{...details,message,sentAt:Date.now()})
+    if(saved)notify('已送达你们的空间 ♡')
+    return saved
   }
   const retry=async()=>{const success=await refresh(true);if(success)fail('');return success}
   const value={...model,cloud:true,online,put,save,commit,refresh:retry,manage,nudge,saving,invitation,invite}

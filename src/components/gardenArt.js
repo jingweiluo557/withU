@@ -65,9 +65,9 @@ function shoot(k,h,lean,z,id,j){
  const head=id?'<g data-pos="'+j+'"><rect x="-15" y="-17" width="30" height="25" fill="transparent"/>'+use(id+'f'+k)+'</g>':blooms[k]
  return stem+leaf(.32,sign*58,.88,1)+leaf(.58,-sign*52,.76,0)+at(lean,-h,head,z,Math.max(-34,Math.min(34,lean*3.1+13*Math.cos(j))))
 }
-function vines(d){
+function vines(d,joint,sprouts,attached){
  const day=today(d)
- const trace='M60 65C116 57 87 154 150 154Q190 164 230 154C293 154 264 57 320 65'
+ const trace='M60 65C116 57 87 154 150 154Q170 159 190 159'
  const onVine=x=>{
   x=Math.min(x,380-x)
   if(x>=150)return 159-5*((x-190)/40)**2
@@ -76,20 +76,37 @@ function vines(d){
   for(let j=0;j<18;j++){const t=(l+r)/2;if(bez(t,60,116,87,150)<x)l=t;else r=t}
   return bez((l+r)/2,65,57,154,154)
  }
- let out=swish(trace,'var(--stem)',1.7)
+ let out=joint?'<defs><clipPath id="pair-growth"><rect class="tip-window" width="194" height="180"/></clipPath></defs>':''
  for(let side=0;side<2;side++){
-  let s=at(106,onVine(106),swish('M0 0q-11 7-2 15q10 7 10-2q-1-4-5-1','var(--stem)',1))+at(139,onVine(139),swish('M0 0q8 7 1 12q-8 4-7-3','var(--stem)',1))
-  ;[[84,-54],[94,106],[101,-91],[111,6],[126,-116],[139,-12],[151,-135],[169,-52],[182,-135]].forEach(([x,r],j)=>s+=blade(x,onVine(x),r,.46+j%3*.1,j))
-  out+=side?group('translate(380 0) scale(-1 1)',s):s
+  // Only the main stem is clipped. A curling tendril must not appear detached
+  // just because its free end bends back across the advancing tip.
+  const leafAt=(x,art)=>'<g class="vine-leaf" style="--root:'+x+'">'+art+'</g>'
+  let s=leafAt(106,at(106,onVine(106),swish('M0 0q-11 7-2 15q10 7 10-2q-1-4-5-1','var(--stem)',1)))
+    +leafAt(139,at(139,onVine(139),swish('M0 0q8 7 1 12q-8 4-7-3','var(--stem)',1)))
+  ;[[84,-54],[94,106],[101,-91],[111,6],[126,-116],[139,-12],[151,-135],[169,-52],[182,-135]].forEach(([x,r],j)=>s+=leafAt(x,blade(x,onVine(x),r,.46+j%3*.1,j)))
+  let branch=''
+  if(joint)branch='<g class="joining">'+swish(trace,'var(--stem)',1.7)+'</g>'+s
+  else branch='<path d="M63 63Q87 74 109 63" stroke="#d59591" stroke-width="1.35" stroke-dasharray="2 6" fill="none"/>'+star(98,65,.68)
+  if(!day.some(b=>b.type===side) && sprouts[side] && !joint){
+   branch+=at(109,137,'<g class="seedling">'+swish('M-5 4Q2 0 8 4M0 3Q-2-7 2-13','var(--stem)',1.6)
+     +blade(0,-4,-51,.92,1)+blade(1,-9,52,.9,0)+'</g>')
+  }
+  out+=side?group('translate(380 0) scale(-1 1)',branch):branch
  }
- const flower=(b,x,h,a,size,index)=>at(x,onVine(x),'<g data-vine-bloom="'+b.k+'" class="twig" style="--lag:-'+(index*.6)+'s">'+shoot(b.k,h,a,size,null,index)+'</g>')
+ const flower=(b,x,h,a,size,index,y=onVine(x))=>at(x,y,'<g data-vine-bloom="'+b.k+'" class="twig" style="--lag:-'+(index*.6)+'s">'+shoot(b.k,h,a,size,null,index)+'</g>')
 
  for(const side of [0,1]){
   const solo=day.filter(b=>b.type===side)
   solo.forEach((b,j)=>{
-   const t=(j+1)/(solo.length+1),x=91+47*t
-   out+=flower(b,side?380-x:x,j%2?16:11,(side?-1:1)*(j%2?4:-6),solo.length>8?.42:.55,j+side)
-
+   const t=(j+1)/(solo.length+1),dir=side?-1:1
+   if(attached){
+    const x=91+47*t
+    out+=flower(b,side?380-x:x,j%2?16:11,dir*(j%2?4:-6),solo.length>8?.42:.55,j+side)
+   }else{
+    // Independent bunches stay rooted below each person's side until the tips arrive.
+    const spread=(t-.5)*42,x=122+spread*.86
+    out+=flower(b,side?380-x:x,18+(j%3)*6,dir*spread*.55,solo.length>6?.4:.57,j+side,151+3*Math.cos(j))
+   }
   })
  }
  const shared=day.filter(b=>b.type===2).reverse()
@@ -233,10 +250,14 @@ function field(data,id,active){
     const m=Math.ceil((n-index)/(rowCount-row))
     let line=''
     for(let j=0;j<m;j++){
-     const t=(j+.5+(r()-.5)*.46)/m
-     const x=8+t*(max-5)+(layer===3&&n>25?(row%2?-2.4:2.4):0),y=base-11*Math.cos(x/53+side*.7)-5*Math.sin(x/17+row)+[13,21,17,15][layer]*(row-rowCount*.42)+r()*6
+     // Stagger nearby rows without changing the click targets or the seed at dusk.
+     const shift=rowCount>1?(row%2?.17:-.17):0
+     const t=(j+.5+shift+(r()-.5)*.59)/m
+     const x=8+t*(max-6)
+     const y=base-10*Math.cos(x/51+side*.8)-5*Math.sin(x/18+row+layer*.8)
+       +[13,21,17,15][layer]*(row-rowCount*.42)+r()*10-2
      const z=sz*(.86+r()*.32)*(n<6?1.42:1)*(k===4?1.11:1)*(layer===3&&n>25?.80+row*.112:1)
-     const h=[12,21,25,33][layer]+r()*10+3*Math.sin(j*7+side)
+     const h=[12,21,25,33][layer]+r()*12+4*Math.sin(j*7+side+row*1.6)
      const lean=(r()-.5)*(layer===3?10:14)
      const X=side?400-x:x
      line+=at(X,y,'<g class="pluck" data-x="'+(X+lean).toFixed(1)+'" data-y="'+(y-h-5*z).toFixed(1)+'">'+shoot(k,h,lean,z,id,pick(k,index++))+'</g>')
@@ -268,7 +289,7 @@ function sprout(m){
  }
 
 export {countByKind,artIcon,words,tone,postBox,sprout,field}
-export const vineArt=d=>draw('0 0 380 180',vines(d),'w-vine')
+export const vineArt=(d,joint,sprouts,attached)=>draw('0 0 380 180',vines(d,joint,sprouts,attached),'w-vine')
 
 export function listenGarden(host,onPick,mail){
  const lowMotion=matchMedia('(prefers-reduced-motion: reduce)')

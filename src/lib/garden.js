@@ -122,9 +122,10 @@ export function gardenBook(log,now,votes=[{},{}]){
   const calendar=months.size?totals(runs):null
   for(const m of months.values()){
     const inMonth=v=>v.day>=m.first && v.day<=m.last
-    const period=periods.filter(p=>p.first<=m.last).at(-1)
-    const snapshot={...period,records:period.records.filter(r=>r.day<=m.last)}
-    letters.push({...m,byDay:calendar,snapshot,records:periods.flatMap(p=>p.records.filter(inMonth))})
+    // Use the original bloom dates and kinds across every season in the month.
+    const records=periods.flatMap(p=>p.records.filter(inMonth))
+    const snapshot={seed:m.first,records}
+    letters.push({...m,byDay:calendar,snapshot,records})
   }
   letters.sort((a,b)=>b.last-a.last)
   return {today,current:current||grow([],today,today),letters}

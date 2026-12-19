@@ -102,3 +102,37 @@ test('an elapsed countdown settles at its deadline when a workout begins',()=>{
   assert.equal(next.days[day].study.focusedMin,25)
   assert.equal(gardenFor(next,active,true,after+5*min).current.records.length,1)
 })
+
+test('editing a workout cannot resurrect a deleted task or reassign revision time',()=>{
+  const workout={id:'w',user:'me',category:'legs',taskId:'x',date:day,durationMin:30}
+  const old={records:[workout],active:{}}
+  const revised={records:[{...workout,durationMin:40}],active:{}}
+  const initial=linkTraining({days:{}},{records:[],active:{}},old)
+  for(const tasks of [[],[{id:'x',title:'复习备考',owner:'me',workout:'w',trainingMin:30,done:false}]]){
+    initial.days[day].study.tasks=tasks
+    const study=linkTraining(initial,old,revised).days[day].study
+    assert.equal(study.focusedMin,40)
+    assert.deepEqual(study.tasks,tasks)
+  }
+})
+
+test('an old paused zero countdown settles once on resume',()=>{
+  const a=at('09:00'),b=a+25*min
+  const timer=resumeTimer(createTimer({...defaultPomodoroSettings,focusMin:25},'focus','',a),a)
+  const resumed=resumeTimer(pausedTimer(timer,b),b+min)
+  const next=finishTimer({days:{},timer:resumed,creditedSessions:[]},b+min)
+  assert.equal(next.timer.status,'completed')
+  assert.equal(next.days[day].study.focusedMin,25)
+  assert.equal(finishTimer(next,b+2*min),next)
+})
+
+test('month illustration includes all seasons and completed votes survive a corrected start',()=>{
+  const late=at('09:00'),early=late-8*86400000
+  const votes={[late]:late+60*min}
+  const book=gardenBook([[0,early,early+30*min],[1,late+min,late+31*min]],at('23:00')+120*min,[votes,votes])
+  assert.equal(book.current.records.length,0)
+  assert.equal(book.letters.filter(l=>l.category==='花期').length,2)
+  const month=book.letters.find(l=>l.category==='月度')
+  assert.deepEqual(month.snapshot.records.map(r=>r.k),[0,1])
+  assert.equal(stats(month).total,2)
+})

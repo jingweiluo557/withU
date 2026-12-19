@@ -47,7 +47,8 @@ test('garden, dynamic flower details, archive, narrow screens and local moonligh
   page.on('pageerror',e=>errors.push(e.message))
   await page.goto('/')
   await expect(page.locator('.sleep-pair .w-vine')).toHaveCount(1)
-  await expect(page.locator('.home-vines .twig')).toHaveCount(0)
+  await expect(page.locator('.home-vines .twig, .home-vines .joining')).toHaveCount(0)
+  await page.locator('.sleep-pair').screenshot({path:'outputs/home-idle.png',animations:'disabled'})
   await page.locator('.garden-entry').click()
   await expect(page.locator('.capcount')).toContainText('0 朵')
   await click(page,'打开花园信箱')
@@ -68,6 +69,7 @@ test('garden, dynamic flower details, archive, narrow screens and local moonligh
   await page.clock.setFixedTime(new Date('2026-12-15T17:00:00+08:00'))
   await page.goto('/')
   await expect(page.locator('.home-vines .twig')).toHaveCount(19)
+  await expect(page.locator('.home-vines')).toHaveAttribute('data-joined','true')
   await expect(page.locator('.home-bloom')).toContainText('今天 19 朵')
   await page.screenshot({path:'outputs/home-blooms.png',animations:'disabled'})
   await page.setViewportSize({width:320,height:710})
@@ -204,4 +206,26 @@ test('sun and moon only preview the other light for five seconds and leave the g
   await click(page,'恢复当前昼夜')
   await expect(book).toHaveAttribute('data-time','night')
   expect((await field.innerHTML())===before).toBe(true)
+})
+
+test('only overlap joins the vines, separate sessions keep their own roses',async({page})=>{
+  await page.goto('/daily/study')
+  await page.getByRole('checkbox',{name:/背单词/}).click()
+  const pair=page.locator('.sleep-pair')
+  for(const overlap of [-1,0,4,10]){
+    await page.evaluate(overlap=>{
+      const key='with-u.daily.v1',data=JSON.parse(localStorage.getItem(key))
+      const study=data.days['2026-12-15'].study
+      const at=m=>Date.parse('2026-12-15T06:00:00+08:00')+60000*m
+      study.sessions=[{id:'a',ranges:[[at(0),at(overlap<0?12:45)]]}]
+      study.partnerSessions=overlap<0?[]:[{id:'b',ranges:[[at(45-overlap),at(90)]]}]
+      localStorage.setItem(key,JSON.stringify(data))
+    },overlap)
+    await page.goto('/')
+    await expect(pair.locator('.joining')).toHaveCount(overlap>0?2:0)
+    await expect(pair.locator('.twig')).toHaveCount(overlap<0?0:2)
+    await expect(pair.locator('.seedling')).toHaveCount(overlap<0?1:0)
+    await expect(pair.locator('.home-vines')).toHaveAttribute('data-joined',String(overlap===10))
+    await pair.screenshot({path:'outputs/home-growth-'+overlap+'.png',animations:'disabled'})
+  }
 })
