@@ -22,3 +22,25 @@
 .pair-inbox p{margin-top:3px;font-size:13px;line-height:1.6}
 @media(max-width:359px){.send-heart{padding:0 8px}.note-preview{gap:6px}.pair-notes{padding-inline:3px 6px}}
 @media(prefers-reduced-motion:no-preference){.send-heart:active svg{transform:scale(1.22) rotate(-8deg)}}
+
+/* 手机提醒：卡片沿用 .cloud-list li，开关与按钮沿用 .note-art i / .send-heart 的粉色系 */
+.notice-push .notice-push-card{display:flex;align-items:center;gap:10px;padding:12px;
+  border-radius:16px;background:#fcf5f2;color:#724f42;font-size:13px}
+.notice-push .note-art{width:28px;height:30px;color:#bb7476}
+.notice-push-text{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.notice-push-text b{color:#745044;font-size:12px;font-weight:600}
+.notice-push-text small{color:#846354;font-size:11px;line-height:1.6}
+.notice-push-switch{flex:none;width:40px;height:23px;padding:2px;border-radius:13px;
+  background:#e3d4c8;transition:background .2s ease}
+.notice-push-switch.on{background:#ba5264}
+.notice-push-switch span{display:block;width:19px;height:19px;border-radius:50%;background:#fff9ee;
+  box-shadow:0 0 0 1px #edddcd;transition:transform .2s ease}
+.notice-push-switch.on span{transform:translateX(17px)}
+.notice-push-switch:disabled{opacity:.65}
+.notice-push-enable{justify-self:start;min-height:37px;padding:0 12px;border-radius:13px;
+  background:#f6deda;color:#984356;font-size:12px;font-weight:600}
+.notice-push-enable:disabled{opacity:.65}
+.notice-push p{margin:0;font-size:11px;line-height:1.65;color:#987c74}
+.notice-push p[role=status]{color:#984356}
+@media(max-width:359px){.notice-push .notice-push-card{padding:10px;gap:8px}.notice-push-text small{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.notice-push-switch,.notice-push-switch span{transition:none}}

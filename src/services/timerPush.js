@@ -39,6 +39,18 @@ export async function enablePush(uid, supabase) {
     throw Error('设备订阅保存失败，请稍后重试。')
   }
   localStorage.setItem(key,uid)
+  return sub
+}
+
+// A timer-only subscription never opts the device into partner reminders.
+export async function noticeDevice(uid, supabase, enroll = false) {
+  if (!enroll && !pushActive(uid)) return false
+  const sub = enroll ? await enablePush(uid, supabase)
+    : await (await timerWorker()).pushManager.getSubscription()
+  if (!sub) return false
+  const {data,error} = await supabase.rpc('notice_push_device',{endpoint:sub.endpoint,enroll})
+  if (error || (enroll && !data)) throw Error('暂时无法确认本机手机提醒，请稍后重试。')
+  return data === true
 }
 export async function disablePush(supabase) {
   if (!localStorage.getItem(key)) return

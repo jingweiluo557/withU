@@ -37,8 +37,18 @@ export function App() {
   const { path, navigate } = useAppRoute()
   useEffect(()=>{
     const openTimer = event => { if (event.data?.type === 'open-timer') navigate('/daily/focus') }
+    const openNotice = event => {
+      const data = event.data
+      if (data?.type !== 'open-notice') return
+      const id = typeof data.questionId==='string' && /^[A-Za-z0-9_-]{1,120}$/.test(data.questionId) ? data.questionId : null
+      navigate(data.kind==='question' && id ? '/qa/'+id : '/')
+    }
     navigator.serviceWorker?.addEventListener('message',openTimer)
-    return () => navigator.serviceWorker?.removeEventListener('message',openTimer)
+    navigator.serviceWorker?.addEventListener('message',openNotice)
+    return () => {
+      navigator.serviceWorker?.removeEventListener('message',openTimer)
+      navigator.serviceWorker?.removeEventListener('message',openNotice)
+    }
   },[navigate])
   const isQa = path === '/qa' || path.startsWith('/qa/')
   const isDaily = path === '/daily' || path.startsWith('/daily/')
