@@ -89,7 +89,15 @@
 .garden-book .newbud{transform-origin:center;transform-box:fill-box;animation:rose-open .8s .35s ease both}
 .garden-book .post{animation:rose-paper .45s ease both}}
 @media(pointer:coarse){.garden-book button:not(.zone){min-height:44px}}
-.garden-book .verse{color:var(--berry);font:400 clamp(16px,4.55cqw,20px)/1.48 'Kaiti SC',STKaiti,KaiTi,'BiauKai','FZKai-Z03','Songti SC',serif;letter-spacing:1px;position:relative;display:block;width:max-content;margin:2px auto 3px;isolation:isolate;transform:rotate(-1.5deg);white-space:nowrap}
+/* Subset of LXGW WenKai Regular for gardenArt.js words only (public/verse-OFL.txt). */
+@font-face{
+  font-family:'WithU Verse';
+  src:local('STKaiti'),url('../assets/verse.woff2') format('woff2');
+  font-weight:400;
+  font-display:swap;
+}
+.garden-book .verse,.home-bloom i{--verse-font:'WithU Verse','Kaiti SC',STKaiti,KaiTi,'Songti SC',serif}
+.garden-book .verse{color:var(--berry);font:400 clamp(16px,4.55cqw,20px)/1.48 var(--verse-font);letter-spacing:1px;position:relative;display:block;width:max-content;margin:2px auto 3px;isolation:isolate;transform:rotate(-1.5deg);white-space:nowrap}
 .garden-book .verse:before{content:'';position:absolute;background:var(--rose);opacity:.86;left:-5px;right:-5px;bottom:1px;height:34%;transform:rotate(.6deg);z-index:-1;clip-path:polygon(0 20%,45% 0,98% 12%,96% 23%,100% 62%,47% 92%,3% 77%,5% 46%)}
 .garden-book .verse:after{content:'✧';font:12px Georgia;color:var(--gold);position:absolute;top:-3px;right:-13px}
 .garden-book .caption .verse{margin:0;font-size:16px}
@@ -181,7 +189,7 @@
 }
 .home-vines .twig{transform-box:view-box;transform-origin:0 0}
 .home-bloom{display:flex;flex-direction:column;align-items:center;text-align:center;max-width:100%;gap:2px;color:#65774f;font-size:12px;line-height:1.55}
-.home-bloom i{font:16px/1.45 'Kaiti SC',STKaiti,KaiTi,serif;color:#a05860;background:linear-gradient(transparent 69%,#f5dddd 69% 90%,transparent 90%)}
+.home-bloom i{font:16px/1.45 var(--verse-font);color:#a05860;background:linear-gradient(transparent 69%,#f5dddd 69% 90%,transparent 90%)}
 .home-bloom small span{white-space:nowrap}
 .home-bloom small{color:#866557;font-size:11px;text-wrap:balance;font-variant-numeric:tabular-nums}
 .home-bloom .garden-entry{display:inline-flex;align-items:center;gap:2px;min-height:34px;margin-top:3px;padding:5px 10px 5px 14px;border-radius:20px;border:1px solid #dfe4d0;background:#f2f5e9;color:#516846;font-size:12px}
