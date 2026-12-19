@@ -18,7 +18,7 @@ function AnswerBlock({ question, author, onEdit, notify }) {
     <div className="qa-author-row">
       <Avatar owner={author} size={34}/>
       <div className="qa-author-name"><span>{person.name}</span><small>({person.label})</small></div>
-      {!question.legacy && <button className="qa-outline-button" onClick={isMe ? onEdit : () => room.cloud?room.nudge('在甜蜜小问答第 '+question.id+' 题等你哦',notify):notify('已戳一戳'+person.label+'～')}>
+      {!question.legacy && <button className="qa-outline-button" onClick={isMe ? onEdit : () => room.cloud?room.nudge('在甜蜜小问答第 '+question.id+' 题等你哦',notify,{kind:'question',questionId:question.id}):notify('已戳一戳'+person.label+'～')}>
         {isMe ? <PenLine size={11}/> : <Bell size={11}/>}{isMe ? (answer ? '修改答案' : '写下答案') : '戳一下'+person.label}
       </button>}
     </div>

@@ -48,3 +48,11 @@ test('A later bedtime wins, a new workout after a missed wake is visible, and no
   assert.equal(sleep.partner['2026-12-17'].wake,null)
   assert.equal(presenceFor(data,fitness,'partner',now).activity.kind,'focus')
 })
+
+test('a break countdown cannot undo a goodnight punch',()=>{
+  const sleep={partner:{'2026-12-17':{bed:+now-1200000,wake:null}}}
+  const result=presenceFor({...data,sleep,partnerTimer:{...timer,mode:'short'}},idle,'partner',now)
+  assert.equal(result.state.asleep,true)
+  assert.equal(result.activity,null)
+  assert.equal(result.timer.kind,'break')
+})

@@ -5,7 +5,7 @@ import { timerRanges, withFocus, unionMs } from './focus.js'
 export const DAILY_STORAGE_KEY = 'with-u.daily.v1'
 export const BACKGROUND_STORAGE_KEY = 'pomodoro_bg'
 export const MEALS = [{ id: 'breakfast', label: '早餐' }, { id: 'lunch', label: '午餐' }, { id: 'dinner', label: '晚餐' }]
-export const TIMER_MODES = { focus: { label: '专注', field: 'focusMin' }, short: { label: '短休', field: 'shortBreakMin' }, long: { label: '长休', field: 'longBreakMin' } }
+export const TIMER_MODES = { focus: { label: '专注', field: 'focusMin' }, short: { label: '休息', field: 'shortBreakMin' }, long: { label: '休息', field: 'longBreakMin' } }
 export const BG_PRESETS = [{ id: 'default', label: '粉白日常' }, { id: 'clouds', label: '治愈云朵' }, { id: 'forest', label: '森林来信' }, { id: 'night', label: '晚安星空' }]
 export const getDay = (state, date) => state.days[date] || createEmptyDay()
 export const shiftDate = (key, amount) => { const date = parseDate(key); date.setDate(date.getDate() + amount); return dateKey(date) }
@@ -45,7 +45,7 @@ export function remainingSeconds(timer, now = Date.now()) {
   return timer.running ? Math.min(timer.totalSec, Math.max(0, Math.ceil((timer.endsAt - now) / 1000))) : timer.remainingSec
 }
 
-export const timerKind = timer => timer?.countUp ? 'up' : timer?.mode || 'focus'
+export const timerKind = timer => timer?.countUp ? 'up' : timer?.mode==='long' ? 'short' : timer?.mode || 'focus'
 const stopwatchMs = (timer, now) => timer.elapsedMs + (timer.running ? Math.max(0, now - timer.startedAt) : 0)
 export function elapsedSeconds(timer, now = Date.now()) {
   return timer.countUp ? Math.floor(stopwatchMs(timer, now) / 1000) : timer.totalSec - remainingSeconds(timer, now)
@@ -56,7 +56,7 @@ export const timerDue = (timer, now = Date.now()) => timer?.running && Number.is
 // Anchor each run at the last resume. No ticks are persisted, including in background tabs.
 export function resumeTimer(timer, now = Date.now()) {
   const left = timer.countUp ? timer.totalSec * 1000 - timer.elapsedMs : timer.remainingMs ?? timer.remainingSec * 1000
-  return { ...timer, running:true, status:'running', startedAt:now, endsAt:left > 0 ? now + left : null,
+  return { ...timer, running:true, status:'running', startedAt:now, endsAt:timer.countUp && left<=0 ? null : now + Math.max(0,left),
     recordDate:timer.status === 'idle' ? dateKey(new Date(now)) : timer.recordDate }
 }
 

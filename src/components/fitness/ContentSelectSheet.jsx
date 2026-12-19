@@ -72,6 +72,8 @@ export function ContentSelectSheet({ mode = 'manual', user = 'me', date = dateKe
   }
 
   return <Sheet title={title} onClose={onClose} className="ft-content-sheet"><form className="dr-form ft-form" onSubmit={submit}>
+    {record && !special && (selectedDate!==record.date || owner!==record.user) &&
+      <p className="ft-form-hint">保存后，原来的训练计划会解除关联，训练和专注时长会移到新的日期或成员名下。</p>}
     {plan && <p className="ft-form-hint">{live || (selectedDate===date && owner==='me')?'关联计划 · '+plan.title:'日期或成员已变更，将单独记录这次训练。'}</p>}
     {!live && <div className="dr-form-row"><label>记录给谁<select value={owner} onChange={(event) => setOwner(event.target.value)}><option value="me">我 · {people.me.name}</option>{!cloud && <option value="partner">{people.partner.label} · {people.partner.name}</option>}</select></label><label>训练日期<input aria-label="训练日期" type="date" value={selectedDate} max={dateKey(new Date())} onChange={(event) => setSelectedDate(event.target.value)} required/></label></div>}
     <fieldset className="ft-picker">

@@ -64,7 +64,7 @@ test('live task stripes preview only this round, freeze on pause, clear on reset
   expect(await fill(page)).toBeCloseTo(100*25/30,1)
   await expect(plan).toContainText('21%')
   await page.goto('/daily/focus')
-  await page.getByRole('button',{name:/短休/}).first().click()
+  await page.getByRole('button',{name:/^休息\s*\d+分/}).first().click()
   await click(page,'开始休息')
   await page.goto('/')
   await expect(face).toContainText('休息一下')

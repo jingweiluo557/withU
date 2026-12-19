@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useLayoutEffect, useState, useRef } from 'react'
 import { GripVertical, Check, ChevronRight, Dumbbell, Plus, SlidersHorizontal, Timer, Trash2 } from 'lucide-react'
 import { useSpace } from '../../context/SpaceContext.jsx'
 import { useDaily } from '../../context/DailyContext.jsx'
@@ -194,7 +194,7 @@ export function TaskList({ onTrain, date, perspective, compact=false, onAdd, onD
   const tasks=study.tasks.filter(t=>perspective==='both' || t.owner===perspective || t.owner==='shared')
   const ids=tasks.filter(t=>t.owner!=='partner').map(t=>t.id)
   const workouts=fitness.records.filter(r=>r.date===date && r.user==='me' && !study.tasks.some(t=>t.owner==='me' && t.workout===r.id))
-  const candidates=tasks.filter(t=>t.owner==='me' && !t.workout && !t.done && !t.deferred && t.id!==fitness.active.me?.taskId && !(t.id===data.timer?.taskId && ['running','paused'].includes(data.timer.status)))
+  const candidates=tasks.filter(t=>t.kind==='fitness' && t.owner==='me' && !t.workout && !t.done && !t.deferred && t.id!==fitness.active.me?.taskId && !(t.id===data.timer?.taskId && ['running','paused'].includes(data.timer.status)))
   const target=candidates.find(t=>t.id===link?.taskId)
   const closeLink=()=>setLink(null)
   if(!tasks.length) return <div className="dr-empty-tasks"><p>这一天还没安排任务。</p>{compact && perspective!=='partner' && <button onClick={onAdd}>＋ 添加任务</button>}</div>
@@ -207,6 +207,7 @@ export function TaskList({ onTrain, date, perspective, compact=false, onAdd, onD
       const t=taskProgress(raw,study,raw.owner==='partner'?'partner':'me')
       const readOnly=cloud && t.owner==='partner'
       const personal=t.owner==='me' && !compact
+      const wrongLink=t.workout && t.kind!=='fitness'
       const training=t.kind==='fitness' || !!t.workout
       const active=fitness.active.me?.taskId===t.id || data.timer?.taskId===t.id && ['running','paused'].includes(data.timer.status)
       const workout=fitness.records.find(w=>w.id===t.workout && w.user===t.owner && w.date===date)
@@ -219,7 +220,7 @@ export function TaskList({ onTrain, date, perspective, compact=false, onAdd, onD
             <div><p>{t.priority && <b className="plan-star">★ </b>}{t.title}</p>
               <small>{owner} · {t.deferred?'已顺延':t.done?'已完成':'预计 '+duration(t.durationMin)}
               {!workout && t.spent>0 && ' · 已专注 '+duration(t.spent)}{t.continuous && !t.done && ' · 连续'}
-              {workout?' · 已关联训练 '+duration(workout.durationMin):t.workout?' · 训练记录已移除':''}</small>
+              {wrongLink?' · 训练关联待核对':workout?' · 已关联训练 '+duration(workout.durationMin):t.workout?' · 训练记录已移除':''}</small>
             </div>
           </button>
           {personal && training && !t.done && !t.deferred && !t.workout && date===dateKey(new Date()) &&
@@ -231,7 +232,11 @@ export function TaskList({ onTrain, date, perspective, compact=false, onAdd, onD
           {!compact && !readOnly && !t.deferred && !active && <button className="dr-task-delete" aria-label={'删除任务：'+t.title} onClick={()=>onDelete(t)}><Trash2 size={14}/></button>}
           {!compact && t.owner!=='partner' && ids.length>1 && <SortGrip task={t} ids={ids} save={order=>sortTasks(date,order)}/>}
         </div>
-        {personal && (!training || t.workout) && !t.done && !t.deferred && !active && <Remaining date={date} task={t}/>}
+        {personal && wrongLink && <button className="plan-link" disabled={saving || active}
+          onClick={()=>editTask(date,t.id,{workout:undefined,trainingMin:undefined,done:false,completedAt:undefined})}>
+          解除误关联并恢复待办
+        </button>}
+        {personal && !wrongLink && (!training || t.workout) && !t.done && !t.deferred && !active && <Remaining date={date} task={t}/>}
       </div>
     })}
     {error && <p className="form-error" role="alert">{error}</p>}
@@ -249,16 +254,37 @@ export function TaskList({ onTrain, date, perspective, compact=false, onAdd, onD
 export function Study({ onTrain, date, onDate, perspective, onPerspective, onAdd, onGoal, onDelete, onFocus, onBack, onFeedback }) {
   const {data,getDay}=useDaily()
   const {cloud}=useSpace()
+  const heading=useRef(null)
+  const topBeforeChange=useRef(null)
+  function switchView(view){
+    if(view===perspective)return
+    topBeforeChange.current=heading.current.getBoundingClientRect().top
+    onPerspective(view)
+  }
+  useLayoutEffect(()=>{
+    const before=topBeforeChange.current
+    topBeforeChange.current=null
+    if(before==null)return
+    // The plan above the list can gain or lose several rows on a switch.
+    const top=heading.current.getBoundingClientRect().top
+    const target=Math.max(24,Math.min(before,window.innerHeight-220))
+    if(window.scrollY>0 || top>window.innerHeight-145)window.scrollBy({top:top-target,behavior:'instant'})
+  },[perspective])
   const study=getDay(date).study
   const tasks=study.tasks.filter(t=>perspective==='both'||t.owner===perspective||t.owner==='shared')
   const today=date===dateKey(new Date())
   return <div className="dr-page page-enter">
     <DailyHeader action={<button className="plan-focus" onClick={onFocus}><Timer size={15}/>番茄钟</button>} title="任务清单" onBack={onBack} onFeedback={onFeedback}/>
     <div className="dr-page-body">
-      <div className="dr-detail-controls"><DailyDate date={date} onChange={onDate} compact/><Perspective value={perspective} onChange={onPerspective}/></div>
+      <div className="dr-detail-controls task-date"><DailyDate date={date} onChange={onDate}/></div>
       <section className="dr-card"><StudyProgress date={date} study={study} perspective={perspective} onFocus={onFocus}/></section>
       <section className="dr-card">
-        <div className="dr-section-heading"><h3>{today?'今日任务清单':'当日任务清单'}</h3><span>{tasks.filter(t=>t.done).length} / {tasks.length} 已完成</span></div>
+        <div className="dr-section-heading task-list-title" ref={heading}>
+          <div><h3>{today?'今日任务清单':'当日任务清单'}</h3>
+            <small>{tasks.filter(t=>t.done).length} / {tasks.length} 已完成</small>
+          </div>
+          <Perspective value={perspective} onChange={switchView}/>
+        </div>
         <TaskList onTrain={onTrain} date={date} perspective={perspective} onAdd={onAdd} onDelete={onDelete}/>
         {(!cloud || perspective!=='partner') && <button className="dr-dashed-add" onClick={onAdd}><Plus size={15}/>{today?'添加今日任务':'添加任务'}</button>}
       </section>

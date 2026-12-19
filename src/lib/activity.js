@@ -43,7 +43,7 @@ export function presenceFor(data,fitness,owner,now) {
   const state=sleepState(nights,now)
   const bed=state.asleep?nights[state.night].bed:0
   // A new activity can follow a missed morning punch. Never invent a wake time.
-  const activity=avatarActivity(!bed || timer?.startedAt>bed?timer:null,
+  const activity=avatarActivity(!bed || (timer?.kind==='focus' && timer.startedAt>bed)?timer:null,
     training?.startTime>bed?training:null,+now)
   if(bed && activity) return {timer,activity,state:{...state,asleep:false,label:'未记起床',stamp:'未记起床',plan:''}}
   return {timer,activity,state}

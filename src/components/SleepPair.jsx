@@ -163,10 +163,10 @@ function useSleep(ticking=false) {
     window.addEventListener('pageshow',tick)
     return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',tick);window.removeEventListener('pageshow',tick)}
   },[ticking])
-  const save=async(night,row,before)=>{
+  const save=async(night,row,before,notice)=>{
     if(pending.current || saving) return false
     pending.current=true
-    try {return await saveSleep(night,row,before)}
+    try {return await saveSleep(night,row,before,notice)}
     finally {pending.current=false;setNow(new Date())}
   }
   return {sleep,now,setNow,save,busy:saving}
@@ -220,22 +220,31 @@ export function SleepPair({children,book}) {
     const before=read(sleep.me,night)
     const row=punchSleep(before,action,at.setSeconds(0,0))
     if(!validSleep(row)) return setMessage('两次打卡至少要间隔一分钟，可以撤销刚才的记录。')
-    if(await save(night,row,before)) setUndo({night,row,before})
+    const id=crypto.randomUUID()
+    if(await save(night,row,before,{action,id})) setUndo({night,row,before,id})
     else setMessage('未能确认打卡，请刷新核对。')
   }
   const revert=async()=>{
     if(!undo) return
     setMessage('')
-    if(!await save(undo.night,undo.before,undo.row)) setMessage('未能撤销，请查看最新记录。')
+    if(!await save(undo.night,undo.before,undo.row,{id:undo.id,undo:true})) setMessage('未能撤销，请查看最新记录。')
     setUndo(null)
   }
   const show=night=>{setMessage('');setUndo(null);open(night)}
   return <>
     <div className={'couple-row sleep-pair'+(me.asleep?' left-night':'')+(partner.asleep?' right-night':'')}>
-      <HomeVines book={book}/>
+      <HomeVines book={book} together={together} growing={[!!growing(mine),!!quiet]}/>
       <Member owner="me" state={me} open={show} punch={punch} busy={saving} activity={mine}/>
       <div className="home-heart">
-        <div className="days-pill">
+        <div className={'days-pill'+(together?' growing':'')}>
+          <svg className="day-flourish" viewBox="0 0 160 102" aria-hidden="true" fill="none" strokeLinecap="round">
+            {['','translate(160 0) scale(-1 1)'].map(t=><g key={t} transform={t}>
+              <path d="M71 90C46 86 13 68 12 41C11 19 30 6 49 10" stroke="currentColor" strokeWidth="1.1"/>
+              <path d="M17 23Q6 36 14 55M28 78Q43 88 60 90" stroke="currentColor" opacity=".55"/>
+              <path d="M31 11q-7 0-10-6 7 0 10 6M32 11q-1-8 6-10 0 6-6 10" fill="currentColor"/>
+              <path d="M11 61q0 5-4 6 4 0 4 5 1-5 5-5-4-1-5-6" fill="#dfaf6b"/>
+            </g>)}
+          </svg>
           {both && <div className="sleep-sky" aria-hidden="true">✦ <MoonStar size={23}/> ✧</div>}
           <span>在一起已经</span><div><strong>{days}</strong><span>天</span></div>
           <Heart className="pill-heart" size={12} fill="currentColor"/>
@@ -249,7 +258,7 @@ export function SleepPair({children,book}) {
       <button disabled={saving} onClick={revert}><Undo2 size={13}/>撤销</button>
     </div>}
     {message && <p role="alert" className="sleep-message">{message}</p>}
-    {!quiet && !partner.asleep && children}
+    {children?.(partner,theirs)}
     {start && <Records start={start} close={()=>open(null)}/>}
   </>
 }

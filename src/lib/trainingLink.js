@@ -31,7 +31,11 @@ export function linkTraining(data,before,after,now=Date.now()){
     const key='workout/'+r.id
     next=withFocus(next,r.user,key,exact?[[r.startTime,r.endTime]]:[],r.date,exact?0:r.durationMin)
     const {study}=getDay(next,r.date)
-    const match=study.tasks.find(t=>t.owner===r.user && t.workout===r.id) ||
+    const linked=study.tasks.find(t=>t.kind==='fitness' && t.owner===r.user && t.workout===r.id)
+    // Updating a record may change focus totals, but must never resurrect
+    // a deleted task or write training minutes into a regular to-do.
+    if(old?.date===r.date && !linked)continue
+    const match=linked ||
       study.tasks.find(t=>t.id===r.taskId && t.kind==='fitness' && t.owner===r.user && !t.deferred && !t.workout)
     const base=match||{id:crypto.randomUUID(),owner:r.user,generated:true,kind:'fitness'}
     const task={...base,workout:r.id,trainingMin:r.durationMin}

@@ -21,15 +21,34 @@
 }
 .sleep-pair::after{transform:scaleX(-1)}
 .sleep-pair.left-night::before,.sleep-pair.right-night::after{opacity:1}
-.sleep-pair .days-pill{min-width:0;margin:0;padding:0 2px 5px;background:none;border:none;outline:none;box-shadow:none}
+.sleep-pair .days-pill{
+  min-width:0;width:min(100%,158px);height:96px;margin:-5px 0 0;padding:14px 0 0;
+  background:radial-gradient(ellipse,#fffdf6 23%,#ffede29c 50%,transparent 70%);
+  border:0;outline:0;box-shadow:none;border-radius:0
+}
+.days-pill .day-flourish{width:100%;height:100%;position:absolute;inset:0;color:#e3a99e;pointer-events:none;transition:color .8s}
+.home-vines[data-joined="true"]~.home-heart .day-flourish{color:#a4b483}
+.sleep-pair.left-night.right-night .day-flourish{color:#b7a1c2}
+.sleep-pair.left-night.right-night .days-pill{background:radial-gradient(ellipse,#fffcf7c9,#efe4fa6b 50%,transparent 71%)}
+.sleep-pair .days-pill .focus-sprouts{bottom:3px;gap:17px;justify-content:center}
+@media(prefers-reduced-motion:no-preference){
+ .days-pill.growing .pill-heart{animation:pair-beat 2.8s ease-in-out infinite}
+ @keyframes pair-beat{35%{transform:scale(1.24)}}
+}
+@media(max-width:350px){
+ .sleep-pair .days-pill{padding-top:17px}
+ .sleep-pair .days-pill .day-flourish{transform:scaleY(1.12)}
+}
 .sleep-pair .days-pill>span{color:#865b4b;letter-spacing:1px;font-size:11px}
 .sleep-pair .days-pill>div>span{color:#90604e}
+.sleep-pair .days-pill>div:has(strong){margin-top:-3px}
 .sleep-pair .days-pill strong{color:#b9495a;font-size:clamp(30px,9vw,39px);line-height:1.25;letter-spacing:-1px;transition:color .7s}
-.sleep-pair .pill-heart{background:none;bottom:-7px}
+.sleep-pair .pill-heart{background:none;bottom:5px;color:#cf838b}
+.sleep-pair.left-night.right-night .pill-heart{color:#a58cb5}
 .sleep-pair .avatar-ring.sleep-face{background:none;border:0;box-shadow:none;padding:0}
 .sleep-pair .avatar-ring .member-image{border-radius:50%;object-fit:cover}
 .sleep-pair.left-night.right-night strong{color:#73678f}
-.sleep-pair .days-pill .sleep-sky{position:absolute;top:-21px;left:0;right:0;align-items:center;gap:13px;color:#be8d53;font-size:12px}
+.sleep-pair .days-pill .sleep-sky{position:absolute;top:-17px;left:0;right:0;align-items:center;gap:13px;color:#be8d53;font-size:12px}
 .sleep-sky svg,.sleep-icon,.sleep-punch svg{fill:#ffe3a0;stroke:#bb8545;stroke-width:1.6}
 .sleep-face{position:relative}
 .sleep-face.dreaming{background:#f3effa;border-color:#cfc5e0}

@@ -34,21 +34,38 @@ function Art({html,cls}){
   return <span className={cls} dangerouslySetInnerHTML={{__html:html}}/>
 }
 
-export function HomeVines({book}){
-  const html=useMemo(()=>vineArt(book.current).replace('<svg ','<svg preserveAspectRatio="none" '),[book.current])
-  return <Art html={html} cls={book.me?'home-vines mirrored':'home-vines'}/>
+export function HomeVines({book,together,growing}){
+  const {current:d,today,me}=book
+  const time=[0,0,0]
+  for(const r of d.runs) if(r.day===today)time[r.type]+=r.b-r.a
+  // Garden artwork is always in room order. Mirror once for the guest.
+  const sprouts=[0,1].map(i=>time[i]>0 || growing[i===me?0:1])
+  const joint=together || time[2]>0
+  const linked=d.records.some(b=>b.day===today && b.type===2)
+  // First overlap starts two tips. They meet after ten minutes, or sooner
+  // when a partly grown bud from yesterday opens. Pauses freeze progress.
+  const progress=linked?1:Math.min(1,time[2]/600000)
+  const tip=97+97*progress
+  const html=vineArt(d,joint,sprouts,tip>=140).replace('<svg ','<svg preserveAspectRatio="none" ')
+  return <span aria-hidden="true" className={'home-vines'+(me?' mirrored':'')}
+    data-empty={!joint && !sprouts.some(Boolean)} data-joined={progress===1} style={{'--tip':tip}} dangerouslySetInnerHTML={{__html:html}}/>
 }
 
 export function GardenEntry({book,together}){
   const {current:d,today,letters}=book
   const t=stats(d,today)
+  const active=book.active.map((s,i)=>s && s!=='已暂停' ? i : -1).find(i=>i>=0)
   const last=d.records.findLast(r=>r.day===today && r.type===2)
   return <div className="home-bloom">
     {last && <><span>一起种出了{tone[last.k]}</span><i>{words[last.k]}</i></>}
     {together && !last && <span>一起发芽啦</span>}
-    <small>{t.total || t.minutes[2] || together
-      ?<><span>今天 {t.total} 朵</span> · <span>一起 {duration(t.minutes[2]).replaceAll(' ','')}</span></>
-      :!d.id && letters.length?'花园有来信':d.records.length?'本期已开 '+d.records.length+' 朵':'专注 30 分钟开一朵花'}</small>
+    {together && !last && <small>再一起专注 {Math.ceil((1800000-d.partial[2])/60000)} 分钟开花</small>}
+    {t.total || t.minutes[2] ? <small>
+      {t.total>0 && <span>今天 {t.total} 朵</span>}
+      {t.total>0 && t.minutes[2]>0 && ' · '}
+      {t.minutes[2]>0 && <span>一起 {duration(t.minutes[2]).replaceAll(' ','')}</span>}
+    </small> : !together && <small>{active!=null?'再专注 '+Math.ceil((1800000-d.partial[active])/60000)+' 分钟开玫瑰'
+      :!d.id && letters.length?'花园有来信':d.records.length?'本期已开 '+d.records.length+' 朵':'专注 30 分钟开一朵花'}</small>}
     <button type="button" className="garden-entry" onClick={()=>navigate('/daily/garden')}>
       我们的小花园 <ChevronRight size={13} aria-hidden="true"/>
     </button>
@@ -157,7 +174,7 @@ const title=d=>d.category==='月度'?(new Date(d.last*86400000).getUTCMonth()+1)
 function Letter({d,names}){
   const s=stats(d),last=d.records.at(-1)
   return <article className="post"><Field d={d.snapshot||d} tag="memory"/>
-    <p className="subtitle">{d.snapshot?'月末的花园 · 统计只算本月':'这一期最后的花园'}</p>
+    <p className="subtitle">{d.snapshot?'这个月一起养过的花':'这一期最后的花园'}</p>
     <div className="addr"><div><span className="meta">To us,</span><p className="w-small">{stamp(d.first)} — {stamp(d.last)}</p></div>
       {last && <Art html={artIcon(last.k)}/>}</div>
     {last && <div className="letterpress">{tone[last.k]} <i className="verse">{words[last.k]}</i></div>}

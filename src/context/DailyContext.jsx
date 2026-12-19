@@ -4,7 +4,8 @@ import { taskProgress } from '../lib/planner.js'
 import { shiftDate, isDate } from '../lib/daily.js'
 import { changePeriod } from '../lib/cycle.js'
 import { ordered } from '../lib/focus.js'
-import { canSaveSleep } from '../lib/sleep.js'
+import { changesFor, mutation } from '../adapters/model.js'
+import { canSaveSleep, clockText } from '../lib/sleep.js'
 import { LocalAdapter } from '../adapters/LocalAdapter.js'
 import { useSpace } from './SpaceContext.jsx'
 import { createContext, useCallback, useContext, useRef, useState } from 'react'
@@ -75,13 +76,29 @@ export function DailyProvider({ children }) {
   const timerSettings = { ...data.pomodoroSettings, ...alerts.bell }
 
   function updateDay(date, updater) { return commit((previous) => changeDay(previous, date, updater)) }
-  function saveSleep(night,row,expected) {
+  function saveSleep(night,row,expected,notice) {
     const sleep=dataRef.current.sleep || {}
     const me={...sleep.me}
     if(!canSaveSleep(me,night,row,expected))return false
     if(row)me[night]=row
     else delete me[night]
-    return commit(previous=>({...previous,sleep:{...sleep,me}}))
+    const next={...dataRef.current,sleep:{...sleep,me}}
+    if(!notice || !space.cloud || !space.people.partner.user_id)return commit(next)
+    // Only a live punch (or its undo) writes a message. The same versioned
+    // transaction prevents a failed punch from leaving a phantom greeting.
+    const changes=changesFor(space,'daily',next)
+    if(!changes.length)return false
+    if(notice.undo){
+      if(space.rows.notifications.some(r=>r.id===notice.id && r.user_id===space.uid))
+        changes.push(mutation(space,'notifications',notice.id,null))
+    }else{
+      const wake=notice.action==='wake'
+      const message=wake?'早安，我起床啦':'晚安，我去休息啦'
+      changes.push(mutation(space,'notifications',notice.id,{
+        kind:wake?'morning':'night',message,stamp:clockText(wake?row.wake:row.bed),sentAt:wake?row.wake:row.bed
+      }))
+    }
+    return space.commit(changes)
   }
   function voteGarden(id,agree){
     return commit(prev=>{
@@ -100,6 +117,14 @@ export function DailyProvider({ children }) {
     return updateDay(date, (day) => ({ ...day, study: { ...day.study, rest:task.owner==='partner'?day.study.rest:false, tasks: [...day.study.tasks, { ...task, id: crypto.randomUUID(), done: false }] } }))
   }
   function editTask(date,id,patch) {
+    if(patch.workout){
+      const current=dataRef.current
+      const {tasks}=getDay(current,date).study
+      const target=tasks.find(t=>t.id===id)
+      if(target?.kind!=='fitness' || target.owner!=='me' || target.workout || target.done || target.deferred ||
+        tasks.some(t=>t.workout===patch.workout && t.owner==='me') ||
+        (current.timer?.taskId===id && ['running','paused'].includes(current.timer.status))) return false
+    }
     return updateDay(date,day=>({...day,study:{...day.study,tasks:day.study.tasks.map(task=>
       task.id===id && !task.deferred && (!space.cloud || task.owner!=='partner') ? {...task,...patch}:task
     )}}))
@@ -166,8 +191,9 @@ export function DailyProvider({ children }) {
   function pauseTimer() {
     const timer = dataRef.current.timer
     if (!timer?.running) return false
-    if (!timer.countUp && timerDue(timer)) return completeTimer()
-    return commit(previous => ({ ...previous, timer: pausedTimer(timer) }))
+    const now=Date.now()
+    if (!timer.countUp && timerDue(timer,now)) return completeTimer()
+    return commit(previous => ({ ...previous, timer: pausedTimer(timer,now) }))
   }
   function resetTimer(mode = timerKind(dataRef.current.timer)) {
     alerts.dismiss()
