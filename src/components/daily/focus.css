@@ -9,7 +9,7 @@
 .plan-entry .task-grip{touch-action:none;cursor:grab;display:grid;place-items:center;flex:none;color:#ac8d7b;width:30px;height:44px}
 .plan-entry .dr-task{gap:3px}
 .plan-entry .dr-task-toggle,.plan-entry .dr-task-toggle div{min-width:0;overflow-wrap:anywhere}
-.dr-focus-page .focus-length [role=group]{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.dr-focus-page .focus-length [role=group]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 .dr-focus-page .focus-length [role=group] button{display:block;background:#fffaf4;color:#865b50;padding:9px 0;min-width:0;border-radius:13px;font-size:11px}
 .dr-focus-page .focus-length [aria-pressed=true][aria-pressed]{background:#f8dedf;color:#953f50;font-weight:700}
 .focus-length>small{display:block;margin:5px auto;color:#856456}
