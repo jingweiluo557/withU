@@ -148,8 +148,8 @@ function Detail({d,selection,pick,names}){
         {list.map((v,j)=><option key={j} value={j}>{j+1} / {list.length}　{stamp(v.day)}</option>)}</select>
       <button disabled={i>=list.length-1} onClick={()=>pick(k,i+1)}>后一朵 ›</button>
     </div>
-    <div className="info">{stamp(r.day)}　{clockText(r.at)} 开花 · 共 30 分钟
-      <p className="piece">{r.parts.map(p=>stamp(p.day)+'　'+clockText(p.a)+' – '+clockText(p.b)).join('\n')}</p>
+    <div className="info">{stamp(r.day)}　{r.parts.some(p=>p.estimated)?'含补记时段':clockText(r.at)+' 开花'} · 共 30 分钟
+      <p className="piece">{r.parts.map(p=>stamp(p.day)+'　'+clockText(p.a)+' – '+clockText(p.b)+(p.estimated?'（估算）':'')).join('\n')}</p>
     </div>
   </div>
 }

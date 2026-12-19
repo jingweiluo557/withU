@@ -1,4 +1,5 @@
 import { GenderField } from '../components/GenderField.jsx'
+import { useUpdateAvailable, reloadLatest } from '../hooks/useUpdateAvailable.js'
 import { partnerLabel } from '../lib/profile.js'
 import { LocalAdapter } from '../adapters/LocalAdapter.js'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
@@ -109,6 +110,7 @@ export function SpaceProvider({children}) {
 }
 
 function Connected({uid,children}) {
+  const updateAvailable=useUpdateAvailable()
   const adapter=useMemo(()=>new SupabaseAdapter(supabase,uid),[uid])
   const [model,show]=useState(null)
   const [error,fail]=useState('')
@@ -164,7 +166,8 @@ function Connected({uid,children}) {
       await refresh()
       return true
     } catch(e) {
-      fail(e.message?.includes('STALE_OR_FORBIDDEN')?'记录已有变化或没有编辑权限，请核对后重试。':'未能确认保存结果，请刷新核对后重试。')
+      if(e.message?.includes('FOCUS_REFRESH_REQUIRED')) fail('已保护原有专注记录，请更新页面后重试。')
+      else fail(e.message?.includes('STALE_OR_FORBIDDEN')?'记录已有变化或没有编辑权限，请核对后重试。':'未能确认保存结果，请刷新核对后重试。')
       await refresh(true)
       return false
     } finally {writing.current=false;wait(false)}
@@ -182,7 +185,12 @@ function Connected({uid,children}) {
   const retry=async()=>{const success=await refresh(true);if(success)fail('');return success}
   const value={...model,cloud:true,online,put,save,commit,refresh:retry,manage,nudge,saving,invitation,invite}
   return <Space.Provider value={value}>
-    {(error||saving) && <div className="cloud-status" role="status">{error||'正在同步…'}{error && <button onClick={retry}><RefreshCw size={14}/>刷新</button>}</div>}
+    {(error||saving||updateAvailable) && <div className="cloud-status" role="status">
+      {error || (saving?'正在同步…':'有新版本，请先保存正在编辑的内容')}
+      {!saving && (updateAvailable || error.startsWith('已保护原有专注记录')
+        ? <button onClick={reloadLatest}><RefreshCw size={14}/>更新页面</button>
+        : error && <button onClick={retry}><RefreshCw size={14}/>刷新</button>)}
+    </div>}
     {children}
   </Space.Provider>
 }

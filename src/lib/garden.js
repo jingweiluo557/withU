@@ -18,25 +18,26 @@ const midnight=day=>{
 // still represent just one person, so a minute can grow only one kind of bud.
 export function splitFocus(log,boundaries=[]){
   const points=[]
-  for(const [who,start,end] of log){
+  for(const [who,start,end,estimated=false] of log){
     if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||end<=start||end-start>366*DAY)continue
-    points.push([start,who,1],[end,who,-1])
+    points.push([start,who,1,estimated],[end,who,-1,estimated])
   }
   for(const t of boundaries)points.push([t,0,0])
   points.sort((a,b)=>a[0]-b[0])
   const runs=[],live=[0,0]
-  let a=points[0]?.[0]
-  for(const [at,who,delta] of points){
+  let a=points[0]?.[0], estimates=0
+  for(const [at,who,delta,estimated] of points){
     if(live[0]||live[1]){
       const type=live[0]&&live[1]?2:live[0]?0:1
       while(a<at){
         const day=dayIndex(a),b=Math.min(at,midnight(day+1))
         if(!(b>a))break
-        runs.push({day,type,a,b})
+        runs.push({day,type,a,b,...(estimates>0 && {estimated:true})})
         a=b
       }
     }
     live[who]+=delta
+    if(estimated)estimates+=delta
     a=at
   }
   return runs
@@ -46,11 +47,11 @@ function grow(runs,first,last){
   const records=[],partial=[0,0,0],parts=[[],[],[]]
   const seed=first+1
   let joint=0
-  for(const {day,type,a:start,b:end} of runs){
+  for(const {day,type,a:start,b:end,estimated} of runs){
     let a=start
     while(a<end){
       const b=Math.min(end,a+BLOOM-partial[type])
-      parts[type].push({day,a,b})
+      parts[type].push({day,a,b,...(estimated && {estimated:true})})
       partial[type]+=b-a
       a=b
       if(partial[type]===BLOOM){
@@ -136,16 +137,17 @@ export function gardenFor(data,fitness,ownerFirst,now){
   const order=ownerFirst?['me','partner']:['partner','me']
   order.forEach((who,i)=>{
     const mine=who==='me',timer=mine?data.timer:data.partnerTimer,training=fitness.active[who]
-    const collect=range=>{
-      if(Array.isArray(range) && range[1]<=now)log.push([i,range[0],range[1]])
+    const collect=(range,estimated=false)=>{
+      if(Array.isArray(range) && range[1]<=now)log.push([i,range[0],range[1],estimated])
     }
     for(const {study} of Object.values(data.days)){
       const sessions=mine?study?.sessions:study?.partnerSessions
-      if(Array.isArray(sessions))for(const entry of sessions)if(Array.isArray(entry?.ranges))entry.ranges.forEach(collect)
+      if(Array.isArray(sessions))for(const entry of sessions)if(Array.isArray(entry?.ranges))
+        for(const range of entry.ranges)collect(range,entry.estimated===true)
     }
     if(timer?.mode==='focus' && (timer.running || timer.status==='paused')){
       const ranges=timerRanges(timer,now)
-      if(ranges.reduce((t,[a,b])=>t+b-a,0)>=60000)ranges.forEach(collect)
+      if(ranges.reduce((t,[a,b])=>t+b-a,0)>=60000)for(const range of ranges)collect(range)
       if(!timer.running)active[i]='已暂停'
       else if(timer.countUp || timer.endsAt>now)active[i]='专注中'
     }

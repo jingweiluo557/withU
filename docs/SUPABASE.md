@@ -1,5 +1,7 @@
 # Supabase 配置
 
+完成 001–004 后，还要执行 [009_protect_focus.sql](../supabase/migrations/009_protect_focus.sql) 保护专注明细。它不依赖 005–008 的可选推送功能。已安装的项目无须重跑。
+
 1. 在 [Supabase Dashboard](https://supabase.com/dashboard) 使用 GitHub 登录并创建 Free 组织和新项目。选择实际网络延迟较低的区域，数据库密码保存在本人的密码管理器中。项目管理账号和应用内用户账号分别授权，另一位用户不需要成为项目管理员。
 2. 打开 SQL Editor，新建查询，在新项目完整运行 [001_with_u.sql](../supabase/migrations/001_with_u.sql) 一次。然后依次运行 [002_daily_and_profiles.sql](../supabase/migrations/002_daily_and_profiles.sql)、[003_midnight.sql](../supabase/migrations/003_midnight.sql) 和 [004_partner_period.sql](../supabase/migrations/004_partner_period.sql)。已有数据库只执行尚未应用的增量脚本。番茄钟锁屏推送所需的 `005_timer_push.sql`、`006_timer_push_cron.sql` 及对应的函数、密钥和定时任务另见 [TIMER_PUSH.md](TIMER_PUSH.md)。
 3. 在 Storage 检查私有桶 withu。允许 WebP、PNG、JPEG，单文件上限 2 MiB。访问规则在 storage.objects，路径依次为房间 ID、上传者 ID、用途、文件名。文件读取使用 30 分钟签名链接，获取链接者在有效期内可访问，请勿转发。禁止改为公共桶。
