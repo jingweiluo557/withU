@@ -65,7 +65,7 @@ function shoot(k,h,lean,z,id,j){
  const head=id?'<g data-pos="'+j+'"><rect x="-15" y="-17" width="30" height="25" fill="transparent"/>'+use(id+'f'+k)+'</g>':blooms[k]
  return stem+leaf(.32,sign*58,.88,1)+leaf(.58,-sign*52,.76,0)+at(lean,-h,head,z,Math.max(-34,Math.min(34,lean*3.1+13*Math.cos(j))))
 }
-function vines(d,joint,sprouts,attached){
+function vines(d,sprouts){
  const day=today(d)
  const trace='M60 65C116 57 87 154 150 154Q170 159 190 159'
  const onVine=x=>{
@@ -76,7 +76,7 @@ function vines(d,joint,sprouts,attached){
   for(let j=0;j<18;j++){const t=(l+r)/2;if(bez(t,60,116,87,150)<x)l=t;else r=t}
   return bez((l+r)/2,65,57,154,154)
  }
- let out=joint?'<defs><clipPath id="pair-growth"><rect class="tip-window" width="194" height="180"/></clipPath></defs>':''
+ let out=''
  for(let side=0;side<2;side++){
   // Only the main stem is clipped. A curling tendril must not appear detached
   // just because its free end bends back across the advancing tip.
@@ -85,12 +85,13 @@ function vines(d,joint,sprouts,attached){
     +leafAt(139,at(139,onVine(139),swish('M0 0q8 7 1 12q-8 4-7-3','var(--stem)',1)))
   ;[[84,-54],[94,106],[101,-91],[111,6],[126,-116],[139,-12],[151,-135],[169,-52],[182,-135]].forEach(([x,r],j)=>s+=leafAt(x,blade(x,onVine(x),r,.46+j%3*.1,j)))
   let branch=''
-  if(joint)branch='<g class="joining">'+swish(trace,'var(--stem)',1.7)+'</g>'+s
-  else branch='<path d="M63 63Q87 74 109 63" stroke="#d59591" stroke-width="1.35" stroke-dasharray="2 6" fill="none"/>'+star(98,65,.68)
-  if(!day.some(b=>b.type===side) && sprouts[side] && !joint){
-   branch+=at(109,137,'<g class="seedling">'+swish('M-5 4Q2 0 8 4M0 3Q-2-7 2-13','var(--stem)',1.6)
-     +blade(0,-4,-51,.92,1)+blade(1,-9,52,.9,0)+'</g>')
+  if(sprouts[side]){
+   const clip='pair-growth-'+side
+   branch='<g class="vine-arm" style="--tip:var(--tip-'+side+')">'
+     +'<defs><clipPath id="'+clip+'"><rect class="tip-window" width="194" height="180"/></clipPath></defs>'
+     +'<g class="joining" clip-path="url(#'+clip+')">'+swish(trace,'var(--stem)',1.7)+'</g>'+s+'</g>'
   }
+  else branch='<path d="M63 63Q87 74 109 63" stroke="#d59591" stroke-width="1.35" stroke-dasharray="2 6" fill="none"/>'+star(98,65,.68)
   out+=side?group('translate(380 0) scale(-1 1)',branch):branch
  }
  const flower=(b,x,h,a,size,index,y=onVine(x))=>at(x,y,'<g data-vine-bloom="'+b.k+'" class="twig" style="--lag:-'+(index*.6)+'s">'+shoot(b.k,h,a,size,null,index)+'</g>')
@@ -99,14 +100,8 @@ function vines(d,joint,sprouts,attached){
   const solo=day.filter(b=>b.type===side)
   solo.forEach((b,j)=>{
    const t=(j+1)/(solo.length+1),dir=side?-1:1
-   if(attached){
-    const x=91+47*t
-    out+=flower(b,side?380-x:x,j%2?16:11,dir*(j%2?4:-6),solo.length>8?.42:.55,j+side)
-   }else{
-    // Independent bunches stay rooted below each person's side until the tips arrive.
-    const spread=(t-.5)*42,x=122+spread*.86
-    out+=flower(b,side?380-x:x,18+(j%3)*6,dir*spread*.55,solo.length>6?.4:.57,j+side,151+3*Math.cos(j))
-   }
+   const x=91+47*t
+   out+=flower(b,side?380-x:x,j%2?16:11,dir*(j%2?4:-6),solo.length>8?.42:.55,j+side)
   })
  }
  const shared=day.filter(b=>b.type===2).reverse()
@@ -289,7 +284,7 @@ function sprout(m){
  }
 
 export {countByKind,artIcon,words,tone,postBox,sprout,field}
-export const vineArt=(d,joint,sprouts,attached)=>draw('0 0 380 180',vines(d,joint,sprouts,attached),'w-vine')
+export const vineArt=(d,sprouts)=>draw('0 0 380 180',vines(d,sprouts),'w-vine')
 
 export function listenGarden(host,onPick,mail){
  const lowMotion=matchMedia('(prefers-reduced-motion: reduce)')
