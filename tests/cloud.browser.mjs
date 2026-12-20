@@ -136,6 +136,12 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:160000}, asyn
   await expect(b.locator('.mood-peek p')).toHaveText('人在，脑子暂时不在。 ……你刚刚说啥来着？')
   await b.locator('.mood-sheet').screenshot({path:'outputs/mood-note.png',animations:'disabled'})
   await expect(b.locator('.mood-grid')).toHaveCount(0)
+  for(const [label,quote] of [['彻底躺平中','算了，怪累的。'],['努力复活中','……先坐一会儿。'],['偷吃零食中','……嘴边？哪边？']]){
+    await setMood(a,label)
+    await expect(b.locator('.mood-peek h3')).toHaveText(label,{timeout:13000})
+    await expect(b.locator('.mood-peek p')).toContainText(quote)
+  }
+  await b.locator('.mood-sheet').screenshot({path:'outputs/mood-snack.png',animations:'disabled'})
   await setMood(a,'无状态')
   await expect(b.locator('.mood-peek')).toContainText('还没选状态',{timeout:13000})
   await b.keyboard.press('Escape')
