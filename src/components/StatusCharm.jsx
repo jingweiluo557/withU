@@ -4,7 +4,6 @@ import {useDaily} from '../context/DailyContext.jsx'
 import {Avatar, useSpace} from '../context/SpaceContext.jsx'
 import {avatarMoods} from '../lib/avatarMood.js'
 import {Sheet} from './Sheet.jsx'
-import {YCharm} from './YCharm.jsx'
 import './statusCharm.css'
 
 function Sleepy(){
@@ -96,16 +95,86 @@ function LowBattery(){
   </>
 }
 
-const art={sleepy:Sleepy,hero:Hero,fish:Fish,miss:Miss,empty:LowBattery}
-export function StatusCharm({mood,activity,asleep}){
+function Proud(){
+  return <>
+    <g transform="rotate(-19 15 7)" stroke="#b47736">
+      <path d="M0 15L-4-3L7 3L14-10L22 2L32-6L29 13Q15 17 0 15Z" fill="#ffcf59"/>
+      <path d="M1 9L-1 2L7 6L14-5L21 6L29-1L27 8Z" fill="#ffe894" stroke="none"/>
+      <path d="M0 11Q14 9 29 10Q32 10 31 15Q14 14 0 17Q-3 15 0 11Z" fill="#ffc04a"/>
+      {[[ -4,-3],[14,-10],[32,-6]].map(([x,y])=><circle key={x} cx={x} cy={y} r="2.6" fill="#fff1ab"/>)}
+      <path d="M15 13C3 7 11 1 15 6C19 0 27 7 15 13Z" fill="#f38080" stroke="#bc5961"/>
+      <path d="M4 14L7 13.6M23 12H26" stroke="#fff6c4" strokeWidth="2"/>
+    </g>
+    <g fill="#ffdb68" stroke="#cd883c" strokeWidth="1">
+      <path className="mc-spark" d="M1 32Q2 40 8 41Q2 42 1 50Q0 42-6 41Q0 40 1 32Z"/>
+      <path d="M11 47L12 51L16 52L12 53L11 57L10 53L6 52L10 51Z"/>
+      <path d="M37-9L38-5L42-4L38-3L37 1L36-3L32-4L36-5Z"/>
+    </g>
+  </>
+}
+
+function Teary(){
+  return <>
+    <g className="mc-cloud" stroke="#6b7fa6">
+      <path d="M0 9C-13 9-11-5 0-4C3-16 20-17 23-7C31-10 35-4 34 0C43 2 39 11 32 10Z" fill="#b9c3df"/>
+      <path d="M-4 3Q-4-1 3-1Q6-12 16-9" stroke="#eef3ff" strokeWidth="2.3"/>
+      <path d="M7 3L10 1M22 3L19 1M12 6Q14 3 16 6" stroke="#576c92"/>
+    </g>
+    <path className="mc-rain" d="M-3 14L-6 20M5 15L2 21M-3 24L-5 28" stroke="#79abd1" strokeWidth="2.6"/>
+    <g className="mc-tear">
+      <path d="M17 36C12 37 5 43 8 48C11 55 22 51 19 43Z" fill="#a5dffe" stroke="#6193b8"/>
+      <path d="M13 41L11 44" stroke="#fff" strokeWidth="2.3"/>
+    </g>
+  </>
+}
+
+function Loading(){
+  return <>
+    <g transform="translate(15 3)">
+      <circle r="14" fill="#fffaf0" stroke="#9184a8"/>
+      <g className="mc-loading" strokeWidth="3.5" stroke="#8571ad">
+        {Array.from({length:8},(_,j)=><path key={j} d="M0-6V-10" opacity={.16+.12*j} transform={'rotate('+45*j+')'}/>)}
+      </g>
+    </g>
+    <path className="mc-steam" d="M-4 33C-11 24 1 25-5 16M2 29C-2 23 6 23 2 18" stroke="#a592bc" strokeWidth="2.4"/>
+    <g transform="rotate(12 4 47)" stroke="#867391">
+      <path d="M-10 45Q-10 41-6 41H11Q16 41 16 46V51Q16 55 11 55H3L-2 59V55H-6Q-10 55-10 51Z" fill="#fff8ec"/>
+      {[-3,3,9].map((x,i)=><circle className="mc-pulse" key={x} cx={x} cy="48" r="1.7" stroke="none" fill="#947db7" style={{animationDelay:i*.32+'s'}}/>)}
+    </g>
+  </>
+}
+
+function Hungry(){
+  return <>
+    <g stroke="#985b3d" strokeWidth="2.3">
+      <path d="M18 3L30-15M21 4L38-11"/>
+    </g>
+    <g stroke="#ad6545">
+      <path d="M-1 4Q-3-2 3-3Q4-8 10-7Q14-12 19-8Q25-10 28-4Q34-3 33 4Z" fill="#fffdf4"/>
+      <path d="M4 0L6-1M12-5L14-4M23-3L25-2" stroke="#e5c392"/>
+      <path d="M12-1C12-7 21-7 21-1Z" fill="#ed7e63" stroke="none"/>
+      <path d="M10 13V17H23V13Z" fill="#d06d42"/>
+      <path d="M-3 1Q-1 16 16 15Q33 15 35 1Z" fill="#f29669"/>
+      <path d="M-1 5H32" stroke="#fff7df" strokeWidth="2.2"/>
+      <path d="M16 13C6 8 13 5 16 9C19 5 26 8 16 13Z" fill="#fff4cc" stroke="none"/>
+    </g>
+    <path className="mc-steam" d="M-7 3Q-3 0-7-5Q-10-9-5-13M2-8Q-2-12 2-16" stroke="#c78256" strokeWidth="2"/>
+    <g className="mc-breathe">
+      <path d="M23 40Q10 52 18 55Q27 58 23 40Z" fill="#bbebf6" stroke="#71a8ba"/>
+      <path d="M19 48L18 51" stroke="white" strokeWidth="2.1"/>
+    </g>
+  </>
+}
+
+const art={sleepy:Sleepy,hero:Hero,fish:Fish,miss:Miss,empty:LowBattery,star:Proud,teary:Teary,loading:Loading,hungry:Hungry}
+export function StatusCharm({mood}){
   if(!mood)return null
-  if(mood.id==='star')return <YCharm activity={activity} asleep={asleep}/>
   const Art=art[mood.id]
   return <svg className="mood-charm" data-kind={mood.id} viewBox="0 0 60 60" aria-hidden="true"
     fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5"><Art/></svg>
 }
 
-export function StatusSheet({owner,mood,activity,asleep,close}){
+export function StatusSheet({owner,mood,asleep,close}){
   const mine=owner==='me'
   const {people}=useSpace()
   const {setAvatarStatus}=useDaily()
@@ -124,7 +193,7 @@ export function StatusSheet({owner,mood,activity,asleep,close}){
   }
   const portrait=(item,size)=><span className="mood-portrait">
     <Avatar garden owner={owner} size={size} asleep={asleep}/>
-    <StatusCharm mood={item} activity={activity} asleep={asleep}/>
+    <StatusCharm mood={item}/>
   </span>
   return <Sheet className="mood-sheet" title={mine?'我的状态':people[owner].name+'的状态'}
     subtitle={mine?'点一个戴上，随时可以换。':undefined} onClose={close}>

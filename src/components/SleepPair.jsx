@@ -24,7 +24,7 @@ function Face({owner,state,size=58,activity,online,mood,show,available}) {
   return <button type="button" className={'avatar-ring sleep-face '+(state.asleep?'dreaming':'')}
     disabled={!available} aria-haspopup="dialog" aria-label={action+'，'+(mood?.label||'无状态')+(online?'，在线':'')} onClick={show}>
     <Avatar garden owner={owner} size={size} asleep={state.asleep}/>
-    <StatusCharm mood={mood} activity={activity} asleep={state.asleep}/>
+    <StatusCharm mood={mood}/>
     {online && <span className="online-dot" role="img" aria-label="在线" title="在线"/>}
     {state.asleep && !mood && <span className="sleep-zzz" aria-hidden="true">z Z</span>}
     {activity ? <ActivityArt activity={activity}/> :
@@ -49,7 +49,7 @@ function Member({owner,state,open,punch,busy,activity}) {
     <p>{person.label}</p><span className="person-name">{person.name}</span>
     {mood && <button type="button" className="mood-tag" style={{background:mood.paper,color:mood.ink}}
       onClick={()=>view(true)} aria-haspopup="dialog">{mood.label}</button>}
-    {viewing && <StatusSheet owner={owner} mood={mood} activity={activity} asleep={state.asleep} close={()=>view(false)}/>}
+    {viewing && <StatusSheet owner={owner} mood={mood} asleep={state.asleep} close={()=>view(false)}/>}
     {available && activity && <ActivityBadge activity={activity}/>}
     {available && (action ? <>
       <button className={'sleep-punch '+action} disabled={busy} onClick={punch}>

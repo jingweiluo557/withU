@@ -5,6 +5,10 @@ export const avatarMoods=[
   {id:'fish',label:'偷偷摸鱼中',note:'嘘，刚游到下一页。',paper:'#ddf2f1',ink:'#36777c'},
   {id:'miss',label:'想你中',note:'有点想你。好吧，是很想你。',paper:'#fbe4e7',ink:'#af5064'},
   {id:'empty',label:'电量告急',note:'还剩一格电，抱一下能充满吗？',paper:'#eaf0d9',ink:'#607343'},
-  {id:'star',label:'闪闪发光',note:'今天也有好好喜欢自己。',paper:'#fcf0cf',ink:'#97632d'},
+  // Keep the old star key so existing selections become crowns on upgrade.
+  {id:'star',label:'偷偷得意中',note:'我已经夸过自己了，轮到你啦。',paper:'#fcf0cf',ink:'#97632d'},
+  {id:'teary',label:'委屈巴巴中',note:'事情不大，但需要一个很大的抱抱。',paper:'#e3ecfb',ink:'#496687'},
+  {id:'loading',label:'大脑宕机中',note:'人在，脑子暂时不在。\n……你刚刚说啥来着？',paper:'#f1e6f3',ink:'#815c89'},
+  {id:'hungry',label:'等待投喂中',note:'本来还可以坚持一下的，直到我想起了吃饭。',paper:'#ffe6d9',ink:'#9d5039'},
 ]
 export const avatarMood=id=>avatarMoods.find(m=>m.id===id)
