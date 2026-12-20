@@ -1,4 +1,5 @@
 // Hand-drawn paths. Only numeric dimensions, fixed symbols and palette indices enter the SVG.
+import {KIND_NAMES,KIND_VERSES,KIND_COUNT,flowerHead} from '../lib/flowerAtlas.js'
 const draw=(box,s,cls='')=>'<svg viewBox="'+box+'" class="'+cls+'" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">'+s+'</svg>'
 const times=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('')
 const group=(t,s)=>'<g transform="'+t+'">'+s+'</g>'
@@ -29,9 +30,10 @@ const el=(x,y,w,h,c)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+w+'" ry="'+h+'" fill
 const wrap=(s,o)=>'<g opacity="'+o+'">'+s+'</g>'
 const use=id=>'<use href="#'+id+'"/>'
 const seq=(seed)=>{let v=seed;return ()=>((v=(v*16807)%2147483647)/2147483647)}
-const words=["遇见你，刚刚好","心动又多了一天","有你在，我很安心","小事也想一起记得","你在的方向，有光","幸福又来敲门了","喜欢你，日复一日","各自生长，彼此相依"]
+const words=KIND_VERSES
 const verse=k=>'<i class="verse" aria-label="'+tone[k]+'的花语，'+words[k]+'">'+words[k]+'</i>'
-const tone=['香槟玫瑰','绯粉玫瑰','洋甘菊','勿忘我','向日葵','铃兰','洋桔梗','双生花']
+// The first eight names/verses are preserved verbatim; the atlas adds 64 more.
+const tone=KIND_NAMES
 const blade=(x,y,a,z,i)=>at(x,y,path('M0 0Q-9-6 0-18Q8-7 0 0',i%2?'var(--fern,#a2b878)':'var(--leaf,#78945f)'),z,a)
 const green='var(--petiole,#6b8e5a)'
 const heart=path('M0 5C-13-2-6-10 0-4C6-11 12-2 0 5','#dc837a')
@@ -50,7 +52,7 @@ function simple(c,core,n){
  const w=n===5?7:4.7
  return group('translate(0 -5) scale(1 .76)',times(n,j=>at(0,0,path('M0 1Q-'+w+'-6 -'+w+'-10Q0-18 '+w+'-10Q'+w+'-5 0 1',c,'#7655302a',.85),j%2?.91:1,360*j/n))+dot(0,0,n===9?6:4.4,core))
 }
-const blooms=tone.map((_,k)=>bud(k))
+const blooms=tone.map((_,k)=>k<8?bud(k):flowerHead(k))
 const artIcon=(k,w=36)=>draw('-22 -21 44 43',swish('M0 2Q-2 10 1 18',green,1.8)+blade(0,16,-54,.8,0)+blade(0,13,53,.68,1)+blooms[k]).replace('<svg ','<svg width="'+w+'" ')
 function leafDetail(x,y,a,z,i){
  const color=['var(--leaf)','var(--fern)','var(--petiole)'][i%3]
@@ -73,7 +75,6 @@ function letterbox(){
  return '<g class="mail-wood">'+s+blade(4,30,55,.8,0)+blade(-3,30,-41,.63,1)+'</g>'
 }
 const postBox=draw('-31 -32 62 66',letterbox()).replace('<svg ','<svg width="60" ')
-const beds=[[77,226],[332,226],[106,97],[286,97],[74,138],[314,138],[116,181],[286,181]]
 function farGarden(id){
  const tint='var(--timber)',ink='var(--gable)'
  const pine=path('M-1 0V-10H1V0Z',ink)+path('M0-1C-8-2-5-19-2-26Q1-37 4-19Q9-2 0-1','var(--tree)')+path('M0-1Q-7-2-3-18L-1-10L2-23L1-7L4-11Q5-4 0-1','#244f4e44')
@@ -113,6 +114,7 @@ function ground(id,seed){
  return s
 }
 function meadowBloom(k){
+ if(k>=8)return flowerHead(k)
  if(k<2||k===6){
   const [ink,shade,c,lit,high]=k===0?['#b57840','#d28a4e','#f9b567','#ffda94','#fff0c4']:k===1?['#ae5461','#cb606c','#e87d84','#ffb4ac','#ffdbbf']:['#836092','#a476b3','#b995cc','#ddbae5','#ffdef4']
   let head=path('M-11-5Q-12-12-6-13Q-2-17 3-14Q12-15 11-4L6 3H-6Z',lit,ink,.87)
@@ -147,8 +149,13 @@ function verge(seed){
 function field(data,id,active){
  const r=seq(132+data.seed),count=countByKind(data),density=data.records.length
  const visible=count.map((n,k)=>Math.min(n,k<2?40:16))
- const pick=(k,index)=>Math.ceil((index+1)*count[k]/visible[k])-1
- let s='<defs><linearGradient id="'+id+'sky" x2="0" y2="1"><stop stop-color="var(--skyblue)"/><stop offset="1" stop-color="var(--fog)"/></linearGradient>'+blooms.map((b,k)=>'<g id="'+id+'f'+k+'">'+meadowBloom(k)+'</g>').join('')+'</defs>'
+ // Only the kinds actually present in this field get a <g id> definition.
+ // Injecting all 72 heads into every Field (letters, envelopes, previews) would
+ // duplicate the whole SVG set N times. The choice depends only on data.records,
+ // never on the day/night preview, so field.innerHTML stays identical at dusk.
+ const usedKinds=[...new Set(data.records.map(r=>r&&r.k))]
+   .filter(k=>Number.isInteger(k)&&k>=0&&k<KIND_COUNT).sort((a,b)=>a-b)
+ let s='<defs><linearGradient id="'+id+'sky" x2="0" y2="1"><stop stop-color="var(--skyblue)"/><stop offset="1" stop-color="var(--fog)"/></linearGradient>'+usedKinds.map(k=>'<g id="'+id+'f'+k+'">'+meadowBloom(k)+'</g>').join('')+'</defs>'
  s+='<defs><linearGradient id="'+id+'bank" x2=".1" y2="1"><stop stop-color="#365736" stop-opacity=".03"/><stop offset=".67" stop-color="#365736" stop-opacity=".22"/><stop offset="1" stop-color="#365736" stop-opacity="0"/></linearGradient><radialGradient id="'+id+'halo"><stop stop-color="#ffdd88" stop-opacity=".76"/><stop offset="1" stop-color="#ffe6a9" stop-opacity="0"/></radialGradient></defs>'
  s+='<g class="land">'+path('M0 0H400V93H0Z','url(#'+id+'sky)')
  const cloud=path('M0 1Q2-4 11-4Q14-15 25-10Q36-24 48-9Q61-11 63-4Q75-3 76 0Q42 3 0 1','var(--cloud)')
@@ -171,11 +178,22 @@ function field(data,id,active){
  const brush=seq(74+data.seed*89)
  s+=times(16,j=>{const x=182+brush()*31,y=178+brush()*80;return at(x,y,el(0,0,brush()*3+1,1.18,j%3?'#fff0c977':'#bd816434'),1,brush()*72-36)})
  s+='</g>'
- const zones=[]
-
+ // Preserve the six historic beds and both rose beds. Overflow species
+ // share the least crowded bed, with a real hit target per flower kind.
+ const slots=Array.from({length:8},()=>[]),zones=new Map()
+ function plant(k,bed,limit){
+  const n=Math.min(count[k],limit)
+  for(let i=0;i<n;i++)slots[bed].push([k,Math.ceil((i+1)*count[k]/n)-1])
+ }
+ for(let k=0;k<8;k++)plant(k,(k+6)%8,visible[k])
+ for(let k=8;k<KIND_COUNT;k++)if(count[k]){
+  const crowd=slots.slice(0,6).map(s=>s.length)
+  const bed=crowd.indexOf(Math.min(...crowd))
+  plant(k,bed,Math.max(1,16-crowd[bed]))
+ }
  for(let layer=0;layer<4;layer++){
   for(let side=0;side<2;side++){
-   const k=[2,4,6,0][layer]+side,n=visible[k],dir=side?-1:1
+   const plants=slots[layer*2+side],n=plants.length
    let g='',base=[107,156,201,265][layer]
    const max=[172,152,144,side?131:141][layer],sz=[.45,.59,.65,.54][layer]
    for(let j=0;j<21;j++){
@@ -203,17 +221,18 @@ function field(data,id,active){
      const x=8+t*(max-6)
      const y=base-10*Math.cos(x/51+side*.8)-5*Math.sin(x/18+row+layer*.8)
        +[13,21,17,15][layer]*(row-rowCount*.42)+r()*10-2
+     const [k,pos]=plants[index++]
      const z=sz*(.86+r()*.32)*(n<6?1.42:1)*(k===4?1.11:1)*(layer===3&&n>25?.80+row*.112:1)
      const h=[12,21,25,33][layer]+r()*12+4*Math.sin(j*7+side+row*1.6)
      const lean=(r()-.5)*(layer===3?10:14)
      const X=side?400-x:x
-     line+=at(X,y,'<g class="pluck" data-x="'+(X+lean).toFixed(1)+'" data-y="'+(y-h-5*z).toFixed(1)+'">'+shoot(k,h,lean,z,id,pick(k,index++))+'</g>')
+     if(!zones.has(k))zones.set(k,[X+lean,y-h-5*z])
+     line+=at(X,y,'<g data-stalk="'+k+'" class="pluck" data-x="'+(X+lean).toFixed(1)+'" data-y="'+(y-h-5*z).toFixed(1)+'">'+shoot(k,h,lean,z,id,pos)+'</g>')
     }
     g+=line
 
    }
-   s+='<g class="stalk" data-stalk="'+k+'">'+g+'</g>'
-   zones.push(k)
+   s+='<g class="stalk">'+g+'</g>'
   }
  }
  s+=verge(data.seed)
@@ -223,12 +242,16 @@ function field(data,id,active){
  s+=at(236,201,letterbox(),.97)+leafDetail(232,230,-68,.72,2)+leafDetail(244,231,66,.7,1)
  s+='<g class="shade">'+path('M0 70Q180 77 400 69V265H0Z','#4b417e')+'</g>'
  s+='<g class="midnight" pointer-events="none">'+times(density>=500?30:15,j=>{let x=r()*400,y=80+r()*170;return '<g class="spark" style="--lag:-'+r()*4+'s">'+dot(x,y,3.8,'#fee19c43')+dot(x,y,1.4,'#fffac9')+'</g>'})+'</g>'
- let keys=active?zones.map(k=>{const [x,y]=beds[k];return '<button class="zone garden-control" data-kind="'+k+'" style="left:'+x/4+'%;top:'+y/2.6+'%" aria-label="'+tone[k]+'，'+count[k]+'朵" aria-pressed="false"></button>'}).join(''):''
+ let keys=active?[...zones].map(([k,[x,y]])=>{return '<button class="zone garden-control" data-kind="'+k+'" style="left:'+x/4+'%;top:'+y/2.6+'%" aria-label="'+tone[k]+'，'+count[k]+'朵" aria-pressed="false"></button>'}).join(''):''
  if(active)keys+='<button class="post-hit garden-control" data-page="mail" aria-label="打开花园信箱"></button>'
  return '<div class="art'+(active?' meadow':'')+'">'+draw('0 0 400 260',s)+keys+'</div>'
 }
 
-function countByKind(d){return tone.map((_,k)=>d.records.filter(v=>v.k===k).length)}
+function countByKind(d){
+ const counts=Array(KIND_COUNT).fill(0)
+ for(const r of d.records)counts[r.k]++
+ return counts
+}
 function sprout(m){
   const x=6+m*2.8,h=11-Math.sin(x/93*Math.PI)*3
   const line='M6 11Q47 5 90 11'

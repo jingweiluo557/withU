@@ -1,0 +1,203 @@
+/* 每周来信 · 奶油手绘花园信笺的独立一套（wl- 前缀，不覆盖既有类）。
+   所有规则以 .wl-page 限定并高于 .garden-book button / button:not(.zone)，
+   使 CSS 导入顺序不确定时结果稳定；不使用 !important。 */
+.wl-page{
+  --wl-ink:light-dark(#684e40,#fae4d3);
+  --wl-sub:light-dark(#826555,#dfc0aa);
+  --wl-bg:light-dark(#fffaf3,#302825);
+  --wl-sheet:light-dark(#fffdf8,#3b302a);
+  --wl-rim:light-dark(#ebdcc6,#5d4942);
+  --wl-berry:light-dark(#a34d59,#ffb7b8);
+  --wl-rose:light-dark(#fae8e3,#513735);
+  --wl-plant:light-dark(#536f49,#cee3b2);
+  --wl-sage:light-dark(#e8eedf,#3e5039);
+  --wl-wash:light-dark(#f7f0e6,#493a32);
+  --wl-gold:light-dark(#c89039,#f3be70);
+  --wl-shadow:light-dark(#9f73501c,#130d0d33);
+  /* atlasArtIcon / artIcon read these variable names inside their SVG strings. */
+  --stem:light-dark(#779258,#a8b97c);
+  --leaf:light-dark(#78945f,#9ab37b);
+  --fern:light-dark(#a2b878,#b7cc92);
+  --petiole:light-dark(#6b8e5a,#9ab37b);
+  --vein:light-dark(#d9e295,#a6bf9c);
+  /* light-dark() needs a used color scheme; garden.css 的 [data-time] 覆盖优先。 */
+  color-scheme:light dark;
+  box-sizing:border-box;width:100%;max-width:100%;min-width:0;
+  container-type:inline-size;padding:2px 0 10px;
+  color:var(--wl-ink);
+  font:14px/1.6 'PingFang SC','Microsoft YaHei',sans-serif;
+}
+.wl-page *,.wl-page *::before,.wl-page *::after{box-sizing:border-box}
+.wl-page h2,.wl-page h3,.wl-page p{margin:0;font:inherit}
+.wl-page :is(button.wl-back,button.wl-item){
+  background:none;border:0;color:inherit;font:inherit;
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:44px;padding:0;border-radius:12px;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.wl-page :is(button.wl-back,button.wl-item):focus-visible{outline:2px dashed var(--wl-berry);outline-offset:2px}
+.wl-page svg{display:block;overflow:visible}
+
+/* Top bar — exactly one button. */
+.wl-page .wl-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:0;margin:0 0 13px}
+.wl-page .wl-head button.wl-back{
+  flex:none;max-width:100%;gap:4px;padding:0 14px;border-radius:20px;
+  background:var(--wl-rose);color:var(--wl-berry);font-size:13px;overflow-wrap:anywhere;
+}
+.wl-page .wl-title{flex:1 1 150px;min-width:0}
+.wl-page .wl-title h2{font:600 19px/1.4 Georgia,'Songti SC',SimSun,serif;letter-spacing:1.2px;overflow-wrap:anywhere}
+.wl-page .wl-sub{font-size:11px;color:var(--wl-sub);overflow-wrap:anywhere}
+
+/* 往期列表 */
+.wl-page .wl-list{display:flex;flex-direction:column;gap:11px;min-width:0}
+.wl-page .wl-intro{font-size:12px;color:var(--wl-sub);line-height:1.8;overflow-wrap:anywhere}
+.wl-page .wl-list button.wl-item{
+  position:relative;display:flex;align-items:center;gap:12px;
+  width:100%;min-width:0;min-height:96px;padding:12px;text-align:left;
+  border:1px solid var(--wl-rim);border-radius:6px;background:var(--wl-sheet);
+  box-shadow:0 3px var(--wl-shadow);overflow:hidden;
+}
+.wl-page .wl-list button.wl-item::before{
+  content:'';position:absolute;inset:0 0 auto;height:4px;
+  background:repeating-linear-gradient(-55deg,#cd8375a1 0 8px,transparent 8px 16px,#79978a99 16px 24px,transparent 24px 32px);
+}
+.wl-page .wl-list button.wl-item[data-preview="true"]{background:var(--wl-wash);border-style:dashed;box-shadow:none}
+.wl-page .wl-list button.wl-item[data-preview="true"]::before{height:0;background:none}
+.wl-page .wl-list button.wl-item[aria-current="true"]{border-color:var(--wl-berry);box-shadow:0 0 0 1px var(--wl-berry),0 3px var(--wl-shadow)}
+.wl-page .wl-list button.wl-item[data-selected="true"]{background:var(--wl-sage)}
+.wl-page .wl-list button.wl-item[data-selected="true"][data-preview="true"]{background:var(--wl-wash)}
+
+/* 圆形齿边日期邮戳 */
+.wl-page .wl-postmark{
+  position:relative;flex:none;width:74px;height:74px;border-radius:50%;
+  display:grid;place-content:center;text-align:center;transform:rotate(-8deg);
+  color:var(--wl-berry);
+  background:repeating-conic-gradient(from 0deg,var(--wl-rim) 0 7deg,transparent 7deg 14deg);
+}
+.wl-page .wl-postmark::before{
+  content:'';position:absolute;inset:5px;border-radius:50%;
+  background:var(--wl-sheet);border:1px dotted var(--wl-rim);
+}
+.wl-page .wl-postmark-inner{position:relative;z-index:1;display:grid;line-height:1.35}
+.wl-page .wl-postmark-inner small{font:italic 9px Georgia;letter-spacing:.5px;color:var(--wl-sub)}
+.wl-page .wl-postmark-inner b{font:600 14px/1.4 Georgia,'Songti SC',SimSun,serif}
+.wl-page .wl-postmark-inner span{font:11px/1.3 Georgia;color:var(--wl-sub)}
+.wl-page .wl-postmark[data-preview="true"]{background:none;border:2px dotted var(--wl-rim);transform:rotate(4deg)}
+.wl-page .wl-postmark[data-preview="true"]::before{inset:4px;background:var(--wl-wash);border:0}
+
+.wl-page .wl-item-body{display:flex;flex-direction:column;gap:2px;flex:1 1 auto;min-width:0}
+.wl-page .wl-item-tag{font:italic 11px Georgia;letter-spacing:.5px;color:var(--wl-berry)}
+.wl-page .wl-item-title{font:600 clamp(14px,4cqw,16px)/1.6 'Songti SC',SimSun,serif;overflow-wrap:anywhere}
+.wl-page .wl-item-note{font-size:11px;color:var(--wl-sub);overflow-wrap:anywhere}
+.wl-page .wl-flag{
+  display:inline-block;align-self:flex-start;padding:1px 9px;border-radius:12px;
+  border:1px dashed var(--wl-berry);background:var(--wl-rose);color:var(--wl-berry);
+  font-size:11px;letter-spacing:.5px;line-height:1.9;
+}
+
+/* 安静空态 */
+.wl-page .wl-empty{
+  padding:22px 16px;border:1px dashed var(--wl-rim);border-radius:8px;
+  background:var(--wl-sheet);text-align:center;
+}
+.wl-page .wl-empty-art{width:64px;height:46px;margin:0 auto 8px}
+.wl-page .wl-empty h3{font:600 15px/1.6 'Songti SC',SimSun,serif;overflow-wrap:anywhere}
+.wl-page .wl-empty p{font-size:12px;color:var(--wl-sub);line-height:1.9;margin-top:6px;overflow-wrap:anywhere}
+
+/* 展开的信纸 */
+.wl-page .wl-sheet{
+  position:relative;margin:7px 0 0;padding:16px 14px 14px;max-width:100%;min-width:0;
+  background:var(--wl-sheet);border:1px solid var(--wl-rim);border-radius:5px;
+  box-shadow:0 4px 10px var(--wl-shadow);
+}
+.wl-page .wl-sheet::before{
+  content:'';position:absolute;width:62px;height:15px;left:50%;top:-8px;
+  transform:translateX(-50%) rotate(-4deg);
+  background:repeating-linear-gradient(90deg,#e4bda270 0 6px,#edcdab60 6px 12px);
+}
+.wl-page .wl-sheet[data-preview="true"]{background:var(--wl-wash);border-style:dashed}
+.wl-page .wl-sheet-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
+.wl-page .wl-sheet-addr{flex:1 1 140px;min-width:0}
+.wl-page .wl-meta{font:italic 15px Georgia;color:var(--wl-berry);letter-spacing:.6px}
+.wl-page .wl-range{font-size:12px;color:var(--wl-sub);overflow-wrap:anywhere}
+.wl-page .wl-sheet-addr .wl-flag{margin-top:5px}
+
+.wl-page .wl-letter-body{margin:14px 0 0;padding:0 2px}
+.wl-page .wl-letter-body p{
+  font:15px/29px 'KaiTi','Kaiti SC','STKaiti','Songti SC',serif;
+  margin:0 0 7px;padding:0 2px 2px;overflow-wrap:anywhere;
+  background:repeating-linear-gradient(transparent 0 28px,var(--wl-rim) 28px 29px);
+}
+
+/* 只在展开态出现的真实花朵插画 */
+.wl-page .wl-blooms{
+  display:flex;align-items:flex-end;justify-content:center;
+  gap:clamp(6px,2cqw,14px);margin:17px 0 0;padding:8px 0 10px;
+  border-bottom:1px dashed var(--wl-rim);min-width:0;
+}
+.wl-page .wl-bloom{display:block;flex:0 1 44px;min-width:0;max-width:44px;transform:rotate(var(--wl-tilt,0deg))}
+.wl-page .wl-bloom svg{width:100%;height:auto}
+.wl-page .wl-bloom:nth-child(odd){--wl-tilt:-4deg}
+.wl-page .wl-bloom:nth-child(even){--wl-tilt:4deg}
+.wl-page .wl-bloom-note,.wl-page .wl-moment{
+  font-size:11px;color:var(--wl-sub);text-align:center;line-height:1.8;
+  margin:7px 0 0;overflow-wrap:anywhere;
+}
+.wl-page .wl-bloom-empty{
+  font-size:11px;color:var(--wl-sub);text-align:center;
+  margin:17px 0 0;padding:12px 0;border-bottom:1px dashed var(--wl-rim);
+}
+
+/* 两人视角：手写小账，不做统计大卡 */
+.wl-page .wl-times{margin:14px 0 0;padding-top:10px;border-top:1px dashed var(--wl-rim)}
+.wl-page .wl-times-title{font:italic 12px Georgia;color:var(--wl-berry);letter-spacing:.6px;margin-bottom:5px}
+.wl-page .wl-time-row{
+  display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  padding:5px 0;border-bottom:1px dotted var(--wl-rim);min-width:0;
+}
+.wl-page .wl-who{flex:1 1 110px;min-width:0;font-size:12px;color:var(--wl-sub);overflow-wrap:anywhere}
+.wl-page .wl-time-row b{
+  flex:0 1 auto;text-align:right;overflow-wrap:anywhere;
+  font:500 15px/1.4 Georgia,'Times New Roman',serif;font-variant-numeric:tabular-nums;
+}
+.wl-page .wl-time-row.wl-joint .wl-who,.wl-page .wl-time-row.wl-joint b{color:var(--wl-plant)}
+.wl-page .wl-times-note{font-size:11px;color:var(--wl-sub);text-align:right;margin:8px 0 0;overflow-wrap:anywhere}
+.wl-page .wl-sheet-foot{font:italic 11px Georgia;color:var(--wl-sub);text-align:center;letter-spacing:.5px;margin:15px 0 0}
+
+@keyframes wl-paper-in{from{opacity:.3;transform:translateY(9px) rotate(-.6deg)}to{opacity:1;transform:none}}
+@keyframes wl-bloom-in{
+  from{opacity:0;transform:translateY(7px) scale(.9) rotate(var(--wl-tilt,0deg))}
+  to{opacity:1;transform:rotate(var(--wl-tilt,0deg))}
+}
+@media(prefers-reduced-motion:no-preference){
+  .wl-page .wl-sheet{animation:wl-paper-in .42s ease both}
+  .wl-page .wl-bloom{animation:wl-bloom-in .55s ease both}
+  .wl-page .wl-bloom:nth-child(2){animation-delay:.08s}
+  .wl-page .wl-bloom:nth-child(3){animation-delay:.16s}
+  .wl-page .wl-bloom:nth-child(4){animation-delay:.24s}
+}
+@media(prefers-reduced-motion:reduce){
+  .wl-page *,.wl-page *::before,.wl-page *::after,
+  .wl-page .wl-sheet.wl-sheet,.wl-page .wl-bloom.wl-bloom{animation:none;transition:none}
+}
+@media(pointer:coarse){
+  .wl-page .wl-list button.wl-item{min-height:96px}
+  .wl-page .wl-head button.wl-back{min-height:44px}
+}
+
+/* 320px 窄手机 */
+@container(max-width:340px){
+  .wl-page .wl-list button.wl-item{gap:8px;padding:10px}
+  .wl-page .wl-postmark{width:62px;height:62px}
+  .wl-page .wl-postmark-inner b{font-size:12px}
+  .wl-page .wl-postmark-inner span{font-size:10px}
+  .wl-page .wl-sheet{padding:13px 11px}
+  .wl-page .wl-letter-body p{font-size:14px}
+  .wl-page .wl-bloom{flex-basis:38px;max-width:38px}
+  .wl-page .wl-time-row b{font-size:14px}
+}
+@media(max-width:350px){
+  .wl-page .wl-list button.wl-item{gap:8px;padding:10px}
+  .wl-page .wl-postmark{width:62px;height:62px}
+  .wl-page .wl-bloom{flex-basis:38px;max-width:38px}
+}

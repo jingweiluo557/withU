@@ -1,4 +1,5 @@
 import {dailyMinutes,timerRanges} from './focus.js'
+import {jointKind} from './atlasCompat.js'
 
 const DAY=86400000, BLOOM=1800000
 export const dayIndex=at=>{
@@ -43,7 +44,7 @@ export function splitFocus(log,boundaries=[]){
   return runs
 }
 
-function grow(runs,first,last){
+function grow(runs,first,last,jointBase=0){
   const records=[],partial=[0,0,0],parts=[[],[],[]]
   const seed=first+1
   let joint=0
@@ -55,7 +56,10 @@ function grow(runs,first,last){
       partial[type]+=b-a
       a=b
       if(partial[type]===BLOOM){
-        const k=type<2?type:2+(joint++ + seed)%6
+        // 'day' is the real bloom day of this run segment, not first/last/now.
+        // Pre-switch this is exactly the old 2+(joint++ + seed)%6, per bloom.
+        const k=type<2?type:jointKind(day,seed,joint,jointBase)
+        if(type===2)joint++
         records.push({day,k,type,parts:parts[type],at:b})
         partial[type]=0
         parts[type]=[]
@@ -101,10 +105,14 @@ export function gardenBook(log,now,votes=[{},{}]){
   }
   const letters=[],periods=[]
   let current
+  let jointBase=0
   for(const batch of batches){
     const end=batch.at(-1),first=batch[0].day
     const closed=batch!==batches.at(-1) || today>=end.day+4 || cuts.at(-1)>=end.b
-    const d=grow(batch,first,closed?end.day:today)
+    // Only earlier, already-grown periods contribute to the shared-pool offset,
+    // so the pool keeps progressing instead of restarting at every 花期.
+    const d=grow(batch,first,closed?end.day:today,jointBase)
+    for(const r of d.records)if(r.type===2)jointBase++
     d.byDay=totals(batch)
     d.id=String(batch[0].a)
     periods.push(d)
