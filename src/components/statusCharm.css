@@ -1,7 +1,7 @@
 .sleep-pair button.sleep-face{display:inline-flex;flex:none;align-items:center;justify-content:center;overflow:visible;cursor:pointer;outline-offset:5px}
 .sleep-pair button.sleep-face:disabled{opacity:1;cursor:default}
 .sleep-face>.online-dot,.sleep-face>.activity-pin,.sleep-face>.sleep-icon{z-index:3}
-.mood-charm,.mood-portrait>.y-charm{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:1}
+.mood-charm{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:1}
 .mood-portrait{position:relative;display:inline-flex;line-height:0}
 .mood-portrait .member-image{border-radius:50%;object-fit:cover}
 .mood-tag{border-radius:20px;font-size:10px;line-height:1.5;font-weight:600;padding:4px 7px;margin:0 0 5px;white-space:nowrap;letter-spacing:.3px}
@@ -19,7 +19,14 @@
 .mood-sheet [role=alert]{color:#ac4758;font-size:13px;text-align:center}
 .mood-peek{text-align:center;padding:28px 0 15px;color:#6d4c40}
 .mood-peek h3{margin:19px 0 6px;font-size:19px}
-.mood-peek p{font-size:14px;color:#916c5a}
+.mood-peek p{font-size:14px;color:#916c5a;white-space:pre-line;line-height:1.9;text-wrap:balance}
+@media(max-height:680px){
+  .mood-sheet .sheet-handle{margin-bottom:10px}
+  .mood-sheet .sheet-heading{margin-bottom:12px}
+  .mood-grid{row-gap:7px}
+  .mood-grid button{padding:19px 0 8px;gap:8px}
+  .mood-sheet .no-mood{margin-top:9px}
+}
 @media (max-width:355px){
   .mood-grid{gap:10px 6px}
   .mood-grid .mood-portrait>:is(.cat-avatar,.member-image){width:46px;height:46px}
@@ -34,7 +41,17 @@
   .mc-swim{transform-origin:12px 5px;animation:mc-swim 3.7s ease-in-out infinite}
   .mc-pulse{animation:mc-pulse 2.4s ease-in-out infinite}
   .mc-droop{transform-origin:22px 12px;animation:mc-rock 4s ease-in-out infinite}
+  .mc-spark{transform-box:fill-box;transform-origin:center;animation:mc-shine 2.3s ease-in-out infinite}
+  .mc-loading{animation:mc-spin 1.8s steps(8) infinite}
+  .mc-cloud{animation:mc-float 4s ease-in-out infinite}
+  .mc-rain{animation:mc-drip 1.8s ease-in infinite}
+  .mc-tear{transform-origin:17px 36px;animation:mc-rock 2.6s ease-in-out infinite}
+  .mc-steam{animation:mc-mist 2.8s ease-in-out infinite}
 }
+@keyframes mc-shine{50%{transform:scale(.55) rotate(30deg);opacity:.55}}
+@keyframes mc-spin{to{transform:rotate(360deg)}}
+@keyframes mc-drip{0%,100%{opacity:0}20%,65%{opacity:1}100%{transform:translate(-2px,7px)}}
+@keyframes mc-mist{50%{opacity:.42;transform:translate(1px,-5px)}}
 @keyframes mc-rock{50%{transform:rotate(-10deg)}}
 @keyframes mc-breathe{0%,100%{transform:scale(.65)}50%{transform:scale(1.05)}}
 @keyframes mc-float{50%{transform:translateY(-4px) rotate(-4deg)}}
