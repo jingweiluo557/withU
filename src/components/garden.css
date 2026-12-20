@@ -72,8 +72,8 @@
 .garden-book .navrow button{min-width:40px;color:var(--berry);font-size:13px;padding:0 7px}
 .garden-book .navrow button:disabled{opacity:.45}
 .garden-book .navrow b{font-size:14px;letter-spacing:.6px;font-weight:500}
-.garden-book .flowerrow{display:flex;justify-content:space-around;flex-wrap:wrap;gap:3px;margin:0 0 9px}
-.garden-book .flowerrow button{width:23%;border-radius:12px;flex-direction:column;gap:1px;font-size:11px;padding:3px 0}
+.garden-book .flowerrow{display:flex;overflow-x:auto;scrollbar-width:thin;gap:3px;margin:0 0 9px;padding-bottom:4px}
+.garden-book .flowerrow button{flex:0 0 23%;border-radius:12px;flex-direction:column;gap:1px;font-size:11px;padding:3px 0}
 .garden-book .flowerrow button[aria-pressed=true]{background:var(--sage);color:var(--plant);font-weight:600}
 .garden-book .flowerrow svg{width:36px}
 .garden-book .info{text-align:center;margin:2px 0;font-size:13px;min-height:54px}
@@ -92,7 +92,7 @@
 /* Subset of LXGW WenKai Regular for gardenArt.js words only (public/verse-OFL.txt). */
 @font-face{
   font-family:'WithU Verse';
-  src:local('STKaiti'),url('../assets/verse.woff2') format('woff2');
+  src:url('../assets/verse.woff2') format('woff2');
   font-weight:400;
   font-display:swap;
 }
@@ -218,3 +218,47 @@
   .garden-book .cols .garden-duration{font-size:clamp(14px,4.8cqw,17px);column-gap:3px}
   .garden-book .long-hours .garden-duration{flex-direction:column;min-height:2.56em;align-items:center}
 }
+
+/* Added by the main controller for the weekly-letter / atlas entries.
+   No existing rule above is modified. */
+.garden-book .mail-links{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}
+.garden-book .mail-link{
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  min-height:44px;padding:0 8px;border:1px solid var(--rim);border-radius:14px;
+  background:var(--sheet);box-shadow:0 2px var(--shadow);
+  color:var(--plant);font-family:Georgia,'Songti SC',SimSun,serif;font-size:13px;letter-spacing:.6px
+}
+.garden-book .mail-link:active{transform:none}
+.garden-book .mail-link:focus-visible{outline:2px dashed var(--gold);outline-offset:2px}
+.garden-book .mail-link:hover{background:var(--sage)}
+@media(max-width:350px){.garden-book .mail-links{gap:6px}.garden-book .mail-link{font-size:12px;letter-spacing:0}}
+/* Keep the two new pages on the same day/night scheme as the garden preview. */
+.garden-book[data-time="night"] .wl-page,.garden-book[data-time="night"] .atlas-page{color-scheme:dark}
+.garden-book[data-time="day"] .wl-page,.garden-book[data-time="day"] .atlas-page{color-scheme:light}
+.garden-book .atlas-page .atlas-top{background:var(--atlas-paper);color:var(--atlas-ink)}
+.garden-book .wl-head{background:var(--wl-bg);color:var(--wl-ink)}
+.garden-book :is(.atlas-page,.wl-page){padding:12px 10px;border-radius:18px}
+.garden-book .atlas-page{background:var(--atlas-paper)}
+.garden-book .wl-page{background:var(--wl-bg)}
+.garden-book .atlas-page .atlas-sheet{padding:5px;background-image:none;box-shadow:none}
+.garden-book .atlas-page .atlas-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.garden-book .atlas-page .atlas-card{background:var(--atlas-wash);border-radius:40px 40px 10px 10px;padding:10px 0 6px}
+.garden-book .atlas-page .atlas-card .atlas-name{font-size:14px;letter-spacing:0}
+.garden-book .atlas-page .atlas-top{gap:5px}
+.garden-book .atlas-page .atlas-top .atlas-back{padding:0 8px}
+.garden-book .atlas-page .atlas-title small{letter-spacing:0}
+.garden-book .atlas-page .atlas-title h2{letter-spacing:0;font-size:17px}
+.garden-book .atlas-page .atlas-progress{min-width:79px}
+.garden-book .atlas-page .atlas-art-large{max-width:195px}
+.garden-book .atlas-page .atlas-art.atlas-locked{opacity:.42}
+.garden-book .wl-list button.wl-item{border-radius:14px}
+.garden-book .wl-page .wl-sheet{border-radius:12px;padding:16px 12px}
+.garden-book .wl-page .wl-letter-body p{line-height:1.95;letter-spacing:.2px;background:none}
+.garden-book .wl-page .wl-title h2{font-size:18px}
+.garden-book .wl-page .wl-verse{font:19px/1.6 'WithU Verse',KaiTi,serif;color:var(--wl-berry);text-align:center}
+.garden-book .wl-page .wl-blooms{gap:2px}
+.garden-book .wl-head .wl-back{padding:0 9px}
+.garden-book .wl-page .wl-list .wl-item-title{letter-spacing:0;font-size:14px}
+.garden-book .wl-sheet .wl-times-note{font-size:11px}
+.garden-book .wl-page .wl-time-row b{white-space:nowrap}
+@media(max-width:350px){.garden-book .atlas-page .atlas-title small{display:none}.garden-book .atlas-page .atlas-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

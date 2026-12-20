@@ -1,3 +1,4 @@
+import { YCharm } from './YCharm.jsx'
 import { GardenEntry } from './Garden.jsx'
 import { HomeVines, frameCurve } from './HomeVines.jsx'
 import { useEffect, useRef, useState } from 'react'
@@ -17,8 +18,10 @@ const owners=['me','partner']
 const read=(nights,key)=>validSleep(nights?.[key]) ? nights[key] : null
 
 function Face({owner,state,size=58,activity,online}) {
+  const {people}=useSpace()
   return <div className={'avatar-ring sleep-face '+(state.asleep?'dreaming':'')}>
     <Avatar garden owner={owner} size={size} asleep={state.asleep}/>
+    {people[owner].name?.trim()==='Y' && <YCharm activity={activity} asleep={state.asleep}/>}
     {online && <span className="online-dot" role="img" aria-label="在线" title="在线"/>}
     {state.asleep && <span className="sleep-zzz" aria-hidden="true">z Z</span>}
     {activity ? <ActivityArt activity={activity}/> :

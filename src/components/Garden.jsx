@@ -9,6 +9,8 @@ import {duration} from '../lib/planner.js'
 import {clockText} from '../lib/sleep.js'
 import {artIcon,countByKind,field,listenGarden,postBox,sprout,tone,words} from './gardenArt.js'
 import './garden.css'
+import {WeeklyLetter} from './WeeklyLetter.jsx'
+import {FlowerAtlas} from './FlowerAtlas.jsx'
 
 export function useBook(){
   const {data}=useDaily()
@@ -135,11 +137,16 @@ function Summary({book,pick}){
 function Detail({d,selection,pick,names}){
   const k=selection.k,list=d.records.filter(r=>r.k===k)
   const i=Math.min(selection.i??list.length-1,list.length-1),r=list[i]
+  const row=useRef(null)
+  useEffect(()=>{
+    const el=row.current,btn=el?.querySelector('[aria-pressed=true]')
+    if(btn)el.scrollLeft=btn.offsetLeft-el.offsetLeft-(el.clientWidth-btn.clientWidth)/2
+  },[k])
   if(!r)return <button onClick={()=>pick(-1)}>返回统计</button>
   return <div>
     <div className="caption"><b>{tone[k]} · {names[r.type]}</b><button onClick={()=>pick(-1)}>收起 ×</button></div>
     <i className="verse">{words[k]}</i>
-    <div className="flowerrow">{tone.map((name,j)=>{
+    <div className="flowerrow" ref={row}>{tone.map((name,j)=>{
       const count=d.records.filter(v=>v.k===j).length
       return count>0 && <button key={j} aria-label={name} aria-pressed={k===j} onClick={()=>pick(j)}><Art html={artIcon(j)}/>{count} 朵</button>
     })}</div>
@@ -194,16 +201,19 @@ export function Garden(){
   useEffect(()=>{
     if(page==='letter' && !d){setPage('mail');choose(null);setIndex(0)}
   },[page,d])
+  useEffect(()=>{
+    if(!['garden','mail','letter','weekly','atlas'].includes(page)){setPage('mail');choose(null);setIndex(0)}
+  },[page])
   const pick=(k,i)=>choose(k<0?null:{k,i})
   function go(to,i=0){setPreview(null);choose(null);setPage(to);setIndex(i)}
   const home=page==='garden'
   return <div className="dr-page"><div className="dr-page-body">
     <div className="garden-book" data-time={light}><div className="w-shell"><div className="w-phone">
-      <div className="w-row w-head">
-        <button onClick={()=>home?navigate('/'):go(page==='letter'?'mail':'garden')}>‹ {home?'首页':page==='letter'?'信箱':'花园'}</button>
+      {page!=='weekly' && page!=='atlas' && <div className="w-row w-head">
+        <button onClick={()=>home?navigate('/'):go(page==='letter'||page==='weekly'||page==='atlas'?'mail':'garden')}>‹ {home?'首页':page==='letter'||page==='weekly'||page==='atlas'?'信箱':'花园'}</button>
         <div className="w-brand">with u<i>.</i></div>
         {home && <span className="today">今天开了 {stats(d,today).total} 朵</span>}
-      </div>
+      </div>}
       {home?<><div className="bar"><h2>我们的小花园</h2><small>{stamp(today)} · {d.id?'花期第 '+d.span+' 天':'等你们开始'}</small></div>
         <div className="garden-landscape">
           <Field d={d} onPick={pick} mail={()=>go('mail')}/>
@@ -213,17 +223,23 @@ export function Garden(){
         </div>
         {!selection && <Summary book={book} pick={pick}/>}
       </>:page==='mail'?<>
-        <div className="mailhead"><Art html={postBox}/><div><h2>花园信箱</h2><p>{letters.length?'共 '+letters.length+' 封来信':'花期结束或月末，会收到第一封信。'}</p></div></div>
+        <div className="mailhead"><Art html={postBox}/><div><h2>花园信箱</h2><p>{letters.length?'花期与月度来信 · '+letters.length+' 封':'花期结束或月末，会收到第一封信。'}</p></div></div>
+        <div className="mail-links">
+          <button type="button" className="mail-link" onClick={()=>go('weekly')}>每周来信 <ChevronRight size={13} aria-hidden="true"/></button>
+          <button type="button" className="mail-link" onClick={()=>go('atlas')}>花卉图鉴 <ChevronRight size={13} aria-hidden="true"/></button>
+        </div>
         {letters.map((l,i)=><button className="envelope" key={i} onClick={()=>go('letter',i)}>
           <Field tag={'stamp'+i} d={l.snapshot||l}/><span><small>{l.category} · {new Date(l.last*86400000).getUTCFullYear()}</small><b>{title(l)}</b>
           {l.span} 天 · {l.records.length} 朵花</span></button>)}
-      </>:d&&<>
+      </>:page==='weekly'?<WeeklyLetter book={book} onBack={()=>go('mail')}/>
+      :page==='atlas'?<FlowerAtlas book={book} onBack={()=>go('mail')}/>
+      :page==='letter'&&d&&<>
         <div className="navrow"><button disabled={index===letters.length-1} onClick={()=>go('letter',index+1)}>‹ 早一封</button>
           {d.category}来信<button disabled={!index} onClick={()=>go('letter',index-1)}>晚一封 ›</button></div>
         <Letter d={d} names={names}/>
         {!selection && !!d.records.length && <div className="caption"><button onClick={()=>pick(d.records.at(-1).k)}>查看花朵 ›</button></div>}
       </>}
-      {selection && d && <Detail d={d} names={names} selection={selection} pick={pick}/>}
+      {selection && (home || page==='letter') && d && <Detail d={d} names={names} selection={selection} pick={pick}/>}
     </div></div></div>
   </div></div>
 }

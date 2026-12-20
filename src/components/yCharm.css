@@ -1,0 +1,15 @@
+.sleep-face>.y-charm{--yc-gem:#9fdace;--yc-edge:#5d988c;position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:1}
+.y-charm[data-mood="focus"]{--yc-gem:#ff9f95;--yc-edge:#bd6466}
+.y-charm[data-mood="moon"]{--yc-gem:#cabaff;--yc-edge:#8674b6}
+.y-charm[data-mood="training"]{--yc-gem:#ffbf68;--yc-edge:#bb7735}
+.y-charm[data-mood="rest"]{--yc-gem:#a5ceff;--yc-edge:#628ab7}
+.y-charm[data-mood="moon"] .yc-stone,.y-charm[data-mood="moon"] .yc-star{display:none}
+@media(prefers-reduced-motion:no-preference){
+  .yc-star{transform-origin:16px 0;animation:yc-glow 4s ease-in-out infinite}
+  .yc-drop{transform-origin:0 24px;animation:yc-sway 5s ease-in-out infinite}
+  .y-charm[data-mood="focus"] .yc-star{animation-duration:2.6s}
+  .y-charm[data-mood="training"] .yc-drop{animation-duration:1.9s}
+  .y-charm[data-mood="moon"] .yc-drop{animation-duration:8s}
+}
+@keyframes yc-sway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(6deg)}}
+@keyframes yc-glow{0%,100%{opacity:.5;transform:scale(.65)}50%{opacity:1;transform:scale(1.15)}}

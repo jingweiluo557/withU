@@ -1,0 +1,122 @@
+/* Hand-drawn herbarium book. atlas- prefix only; no existing rules touched. */
+.atlas-page{
+  --atlas-paper:light-dark(#fdf9f1,#332b27);
+  --atlas-ink:light-dark(#5b4638,#f0ddc9);
+  --atlas-faint:light-dark(#9a8572,#ab9782);
+  --atlas-berry:light-dark(#a34d59,#ffb7b8);
+  --atlas-leaf:light-dark(#536f49,#cee3b2);
+  --atlas-line:light-dark(#eaddc6,#453931);
+  --atlas-hair:light-dark(#dfcdb2,#57463b);
+  --atlas-wash:light-dark(#f3ebdc,#3d332d);
+  --atlas-shadow:light-dark(#9f73501c,#130d0d33);
+  /* 'WithU Verse' is the existing local subset; subset-missing glyphs in new
+     flower names/verses/shapes fall through to system fonts, no new @font-face. */
+  --atlas-hand:'WithU Verse','Kaiti SC',STKaiti,KaiTi,'Songti SC','PingFang SC','Microsoft YaHei',sans-serif;
+  /* Palette used by the trusted flowerAtlas.js SVG strings. */
+  --petiole:light-dark(#6b8e5a,#a8b97c);
+  --fern:light-dark(#a2b878,#8fab72);
+  --leaf:light-dark(#78945f,#93b184);
+  --stem:light-dark(#779258,#a8b97c);
+  color-scheme:light dark;
+  color:var(--atlas-ink);
+  font:14px/1.6 'PingFang SC','Microsoft YaHei',sans-serif;
+  max-width:100%;min-width:0;box-sizing:border-box;
+}
+.atlas-page *,.atlas-page *:before,.atlas-page *:after{box-sizing:border-box}
+.atlas-page button,.atlas-page input{font:inherit;color:inherit}
+.atlas-page h2,.atlas-page h3,.atlas-page p,.atlas-page dl,.atlas-page dd{margin:0}
+
+.atlas-page .atlas-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.atlas-page .atlas-back{min-height:44px;padding:0 12px;border:0;border-radius:20px;background:var(--atlas-wash);color:var(--atlas-berry);font-size:13px}
+.atlas-page .atlas-title{flex:1;min-width:0}
+.atlas-page .atlas-title h2{font:600 20px/1.3 Georgia,'Songti SC',SimSun,serif;letter-spacing:1.5px}
+.atlas-page .atlas-title small{display:block;font-size:11px;color:var(--atlas-faint);letter-spacing:1px}
+.atlas-page .atlas-progress{min-width:96px;text-align:right;font-size:11px;color:var(--atlas-faint);font-variant-numeric:tabular-nums}
+.atlas-page .atlas-progress b{font:600 17px Georgia,serif;color:var(--atlas-berry)}
+.atlas-page .atlas-rule{display:block;position:relative;height:2px;margin-top:4px;border-radius:2px;background:var(--atlas-hair);overflow:hidden}
+.atlas-page .atlas-rule:after{content:'';position:absolute;inset:0 auto 0 0;width:var(--atlas-fill,0%);background:var(--atlas-leaf);opacity:.72}
+
+.atlas-page .atlas-sheet{
+  background-color:var(--atlas-paper);
+  background-image:repeating-linear-gradient(180deg,transparent 0 30px,var(--atlas-line) 30px 31px);
+  border-radius:6px;padding:14px clamp(10px,3vw,18px) 18px;
+  box-shadow:0 3px 14px var(--atlas-shadow);max-width:100%;
+}
+.atlas-page .atlas-scroll{
+  max-height:min(72vh,660px);
+  max-height:min(72dvh,660px);
+  /* M5: keep a usable result area when the touch keyboard shrinks dvh. */
+  min-height:min(260px,45vh);
+  min-height:clamp(240px,45dvh,320px);
+  overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;scrollbar-width:thin;
+}
+
+.atlas-page .atlas-tools{display:grid;gap:8px;min-width:0}
+.atlas-page .atlas-search{
+  width:100%;min-height:44px;padding:8px 10px;border:0;border-bottom:1px dashed var(--atlas-hair);
+  border-radius:0;background:transparent;font-size:14px;outline:none;
+  appearance:none;-webkit-appearance:none;min-width:0;
+}
+.atlas-page .atlas-search::placeholder{color:var(--atlas-faint)}
+.atlas-page .atlas-search:focus-visible{outline:2px dashed var(--atlas-leaf);outline-offset:2px;border-radius:6px}
+/* M5: one 44px chip row that scrolls sideways instead of wrapping into 3-5 rows. */
+.atlas-page .atlas-shapes{
+  display:flex;flex-wrap:nowrap;gap:4px;min-width:0;max-width:100%;
+  overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;
+  overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+}
+.atlas-page .atlas-shapes::-webkit-scrollbar{display:none}
+.atlas-page .atlas-chip{flex:0 0 auto;min-height:44px;padding:0 11px;border:0;border-radius:18px;background:transparent;color:var(--atlas-faint);font-size:12px}
+.atlas-page .atlas-chip[aria-pressed=true]{background:var(--atlas-wash);color:var(--atlas-leaf);font-weight:600}
+
+.atlas-page .atlas-hint{margin:12px 2px 2px;font-size:12px;line-height:1.9;color:var(--atlas-faint);text-align:center}
+.atlas-page .atlas-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px 6px;margin-top:12px}
+.atlas-page .atlas-card{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  gap:2px;min-width:0;min-height:118px;padding:8px 2px 10px;
+  border:0;border-radius:10px;background:transparent;text-align:center;overflow-wrap:anywhere;
+}
+.atlas-page .atlas-card.atlas-picked:after{content:'';position:absolute;left:50%;bottom:2px;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:var(--atlas-berry)}
+.atlas-page .atlas-card.atlas-picked .atlas-name{color:var(--atlas-berry)}
+
+.atlas-page .atlas-art{position:relative;display:block;flex:none}
+.atlas-page .atlas-art-small{width:46px;height:auto;aspect-ratio:44/43;margin:0 auto 2px}
+.atlas-page .atlas-art-large{width:min(100%,272px);aspect-ratio:48/34;margin:2px auto 8px}
+.atlas-page .atlas-art svg{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:hidden}
+.atlas-page .atlas-art.atlas-locked{opacity:.24;filter:grayscale(1) contrast(.8)}
+.atlas-page .atlas-name{font:400 15px/1.5 var(--atlas-hand);letter-spacing:1px;color:var(--atlas-ink)}
+.atlas-page .atlas-card.atlas-locked .atlas-name{color:var(--atlas-faint);letter-spacing:.5px}
+.atlas-page .atlas-tally{font-size:11px;color:var(--atlas-leaf);font-variant-numeric:tabular-nums}
+
+.atlas-page .atlas-detail-nav{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.atlas-page .atlas-to-list{min-height:44px;padding:0 10px;border:0;border-radius:18px;color:var(--atlas-berry);font-size:13px}
+.atlas-page .atlas-group{font-size:11px;color:var(--atlas-faint)}
+.atlas-page .atlas-plate{position:relative;display:flex;justify-content:center;padding:14px 0 8px}
+.atlas-page .atlas-no{position:absolute;right:2px;bottom:6px;font:italic 12px Georgia,serif;color:var(--atlas-faint)}
+.atlas-page .atlas-detail-name{text-align:center;font:400 clamp(24px,6vw,30px)/1.4 var(--atlas-hand);letter-spacing:2px;margin:4px 0 2px}
+.atlas-page .atlas-verse{max-width:100%;margin:0 auto 12px;text-align:center;font:400 17px/1.7 var(--atlas-hand);letter-spacing:1px;color:var(--atlas-berry);overflow-wrap:anywhere}
+.atlas-page .atlas-unmet{margin:8px 0;text-align:center;font-size:12px;line-height:2;color:var(--atlas-faint)}
+.atlas-page .atlas-facts{margin:6px 0 0}
+.atlas-page .atlas-facts>div{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0;padding:9px 2px;border-bottom:1px dotted var(--atlas-hair);font-size:13px}
+.atlas-page .atlas-facts dt{flex:none;font-size:12px;color:var(--atlas-faint)}
+.atlas-page .atlas-facts dd{min-width:0;margin:0;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.atlas-page .atlas-facts dd small{display:block;margin-top:2px;font-size:11px;color:var(--atlas-faint)}
+
+@keyframes atlas-page-in{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+  .atlas-page .atlas-sheet{animation:atlas-page-in .42s ease both}
+  .atlas-page .atlas-card,.atlas-page .atlas-chip{transition:background-color .2s ease,transform .2s ease}
+  .atlas-page .atlas-card:active{transform:scale(.97)}
+}
+@media(prefers-reduced-motion:reduce){
+  .atlas-page *,.atlas-page *:before,.atlas-page *:after{animation:none!important;transition:none!important}
+}
+@media(pointer:coarse){
+  .atlas-page .atlas-back,.atlas-page .atlas-chip,.atlas-page .atlas-search,.atlas-page .atlas-to-list{min-height:44px}
+}
+@media(max-width:350px){
+  .atlas-page .atlas-grid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px 4px}
+  .atlas-page .atlas-name{font-size:14px}
+  .atlas-page .atlas-title h2{font-size:18px}
+}
