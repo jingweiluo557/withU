@@ -1,4 +1,5 @@
-import { YCharm } from './YCharm.jsx'
+import { StatusCharm, StatusSheet } from './StatusCharm.jsx'
+import { avatarMood } from '../lib/avatarMood.js'
 import { GardenEntry } from './Garden.jsx'
 import { HomeVines, frameCurve } from './HomeVines.jsx'
 import { useEffect, useRef, useState } from 'react'
@@ -17,29 +18,38 @@ import './sleep.css'
 const owners=['me','partner']
 const read=(nights,key)=>validSleep(nights?.[key]) ? nights[key] : null
 
-function Face({owner,state,size=58,activity,online}) {
+function Face({owner,state,size=58,activity,online,mood,show,available}) {
   const {people}=useSpace()
-  return <div className={'avatar-ring sleep-face '+(state.asleep?'dreaming':'')}>
+  const action=owner==='me'?'设置我的状态':'查看'+people[owner].label+'的状态'
+  return <button type="button" className={'avatar-ring sleep-face '+(state.asleep?'dreaming':'')}
+    disabled={!available} aria-haspopup="dialog" aria-label={action+'，'+(mood?.label||'无状态')+(online?'，在线':'')} onClick={show}>
     <Avatar garden owner={owner} size={size} asleep={state.asleep}/>
-    {people[owner].name?.trim()==='Y' && <YCharm activity={activity} asleep={state.asleep}/>}
+    <StatusCharm mood={mood} activity={activity} asleep={state.asleep}/>
     {online && <span className="online-dot" role="img" aria-label="在线" title="在线"/>}
-    {state.asleep && <span className="sleep-zzz" aria-hidden="true">z Z</span>}
+    {state.asleep && !mood && <span className="sleep-zzz" aria-hidden="true">z Z</span>}
     {activity ? <ActivityArt activity={activity}/> :
       state.asleep ? <MoonStar className="sleep-icon" size={21} aria-hidden="true"/> :
       state.awake && <Sun className="sleep-icon" size={22} aria-hidden="true"/>}
-  </div>
+  </button>
 }
 
 function Member({owner,state,open,punch,busy,activity}) {
   const {people,cloud,online}=useSpace()
+  const {data}=useDaily()
+  const [viewing,view]=useState(false)
   const person=people[owner]
   const mine=owner==='me'
+  const mood=avatarMood(mine?data.avatarStatus:data.partnerStatus)
   const action=mine && state.action
   const available=mine || !cloud || person.user_id
   const details=()=>open(state.night)
   return <div className="person sleep-person" data-owner={owner} data-activity={activity?.kind}>
-    <Face owner={owner} state={state} activity={activity} online={online?.[person.role]}/>
+    <Face owner={owner} state={state} activity={activity} online={online?.[person.role]}
+      mood={mood} show={()=>view(true)} available={available}/>
     <p>{person.label}</p><span className="person-name">{person.name}</span>
+    {mood && <button type="button" className="mood-tag" style={{background:mood.paper,color:mood.ink}}
+      onClick={()=>view(true)} aria-haspopup="dialog">{mood.label}</button>}
+    {viewing && <StatusSheet owner={owner} mood={mood} activity={activity} asleep={state.asleep} close={()=>view(false)}/>}
     {available && activity && <ActivityBadge activity={activity}/>}
     {available && (action ? <>
       <button className={'sleep-punch '+action} disabled={busy} onClick={punch}>

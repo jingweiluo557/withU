@@ -37,6 +37,10 @@ export function project(snapshot, uid) {
     if (isDate(date) && ['breakfast','lunch','dinner'].includes(meal)) day(date).meals[who(r)][meal] = mealParts(r.payload)
   }
   for (const r of rows.study_days) {
+    if(r.id==='avatar/status'){
+      daily[who(r)==='me'?'avatarStatus':'partnerStatus']=r.payload?.kind
+      continue
+    }
     if(r.id==='garden/votes'){
       daily[who(r)==='me'?'gardenVotes':'partnerVotes']=r.payload
       continue
@@ -89,6 +93,8 @@ function serialize(section, data, {uid, people}) {
   const result = new Map()
   const put = (table,id,payload,user_id=uid) => result.set([table,user_id,id].join(':'),{table,user_id,id,payload})
   if (section==='daily') {
+    // Like garden votes, this is a separate per-member row; only serialize my side.
+    if(data.avatarStatus)put('study_days','avatar/status',{kind:data.avatarStatus})
     if(data.gardenVotes)put('study_days','garden/votes',data.gardenVotes)
     for (const [night,row] of Object.entries(data.sleep?.me || {})) {
       if (isDate(night) && validSleep(row)) put('study_days','sleep/'+night,row)

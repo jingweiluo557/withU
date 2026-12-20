@@ -1,0 +1,43 @@
+.sleep-pair button.sleep-face{display:inline-flex;flex:none;align-items:center;justify-content:center;overflow:visible;cursor:pointer;outline-offset:5px}
+.sleep-pair button.sleep-face:disabled{opacity:1;cursor:default}
+.sleep-face>.online-dot,.sleep-face>.activity-pin,.sleep-face>.sleep-icon{z-index:3}
+.mood-charm,.mood-portrait>.y-charm{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:1}
+.mood-portrait{position:relative;display:inline-flex;line-height:0}
+.mood-portrait .member-image{border-radius:50%;object-fit:cover}
+.mood-tag{border-radius:20px;font-size:10px;line-height:1.5;font-weight:600;padding:4px 7px;margin:0 0 5px;white-space:nowrap;letter-spacing:.3px}
+.mood-sheet{padding-inline:clamp(14px,5vw,25px)}
+.mood-sheet .sheet-heading{margin-bottom:20px}
+.mood-sheet h2{overflow-wrap:anywhere}
+.mood-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}
+.mood-grid button{display:flex;flex-direction:column;position:relative;align-items:center;justify-content:center;gap:13px;min-width:0;background:linear-gradient(170deg,#fff9,transparent 68%),var(--paper);color:var(--ink);border:1.5px solid transparent;border-radius:50% 50% 18px 18px / 36% 36% 16px 16px;padding:25px 0 13px;font-size:clamp(12px,3.4vw,14px);font-weight:600}
+.mood-grid button[aria-pressed=true]{border-color:currentColor}
+.mood-check{position:absolute;top:5px;right:3px;background:var(--ink);color:#fff;border-radius:50%;padding:2px;box-sizing:content-box}
+.mood-grid button:active{transform:translateY(2px)}
+.mood-grid .mood-portrait:after{content:'';position:absolute;bottom:-6px;left:16%;width:68%;height:4px;border-radius:100%;background:currentColor;opacity:.1}
+.mood-sheet .no-mood{display:flex;align-items:center;justify-content:center;gap:7px;color:#7f6a60;font-size:14px;min-height:44px;margin:18px auto 0;padding:0 20px;border-radius:24px;background:#f6eee5}
+.mood-sheet .no-mood[aria-pressed=true]{background:transparent}
+.mood-sheet [role=alert]{color:#ac4758;font-size:13px;text-align:center}
+.mood-peek{text-align:center;padding:28px 0 15px;color:#6d4c40}
+.mood-peek h3{margin:19px 0 6px;font-size:19px}
+.mood-peek p{font-size:14px;color:#916c5a}
+@media (max-width:355px){
+  .mood-grid{gap:10px 6px}
+  .mood-grid .mood-portrait>:is(.cat-avatar,.member-image){width:46px;height:46px}
+  .mood-tag{padding-inline:5px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .mc-nod{transform-origin:0 0;animation:mc-rock 3s ease-in-out infinite}
+  .mc-breathe{transform-origin:16px 42px;animation:mc-breathe 3s ease-in-out infinite}
+  .mc-float{animation:mc-float 3.2s ease-in-out infinite}
+  .mc-flame{transform-origin:28px 5px;animation:mc-flare 1.1s ease-in-out infinite alternate}
+  .mc-tails{transform-origin:8px 18px;animation:mc-rock 1.9s ease-in-out infinite}
+  .mc-swim{transform-origin:12px 5px;animation:mc-swim 3.7s ease-in-out infinite}
+  .mc-pulse{animation:mc-pulse 2.4s ease-in-out infinite}
+  .mc-droop{transform-origin:22px 12px;animation:mc-rock 4s ease-in-out infinite}
+}
+@keyframes mc-rock{50%{transform:rotate(-10deg)}}
+@keyframes mc-breathe{0%,100%{transform:scale(.65)}50%{transform:scale(1.05)}}
+@keyframes mc-float{50%{transform:translateY(-4px) rotate(-4deg)}}
+@keyframes mc-flare{to{transform:scale(.94,.78) skewX(-8deg)}}
+@keyframes mc-swim{30%{transform:translate(5px,-4px) rotate(8deg)}70%{transform:translate(-2px,1px) rotate(-5deg)}}
+@keyframes mc-pulse{50%{opacity:.4}}

@@ -1,30 +1,59 @@
 import {test,expect} from '@playwright/test'
 
-// Only replace the demo nicknames. Both sides must see the same member wearing it.
-for(const owner of ['me','partner']){
-  test('Y charm follows the nickname on the '+owner+' side',async({page})=>{
-    await page.setViewportSize({width:320,height:720})
-    await page.emulateMedia({reducedMotion:'reduce'})
-    await page.clock.install({time:new Date('2026-12-20T09:00:00+08:00')})
-    await page.route('**/src/lib/diary.js*',async route=>{
-      const res=await route.fetch()
-      const body=(await res.text()).replace(owner==='me'?/To+ast🍞/:/Ea+t🍞/,'Y')
-      await route.fulfill({response:res,body})
-    })
-    await page.goto('/')
-    const charm=page.locator('.sleep-person[data-owner="'+owner+'"] .y-charm')
-    await expect(charm).toBeVisible()
-    await expect(page.locator('.sleep-pair .y-charm')).toHaveCount(1)
-    await expect(charm).toHaveCSS('pointer-events','none')
-    await expect(charm.locator('.yc-drop')).toHaveCSS('animation-name','none')
-    await expect(charm.locator('.yc-star')).toHaveCSS('animation-name','none')
-    if(owner==='me'){
-      await page.getByRole('button',{name:'早安',exact:true}).click()
-      await expect(charm).toHaveAttribute('data-mood','day')
-      await page.clock.setFixedTime(new Date('2026-12-20T22:00:00+08:00'))
-      await page.reload()
-      await page.getByRole('button',{name:'晚安',exact:true}).click()
-      await expect(charm).toHaveAttribute('data-mood','moon')
-    }
-  })
+const face=(page,side='me')=>page.locator('.sleep-person[data-owner='+side+'] .sleep-face')
+const pick=async(page,label)=>{
+  await face(page).click()
+  const sheet=page.getByRole('dialog',{name:'我的状态'})
+  await sheet.getByRole('button',{name:label,exact:true}).click()
+  await expect(sheet).toHaveCount(0)
 }
+
+test('both portraits are tappable, only the viewer can edit their own charm',async({page})=>{
+  await page.clock.install({time:new Date('2026-12-20T09:00:00+08:00')})
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.setViewportSize({width:375,height:812})
+  // The original Y-only automatic charm must also start off.
+  await page.route('**/src/lib/diary.js*',async route=>{
+    const res=await route.fetch()
+    await route.fulfill({response:res,body:(await res.text()).replace(/To+ast🍞/,'Y')})
+  })
+  await page.goto('/')
+  await expect(page.locator('.sleep-face :is(.y-charm,.mood-charm)')).toHaveCount(0)
+  await face(page,'partner').click()
+  await expect(page.locator('.mood-peek')).toContainText('还没选状态')
+  await expect(page.locator('.mood-grid')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await face(page).click()
+  await expect(page.locator('.mood-grid button')).toHaveCount(6)
+  await page.locator('.mood-sheet').screenshot({path:'outputs/moods.png',animations:'disabled'})
+  await page.keyboard.press('Escape')
+  await pick(page,'昏昏沉沉中')
+  await page.reload()
+  await expect(face(page).locator('.mood-charm')).toHaveAttribute('data-kind','sleepy')
+  await expect(face(page).locator('.mc-nod')).toHaveCSS('animation-name','none')
+  await expect(face(page).locator('.mood-charm')).toHaveCSS('pointer-events','none')
+  await expect(face(page,'partner').locator('.mood-charm')).toHaveCount(0)
+  await expect(page.getByRole('button',{name:'早安',exact:true})).toBeVisible()
+  await page.locator('.sleep-pair').screenshot({path:'outputs/mood-home.png',animations:'disabled'})
+  await page.setViewportSize({width:320,height:700})
+  for(const label of ['超级自律中','偷偷摸鱼中','想你中','电量告急','闪闪发光']){
+    await pick(page,label)
+    await expect(face(page)).toHaveAccessibleName(new RegExp(label))
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()
+  }
+  await expect(face(page).locator('.y-charm')).toHaveAttribute('data-mood','day')
+  await page.locator('.sleep-pair').screenshot({path:'outputs/mood-star.png',animations:'disabled'})
+  await face(page).click()
+  await page.locator('.mood-sheet').screenshot({path:'outputs/moods-320.png',animations:'disabled'})
+  await page.keyboard.press('Escape')
+  await page.getByRole('button',{name:'早安',exact:true}).click()
+  await page.clock.setFixedTime(new Date('2026-12-20T22:00:00+08:00'))
+  await page.reload()
+  await page.getByRole('button',{name:'晚安',exact:true}).click()
+  await expect(face(page).locator('.y-charm')).toHaveAttribute('data-mood','moon')
+  await pick(page,'无状态')
+  await page.reload()
+  await expect(face(page)).toHaveAccessibleName(/无状态/)
+  await expect(face(page).locator('.y-charm')).toHaveCount(0)
+  await expect(face(page).locator('.sleep-zzz')).toHaveCount(1)
+})
