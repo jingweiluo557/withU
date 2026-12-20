@@ -5,8 +5,9 @@ import { SleepPair } from './SleepPair.jsx'
 import { DailyShortcuts } from './DailyShortcuts.jsx'
 import { NoticeCenter } from './NoticeCenter.jsx'
 import { SpaceTools } from './SpaceTools.jsx'
-import { ArrowUpRight, CalendarDays, Camera, Heart, MessageCircleHeart, MessageSquare, Sparkles, Sprout, Star, WandSparkles } from 'lucide-react'
-import { CatAvatar, Flower, HappyCat, LetterScene } from './Illustrations.jsx'
+import { ArrowUpRight, Camera, Heart, MessageCircleHeart, MessageSquare, Sparkles, Sprout, Star, WandSparkles } from 'lucide-react'
+import { Flower, HappyCat } from './Illustrations.jsx'
+import { HomeLetter } from './HomeLetter.jsx'
 import { useDiary } from '../context/DiaryContext.jsx'
 import { dateKey, moodCatFor } from '../lib/diary.js'
 
@@ -25,11 +26,11 @@ export function Home({ openDiary, openQa, openPlaceholder, writeDiary, notify, s
         : <NoticeCenter home notify={notify} partnerState={partner} activity={activity} now={book.now}/>
       }</SleepPair>
     </section>
-    <section className="home-story">
-      <div className="story-heading"><span className="handwritten">a little love, every day</span><h1>和你，把日子过成诗<span>。</span></h1></div>
-      <div className="illustration-wrap"><span className="story-stamp">FOR YOU<br/><Heart size={13}/><span>with love</span></span><LetterScene/><span className="hand-note">最好的地方，是你身旁 ♡</span></div>
-      <div className="story-bottom"><span><span className="tiny-sparkle">✧</span> 我们的故事，慢慢写</span><div className="quick-tools"><button aria-label="打开心情日历" onClick={() => openDiary('calendar')}><CalendarDays size={16}/></button><button aria-label="打开心愿清单" onClick={() => openPlaceholder('一起完成的小心愿', '把想一起做的事写下来，未来我们慢慢实现。', 'wish')}><Heart size={16}/></button><button aria-label="打开相册" onClick={() => setTab('album')}><Camera size={16}/></button></div></div>
-    </section>
+    <HomeLetter
+      onCalendar={() => openDiary('calendar')}
+      onWishes={() => openPlaceholder('一起完成的小心愿', '把想一起做的事写下来，未来我们慢慢实现。', 'wish')}
+      onAlbum={() => setTab('album')}
+    />
     <DailyShortcuts/>
     <section className="little-things"><div className="section-title"><h2>一起做的小事<span>✿</span></h2><span>LITTLE THINGS, BIG LOVE</span></div>
       <div className="feature-grid">
