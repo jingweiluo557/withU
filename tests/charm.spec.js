@@ -24,7 +24,8 @@ test('both portraits are tappable, only the viewer can edit their own charm',asy
   await expect(page.locator('.mood-grid')).toHaveCount(0)
   await page.keyboard.press('Escape')
   await face(page).click()
-  await expect(page.locator('.mood-grid button')).toHaveCount(9)
+  await expect(page.locator('.mood-grid button')).toHaveCount(12)
+  await expect(page.locator('.no-mood')).toBeInViewport({ratio:1})
   await page.locator('.mood-sheet').screenshot({path:'outputs/moods.png',animations:'disabled'})
   await page.keyboard.press('Escape')
   await pick(page,'昏昏沉沉中')
@@ -37,6 +38,7 @@ test('both portraits are tappable, only the viewer can edit their own charm',asy
   await page.locator('.sleep-pair').screenshot({path:'outputs/mood-home.png',animations:'disabled'})
   await page.setViewportSize({width:320,height:568})
   for(const [label,kind] of [['超级自律中','hero'],['偷偷摸鱼中','fish'],['想你中','miss'],['电量告急','empty'],
+    ['彻底躺平中','rest'],['努力复活中','sprout'],['偷吃零食中','snack'],
     ['偷偷得意中','star'],['委屈巴巴中','teary'],['等待投喂中','hungry'],['大脑宕机中','loading']]){
     await pick(page,label)
     await expect(face(page).locator('.mood-charm')).toHaveAttribute('data-kind',kind)
@@ -47,6 +49,7 @@ test('both portraits are tappable, only the viewer can edit their own charm',asy
   await page.locator('.sleep-pair').screenshot({path:'outputs/mood-loading.png',animations:'disabled'})
   await face(page).click()
   await page.locator('.mood-sheet').screenshot({path:'outputs/moods-320.png',animations:'disabled'})
+  await expect(page.locator('.no-mood')).toBeInViewport({ratio:1})
   await page.keyboard.press('Escape')
   await page.getByRole('button',{name:'早安',exact:true}).click()
   await page.clock.setFixedTime(new Date('2026-12-20T22:00:00+08:00'))

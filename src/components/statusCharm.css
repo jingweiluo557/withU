@@ -20,7 +20,12 @@
 .mood-peek{text-align:center;padding:28px 0 15px;color:#6d4c40}
 .mood-peek h3{margin:19px 0 6px;font-size:19px}
 .mood-peek p{font-size:14px;color:#916c5a;white-space:pre-line;line-height:1.9;text-wrap:balance}
-@media(max-height:680px){
+@media(max-height:880px){
+  .mood-grid{row-gap:9px}
+  .mood-grid button{padding:21px 0 9px;gap:9px}
+  .mood-sheet .no-mood{margin-top:10px}
+}
+@media(max-height:760px){
   .mood-sheet .sheet-handle{margin-bottom:10px}
   .mood-sheet .sheet-heading{margin-bottom:12px}
   .mood-grid{row-gap:7px}
@@ -32,7 +37,19 @@
   .mood-grid .mood-portrait>:is(.cat-avatar,.member-image){width:46px;height:46px}
   .mood-tag{padding-inline:5px}
 }
+@media(max-height:680px){
+  .mood-sheet.sheet{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+  .mood-sheet .sheet-heading p{display:none}
+  .mood-grid{row-gap:6px}
+  .mood-grid .mood-portrait>:is(.cat-avatar,.member-image){width:42px;height:42px}
+  .mood-grid button{padding:15px 0 6px;gap:6px}
+}
 @media (prefers-reduced-motion:no-preference){
+  .mc-leaf{transform-origin:20px 3px;animation:mc-rock 4s ease-in-out infinite}
+  .mc-grow{transform-origin:20px 9px;animation:mc-grow 3s ease-in-out infinite}
+  .mc-revive{animation:mc-lift 3s ease-in-out infinite}
+  .mc-nibble{transform-origin:4px 46px;animation:mc-nibble 3.2s ease-in-out infinite}
+  .mc-crumb{animation:mc-drip 1.6s ease-in infinite}
   .mc-nod{transform-origin:0 0;animation:mc-rock 3s ease-in-out infinite}
   .mc-breathe{transform-origin:16px 42px;animation:mc-breathe 3s ease-in-out infinite}
   .mc-float{animation:mc-float 3.2s ease-in-out infinite}
@@ -48,6 +65,9 @@
   .mc-tear{transform-origin:17px 36px;animation:mc-rock 2.6s ease-in-out infinite}
   .mc-steam{animation:mc-mist 2.8s ease-in-out infinite}
 }
+@keyframes mc-grow{0%,100%{transform:scale(.87,.72) rotate(-7deg)}45%{transform:scale(1,1.04) rotate(3deg)}}
+@keyframes mc-lift{0%,100%{transform:translateY(2px);opacity:.6}50%{transform:translateY(-5px)}}
+@keyframes mc-nibble{14%,36%{transform:translate(5px,-3px) rotate(9deg)}24%,48%{transform:none}}
 @keyframes mc-shine{50%{transform:scale(.55) rotate(30deg);opacity:.55}}
 @keyframes mc-spin{to{transform:rotate(360deg)}}
 @keyframes mc-drip{0%,100%{opacity:0}20%,65%{opacity:1}100%{transform:translate(-2px,7px)}}

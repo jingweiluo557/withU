@@ -166,7 +166,68 @@ function Hungry(){
   </>
 }
 
-const art={sleepy:Sleepy,hero:Hero,fish:Fish,miss:Miss,empty:LowBattery,star:Proud,teary:Teary,loading:Loading,hungry:Hungry}
+function Rest(){
+  return <>
+    <g stroke="#508270">
+      <g className="mc-leaf">
+        <path d="M-10 13Q-4-10 23 1Q18 15-10 13Z" fill="#92cbaa"/>
+        <path d="M-13 17Q-3 6 18 2M6 5L1 3M-1 9L7 10" strokeWidth="1.3"/>
+      </g>
+      <path d="M-9 34C8 47 25 52 52 43Q9 79-9 34Z" fill="#74b79b"/>
+      <path d="M-9 34Q14 53 52 43Q16 65-9 34Z" fill="#c4e3b1" strokeWidth="1.1"/>
+      <path d="M-14 29L-8 35M5 46L12 46M15 51L11 47M24 54L20 50" strokeWidth="1.2"/>
+    </g>
+    <g stroke="#a37b60" fill="#fff6e6">
+      {[14,35].map(x=><g key={x} transform={'translate('+x+' 46)'}>
+        <path d="M-5-1C-5-8 6-7 5 0Q4 5 0 4Q-5 5-5-1Z"/>
+        <path d="M-1 4V2M2 4V2" strokeWidth="1"/>
+      </g>)}
+    </g>
+    <path className="mc-steam" d="M-13 21H-3Q3 21-1 17M-11 25H-5Q0 25-3 28" stroke="#7bada6" strokeWidth="1.8"/>
+  </>
+}
+
+function Sprout(){
+  return <>
+    <g className="mc-grow" stroke="#618543">
+      <path d="M21 10Q18 3 19-5" strokeWidth="2.6"/>
+      <path d="M19-2Q11-17-5-9Q0 6 19-2Z" fill="#99c96e"/>
+      <path d="M19-2Q21-17 37-15Q36 0 19-2Z" fill="#c3de74"/>
+      <path d="M6-6L18-2M21-3L30-10" strokeWidth="1.2"/>
+    </g>
+    <g stroke="#b98a47">
+      <path d="M5 6L12 10L16 3L22 9L28 2L32 7L36 4Q36 18 22 19Q9 20 5 6Z" fill="#fff6d6"/>
+      <path d="M13 14L15 15M29 12L28 14" stroke="#edb758" strokeWidth="2.6"/>
+    </g>
+    <g className="mc-revive" fill="#9fcf67" stroke="#568552">
+      <path d="M-3 32H4V38H10V45H4V51H-3V45H-9V38H-3Z"/>
+      <path d="M-1 35V40H-6" stroke="ivory"/>
+    </g>
+    <path className="mc-spark" d="M-5 7L-3 13L2 15L-3 17L-5 23L-7 17L-12 15L-7 13Z" fill="#ffdb68" stroke="#d6a143"/>
+  </>
+}
+
+function Snack(){
+  return <>
+    <g transform="rotate(-21 10 4)" stroke="#a24f43">
+      <path d="M-5-8L-1-5L3-9L7-6L11-9L15-6L20-9L24-6L27-8L25 15L-3 15Z" fill="#e98779"/>
+      <path d="M-4-2H26L25 11H-3Z" fill="#ffe0b0" strokeWidth="1.1"/>
+      <path d="M11 10C-3 4 6-3 11 3C17-4 24 4 11 10Z" fill="#d36053" stroke="none"/>
+    </g>
+    <g className="mc-nibble" stroke="#a16439">
+      <path d="M-8 39Q-2 30 7 33Q4 40 12 41Q10 47 18 47C16 61-4 63-9 50Q-11 44-8 39Z" fill="#edb66e"/>
+      <path d="M-6 43Q-5 38 1 36" stroke="#ffe4a4" strokeWidth="2.5"/>
+      <path d="M-3 42L0 41L1 44L-3 45ZM3 52L4 48L8 50L7 53ZM-5 49L-3 51L-5 52Z" fill="#925334" strokeWidth="1"/>
+    </g>
+    <path d="M20 38L23 39L21 42L18 41ZM25 43L27 44L26 46L24 45Z" fill="#efb35b" stroke="#a36437" strokeWidth=".9"/>
+    <path className="mc-crumb" d="M14 40L15 42M20 48L19 49" stroke="#c9894b" strokeWidth="2.7"/>
+  </>
+}
+
+const art={
+  sleepy:Sleepy,hero:Hero,fish:Fish,miss:Miss,empty:LowBattery,star:Proud,
+  teary:Teary,loading:Loading,hungry:Hungry,rest:Rest,sprout:Sprout,snack:Snack,
+}
 export function StatusCharm({mood}){
   if(!mood)return null
   const Art=art[mood.id]
