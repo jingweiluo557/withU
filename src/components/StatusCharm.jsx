@@ -1,0 +1,150 @@
+import {useState} from 'react'
+import {Check, CircleOff} from 'lucide-react'
+import {useDaily} from '../context/DailyContext.jsx'
+import {Avatar, useSpace} from '../context/SpaceContext.jsx'
+import {avatarMoods} from '../lib/avatarMood.js'
+import {Sheet} from './Sheet.jsx'
+import {YCharm} from './YCharm.jsx'
+import './statusCharm.css'
+
+function Sleepy(){
+  return <>
+    <g stroke="#78639e">
+      <path d="M6 11Q-1 -3 -10 13C-9 -12 18 -24 39 8L10 19Z" fill="#ad9bde"/>
+      <path d="M-6 5Q3 -5 8 12" fill="none" stroke="#8d76bb"/>
+      <path d="M4 14Q14 2 36 2C42 2 44 8 39 10Q17 11 9 21C4 24 0 18 4 14Z" fill="#fffaf0"/>
+      <path d="M12-9Q10-2 19-3Q11 4 8-3Q7-7 12-9Z" fill="#ffdf83" stroke="none"/>
+      <path d="M25-4L26-1L29 0L26 1L25 3L24 1L21 0L24-1Z" fill="white" stroke="none"/>
+      <g className="mc-nod">
+        <path d="M-10 10C-6 6-1 12-4 15C-2 21-9 23-11 20C-19 20-19 10-10 10Z" fill="#fffaf4"/>
+      </g>
+    </g>
+    <g className="mc-breathe" stroke="#8495c5" fill="#e3effc" fillOpacity=".85">
+      <path d="M16 42C10 34 2 32-3 40C-9 54 10 59 16 42Z"/>
+      <path d="M0 42Q1 39 4 39" stroke="white" strokeWidth="2.7"/>
+    </g>
+    <path className="mc-float" d="M-8 31l5-1-4 6 6-1M-13 23l6-1-5 6 6-1" stroke="#806ba9" strokeWidth="1.9"/>
+  </>
+}
+
+function Hero(){
+  return <>
+    <g stroke="#b45337">
+      <path className="mc-tails" d="M8 17Q-1 17-12 6L-11 15L-16 17Q-6 23 8 21Q-7 25-10 34L-4 32L-2 39Q1 29 11 23" fill="#ee7655"/>
+      <path d="M7 14Q25 6 50 13L51 21Q31 15 7 23Z" fill="#f57b52"/>
+      <path d="M12 16Q29 10 46 15" stroke="#ffe9b3" strokeWidth="2.2"/>
+      <circle cx="8" cy="19" r="5" fill="#df6242"/>
+    </g>
+    <g className="mc-flame">
+      <path d="M20 5C9-2 22-9 21-16Q30-12 29-6L35-13Q44-3 34 6Z" fill="#ff9460" stroke="#c1703c"/>
+      <path d="M22 4L25-6L28 0L34-6L32 5Z" fill="#ffe067"/>
+    </g>
+    <path d="M19 9L23 3L33 3L38 10L29 22Z" fill="#ffcf54" stroke="#af6339"/>
+    <path d="M29 4L24 12H28L26 17L34 9H30L32 4Z" fill="ivory"/>
+    <path d="M0 36Q3 55 24 56Q5 49 0 36M2 43Q-7 42-8 35Q0 35 2 43M8 51Q1 54-4 48Q3 45 8 51M16 56Q11 61 5 57Q11 53 16 56" fill="#ffd16b" stroke="#cb8a42" strokeWidth="1"/>
+  </>
+}
+
+function Fish(){
+  return <>
+    <g className="mc-swim" stroke="#af6744">
+      <path d="M2 6Q-6-3-14 1Q-13 6-8 8Q-13 11-11 16Q-2 16 3 10" fill="#ffab74"/>
+      <path d="M7 1Q14-9 23-4L23 1" fill="#f6ac6f"/>
+      <path d="M0 6C13-7 30-3 33 6Q36 15 16 15Q5 15 0 10Z" fill="#ffa062"/>
+      <path d="M9 1Q5 6 9 13M19 0Q14 7 18 14" stroke="#fff2da" strokeWidth="4"/>
+      <circle cx="26" cy="5" r="1.8" fill="#75452f" stroke="none"/>
+      <path d="M24 9q2 2 4 0"/>
+    </g>
+    <g fill="#e6fffd" stroke="#72b3bf">
+      <circle className="mc-float" cx="38" cy="-3" r="3.4"/><circle cx="31" cy="-9" r="1.7"/>
+      <path d="M-8 41Q-5 52 4 43Q11 51 19 46Q12 58 4 55Q-9 54-8 41Z" fill="#94dce0"/>
+      <path d="M-6 50Q-1 57 10 58" />
+    </g>
+  </>
+}
+
+function Miss(){
+  return <>
+    <g stroke="#b75c68" className="mc-float">
+      <path d="M8 14C-20 10-8-10 3-2C10-17 29-4 8 14Z" fill="#f2939e"/>
+      <path d="M-4 3Q-4 0 0 1" stroke="#ffe8da" strokeWidth="2.5"/>
+      <path d="M24 1Q14-12 25-10Q33-15 32-7Z" fill="#ffc5bd" strokeWidth="1.2"/>
+    </g>
+    <g transform="rotate(-17 6 45)" stroke="#b67d61">
+      <rect x="-9" y="36" width="31" height="21" rx="3" fill="#ffe1c8"/>
+      <path d="M-7 55L7 44L20 55" strokeWidth="1"/>
+      <path d="M-8 37Q-9 40 6 49Q23 40 21 37Z" fill="#fff8e9"/>
+      <path d="M6 51C-4 44 4 40 6 45C11 40 15 46 6 51Z" fill="#dc657b" stroke="none"/>
+    </g>
+  </>
+}
+
+function LowBattery(){
+  return <>
+    <g className="mc-droop" stroke="#648055">
+      <path d="M24 12Q19-13 2-4" strokeWidth="2.2"/>
+      <path d="M8-5Q-11-10-10 10Q6 12 8-5Z" fill="#a3c886"/>
+      <path d="M19 0Q21-13 34-11Q32 0 19 0Z" fill="#bad998"/>
+      <path d="M6-4Q-4-1-7 7" strokeWidth="1.1"/>
+    </g>
+    <g transform="rotate(13 5 47)" stroke="#797b56">
+      <rect x="16" y="42" width="6" height="8" rx="2" fill="#a5b184"/>
+      <rect x="-10" y="38" width="28" height="16" rx="4" fill="#fff9e7"/>
+      <rect className="mc-pulse" x="-7" y="41" width="6" height="10" rx="1.5" fill="#ef866a" stroke="none"/>
+      <path d="M10 41L5 47H9L7 51L14 45H10Z" fill="#d2b261" stroke="none"/>
+    </g>
+  </>
+}
+
+const art={sleepy:Sleepy,hero:Hero,fish:Fish,miss:Miss,empty:LowBattery}
+export function StatusCharm({mood,activity,asleep}){
+  if(!mood)return null
+  if(mood.id==='star')return <YCharm activity={activity} asleep={asleep}/>
+  const Art=art[mood.id]
+  return <svg className="mood-charm" data-kind={mood.id} viewBox="0 0 60 60" aria-hidden="true"
+    fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5"><Art/></svg>
+}
+
+export function StatusSheet({owner,mood,activity,asleep,close}){
+  const mine=owner==='me'
+  const {people}=useSpace()
+  const {setAvatarStatus}=useDaily()
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState(false)
+  async function choose(next){
+    if(!mine||busy)return
+    if(next===mood)return close()
+    setBusy(true)
+    setError(false)
+    try{
+      if(await setAvatarStatus(next?.id??null))return close()
+    }catch{/* Keep the current selection if the save fails. */}
+    setError(true)
+    setBusy(false)
+  }
+  const portrait=(item,size)=><span className="mood-portrait">
+    <Avatar garden owner={owner} size={size} asleep={asleep}/>
+    <StatusCharm mood={item} activity={activity} asleep={asleep}/>
+  </span>
+  return <Sheet className="mood-sheet" title={mine?'我的状态':people[owner].name+'的状态'}
+    subtitle={mine?'点一个戴上，随时可以换。':undefined} onClose={close}>
+    {mine?<>
+      <div className="mood-grid">
+        {avatarMoods.map(item=><button key={item.id} type="button" disabled={busy}
+          aria-pressed={item===mood} aria-label={item.label} onClick={()=>choose(item)}
+          style={{'--paper':item.paper,'--ink':item.ink}}>
+          {portrait(item,54)}
+          <span>{item.label}</span>
+          {item===mood&&<Check size={15} className="mood-check" aria-hidden="true"/>}
+        </button>)}
+      </div>
+      <button type="button" className="no-mood" aria-pressed={!mood} disabled={busy} onClick={()=>choose(undefined)}>
+        <CircleOff size={15} aria-hidden="true"/>无状态</button>
+      {error&&<p role="alert">没能保存，再试一次吧。</p>}
+    </>:<div className="mood-peek">
+      {portrait(mood,102)}
+      <h3>{mood?.label||'还没选状态'}</h3>
+      {mood&&<p>{mood.note}</p>}
+    </div>}
+  </Sheet>
+}

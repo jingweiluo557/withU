@@ -100,6 +100,9 @@ export function DailyProvider({ children }) {
     }
     return space.commit(changes)
   }
+  function setAvatarStatus(kind){
+    return commit(prev=>({...prev,avatarStatus:kind}))
+  }
   function voteGarden(id,agree){
     return commit(prev=>{
       if(prev.gardenVotes?.[id] && prev.partnerVotes?.[id])return prev
@@ -252,7 +255,7 @@ export function DailyProvider({ children }) {
   }
   const setPeriodSettings = (cycleDays,durationDays,manual) => updatePeriod(period => ({...period,cycleDays,durationDays,manual}))
 
-  return <DailyContext.Provider value={{ data, cycle, voteGarden, sortTasks, commitLocal:commit, getDay: date => {
+  return <DailyContext.Provider value={{ data, cycle, voteGarden, setAvatarStatus, sortTasks, commitLocal:commit, getDay: date => {
     const day=getDay(data,date), s=day.study
     if(!s.order && !s.partnerOrder)return day
     const tasks=ordered(s.tasks.filter(t=>t.owner!=='partner'),s.order)
