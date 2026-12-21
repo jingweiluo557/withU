@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useState, useRef } from 'react'
-import { GripVertical, Check, ChevronRight, Dumbbell, Plus, SlidersHorizontal, Timer, Trash2 } from 'lucide-react'
+import { GripVertical, Check, ChevronRight, Dumbbell, Plus, SlidersHorizontal, Timer, Trash2, MoreHorizontal, CalendarArrowUp, Pencil } from 'lucide-react'
 import { useSpace } from '../../context/SpaceContext.jsx'
 import { useDaily } from '../../context/DailyContext.jsx'
 import { useFitness } from '../../context/FitnessContext.jsx'
@@ -7,9 +7,10 @@ import { CatAvatar } from '../Illustrations.jsx'
 import { Sheet } from '../Sheet.jsx'
 import { dateKey } from '../../lib/diary.js'
 import { presenceFor, previewMinutes, studyPreview } from '../../lib/activity.js'
-import { duration, planFor, taskProgress, timeAdvice, usualHours } from '../../lib/planner.js'
+import { duration, planFor, taskInUse, taskProgress, timeAdvice, usualHours } from '../../lib/planner.js'
 import { DailyDate, DailyHeader, Perspective } from './DailyShared.jsx'
 import { StudyBars } from './DailyCharts.jsx'
+import { FocusHistory } from './FocusHistory.jsx'
 import './planner.css'
 
 const hoursFor=(schedule,date)=>schedule?.exception?.date===date?schedule.exception.hours:schedule?.usual || usualHours
@@ -184,12 +185,60 @@ function SortGrip({task,ids,save}) {
   }} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}><GripVertical size={16}/></button>
 }
 
-export function TaskList({ onTrain, date, perspective, compact=false, onAdd, onDelete }) {
+function TaskActions({task, onMove, onEdit, onDelete}) {
+  const [placement,setPlacement] = useState(null)
+  const trigger = useRef(null)
+  const wrap = useRef(null)
+  const {saving} = useSpace()
+  useEffect(()=>{
+    if (!placement) return
+    function outside(event) {
+      if (!wrap.current?.contains(event.target)) setPlacement(null)
+    }
+    document.addEventListener('pointerdown',outside)
+    document.addEventListener('focusin',outside)
+    return ()=>{
+      document.removeEventListener('pointerdown',outside)
+      document.removeEventListener('focusin',outside)
+    }
+  },[placement])
+  function close() {
+    setPlacement(null)
+    trigger.current.focus({preventScroll:true})
+  }
+  function toggle() {
+    if (placement) return close()
+    const box = trigger.current.getBoundingClientRect()
+    const bottom = document.querySelector('.bottom-nav')?.getBoundingClientRect().top ?? window.innerHeight
+    setPlacement(bottom-box.bottom < 154 && box.top > bottom-box.bottom ? 'above' : 'below')
+    trigger.current.focus({preventScroll:true})
+  }
+  function choose(action) {
+    close()
+    action(task)
+  }
+  return <div className="task-actions" ref={wrap} onKeyDown={e=>{
+    if (placement && e.key==='Escape') { e.preventDefault(); close() }
+  }}>
+    <button ref={trigger} className="task-more" aria-label={'更多操作：'+task.title} aria-expanded={!!placement} onClick={toggle}>
+      <MoreHorizontal size={19}/>
+    </button>
+    {placement && <div role="group" aria-label="任务操作" className={'task-options '+placement}>
+      {onMove && <button disabled={saving} onClick={()=>choose(onMove)}><CalendarArrowUp size={15}/>{task.deferred?'撤销顺延':'顺延'}</button>}
+      {!task.deferred && <>
+        <button disabled={saving} onClick={()=>choose(onEdit)}><Pencil size={15}/>编辑</button>
+        <button className="task-remove" disabled={saving} onClick={()=>choose(onDelete)}><Trash2 size={15}/>删除</button>
+      </>}
+    </div>}
+  </div>
+}
+
+export function TaskList({ onTrain, date, perspective, compact=false, onAdd, onEdit, onDelete }) {
   const {people,cloud,saving}=useSpace()
   const {getDay,toggleTask,editTask,moveTask,data,sortTasks}=useDaily()
   const {fitness}=useFitness()
   const study=getDay(date).study
-  const [error,setError]=useState('')
+  const [moveError,setMoveError]=useState(null)
   const [link,setLink]=useState(null)
   const tasks=study.tasks.filter(t=>perspective==='both' || t.owner===perspective || t.owner==='shared')
   const ids=tasks.filter(t=>t.owner!=='partner').map(t=>t.id)
@@ -197,6 +246,12 @@ export function TaskList({ onTrain, date, perspective, compact=false, onAdd, onD
   const candidates=tasks.filter(t=>t.kind==='fitness' && t.owner==='me' && !t.workout && !t.done && !t.deferred && t.id!==fitness.active.me?.taskId && !(t.id===data.timer?.taskId && ['running','paused'].includes(data.timer.status)))
   const target=candidates.find(t=>t.id===link?.taskId)
   const closeLink=()=>setLink(null)
+  async function defer(task) {
+    setMoveError(null)
+    if(!await moveTask(date,task.id)) setMoveError({
+      id:task.id, message:task.deferred?'次日任务已修改或开始，无法撤销顺延。':'请先检查剩余时间和计时状态。'
+    })
+  }
   if(!tasks.length) return <div className="dr-empty-tasks"><p>这一天还没安排任务。</p>{compact && perspective!=='partner' && <button onClick={onAdd}>＋ 添加任务</button>}</div>
   return <div className="dr-task-list">
     {!compact && workouts.length>0 && candidates.length>0 && <button className="plan-link"
@@ -209,7 +264,8 @@ export function TaskList({ onTrain, date, perspective, compact=false, onAdd, onD
       const personal=t.owner==='me' && !compact
       const wrongLink=t.workout && t.kind!=='fitness'
       const training=t.kind==='fitness' || !!t.workout
-      const active=fitness.active.me?.taskId===t.id || data.timer?.taskId===t.id && ['running','paused'].includes(data.timer.status)
+      const active=taskInUse(t,data,fitness)
+      const canMove=personal && !training && !t.done
       const workout=fitness.records.find(w=>w.id===t.workout && w.user===t.owner && w.date===date)
       const owner=t.owner==='shared'?'共同':people[t.owner].label
       return <div key={t.id} className="plan-entry">
@@ -225,11 +281,8 @@ export function TaskList({ onTrain, date, perspective, compact=false, onAdd, onD
           </button>
           {personal && training && !t.done && !t.deferred && !t.workout && date===dateKey(new Date()) &&
             <button className="go-train" disabled={!!fitness.active.me && !active} onClick={()=>onTrain(t.id)}>{active?'训练中':fitness.active.me?'稍后练':'去训练'}</button>}
-          {personal && !training && !t.workout && !t.done && <button className="plan-move" disabled={saving || active} onClick={async()=>{
-            setError('')
-            if(!await moveTask(date,t.id)) setError('请核对剩余时间、计时状态和次日任务，已开始的任务不能撤回。')
-          }}>{t.deferred?'撤销顺延':'顺延'}</button>}
-          {!compact && !readOnly && !t.deferred && !active && <button className="dr-task-delete" aria-label={'删除任务：'+t.title} onClick={()=>onDelete(t)}><Trash2 size={14}/></button>}
+          {!compact && !readOnly && !active && (canMove || !t.deferred) &&
+            <TaskActions task={raw} onMove={canMove ? defer : null} onEdit={onEdit} onDelete={onDelete}/>}
           {!compact && t.owner!=='partner' && ids.length>1 && <SortGrip task={t} ids={ids} save={order=>sortTasks(date,order)}/>}
         </div>
         {personal && wrongLink && <button className="plan-link" disabled={saving || active}
@@ -237,9 +290,9 @@ export function TaskList({ onTrain, date, perspective, compact=false, onAdd, onD
           解除误关联并恢复待办
         </button>}
         {personal && !wrongLink && (!training || t.workout) && !t.done && !t.deferred && !active && <Remaining date={date} task={t}/>}
+        {moveError?.id===t.id && <p className="form-error" role="alert">{moveError.message}</p>}
       </div>
     })}
-    {error && <p className="form-error" role="alert">{error}</p>}
     {link && <Sheet title={target?'关联并完成任务':'选择对应任务'} onClose={closeLink}
       subtitle={target?target.title+' · 选择当天的一次训练，时长只记录一次。':undefined}>
       {!candidates.length || !workouts.length ? <p>任务或训练已更新，请重新选择。</p> :
@@ -251,11 +304,33 @@ export function TaskList({ onTrain, date, perspective, compact=false, onAdd, onD
   </div>
 }
 
-export function Study({ onTrain, date, onDate, perspective, onPerspective, onAdd, onGoal, onDelete, onFocus, onBack, onFeedback }) {
+export function Study({ onTrain, date, onDate, perspective, onPerspective, onAdd, onEdit, onDelete, onFocus, onBack, onFeedback }) {
   const {data,getDay}=useDaily()
   const {cloud}=useSpace()
   const heading=useRef(null)
+  const [history,setHistory]=useState(false)
   const topBeforeChange=useRef(null)
+  // Only reserve the shortcut's lane when the filter actually passes behind it.
+  useLayoutEffect(()=>{
+    const title=heading.current
+    const fab=document.querySelector('.dr-fab')
+    if (!fab) return
+    function avoidShortcut(){
+      const row=title.getBoundingClientRect(), button=fab.getBoundingClientRect()
+      title.classList.toggle('near-shortcut',row.bottom>button.top-5 && row.top<button.bottom+5)
+    }
+    const resize=new ResizeObserver(avoidShortcut)
+    resize.observe(title.closest('.dr-page-body'))
+    resize.observe(fab)
+    window.addEventListener('scroll',avoidShortcut,{passive:true})
+    window.addEventListener('resize',avoidShortcut)
+    avoidShortcut()
+    return ()=>{
+      resize.disconnect()
+      window.removeEventListener('scroll',avoidShortcut)
+      window.removeEventListener('resize',avoidShortcut)
+    }
+  },[])
   function switchView(view){
     if(view===perspective)return
     topBeforeChange.current=heading.current.getBoundingClientRect().top
@@ -285,13 +360,14 @@ export function Study({ onTrain, date, onDate, perspective, onPerspective, onAdd
           </div>
           <Perspective value={perspective} onChange={switchView}/>
         </div>
-        <TaskList onTrain={onTrain} date={date} perspective={perspective} onAdd={onAdd} onDelete={onDelete}/>
+        <TaskList key={date} onTrain={onTrain} date={date} perspective={perspective} onAdd={onAdd} onEdit={onEdit} onDelete={onDelete}/>
         {(!cloud || perspective!=='partner') && <button className="dr-dashed-add" onClick={onAdd}><Plus size={15}/>{today?'添加今日任务':'添加任务'}</button>}
       </section>
       <section className="dr-card">
-        <div className="plan-line"><strong>近 7 日专注</strong>{perspective!=='partner' && <button onClick={onGoal}>专注目标 <ChevronRight size={13}/></button>}</div>
+        <div className="plan-line"><strong>近 7 日专注</strong><button onClick={()=>setHistory(true)}>历史专注 <ChevronRight size={13}/></button></div>
         <StudyBars data={data} date={date}/>
       </section>
+      {history && <FocusHistory data={data} date={date} onClose={()=>setHistory(false)}/>}
       <p className="dr-page-footnote">按计划时长显示完成比例，斜纹表示已投入。勾选不会增加专注时长。</p>
     </div>
   </div>

@@ -152,11 +152,14 @@ export function DailyProvider({ children }) {
     const task=study.tasks.find(t=>t.id===id && t.owner==='me' && !t.done)
     const tomorrow=shiftDate(date,1)
     if(!task || current.timer?.taskId===id && ['running','paused'].includes(current.timer.status)) return false
-    const {left}=taskProgress(task,study)
+    const {left}=taskProgress({...task,deferred:undefined},study)
     const nextDay=getDay(current,tomorrow).study
     const copyId=task.deferred || crypto.randomUUID()
     const copy=nextDay.tasks.find(t=>t.id===copyId)
     if(task.deferred && (!copy || copy.source!==id || copy.deferred || copy.done || copy.estimate || nextDay.work?.[copyId] || current.timer?.taskId===copyId)) return false
+    // Undo must not discard changes made to tomorrow's copy in the task editor.
+    if(copy && (copy.title!==task.title || copy.durationMin!==left ||
+      !!copy.priority!==!!task.priority || !!copy.continuous!==!!task.continuous)) return false
     if(!task.deferred && !left) return false
     const updated=changeDay(current,date,day=>({...day,study:{...study,tasks:study.tasks.map(t=>t===task?{...t,deferred:task.deferred?undefined:copyId}:t)}}))
     return commit(changeDay(updated,tomorrow,day=>({...day,study:{...nextDay,

@@ -3,6 +3,12 @@ export const duration = n => n < 60 ? n+' 分钟' : Math.floor(n/60)+' 小时'+(
 export const minute = t => Number(t.slice(0,2))*60 + Number(t.slice(3,5))
 export const clock = n => String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')
 
+export function taskInUse(task,data,fitness) {
+  const linked = timer => timer?.taskId===task.id && ['running','paused'].includes(timer.status)
+  return (task.owner!=='partner' && (linked(data.timer) || fitness.active.me?.taskId===task.id)) ||
+    (task.owner!=='me' && (linked(data.partnerTimer) || fitness.active.partner?.taskId===task.id))
+}
+
 export function taskProgress(task,study,owner='me') {
   const work = owner==='me'?study.work:study.partnerWork
   const spent = (work?.[task.id] || 0) + (task.kind==='fitness' ? task.trainingMin || 0 : 0)

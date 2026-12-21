@@ -1,11 +1,53 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { gapsFor, timeAdvice, taskProgress, planFor } from '../src/lib/planner.js'
+import { gapsFor, timeAdvice, taskProgress, planFor, taskInUse } from '../src/lib/planner.js'
+import { focusHistory } from '../src/lib/focus.js'
+import { linkTraining } from '../src/lib/trainingLink.js'
 import { createTimer,finishTimer,getDay } from '../src/lib/daily.js'
 import { initialDailyRecords } from '../src/data/dailyMock.js'
 
 const task=(durationMin,extra={})=>({id:'a',owner:'me',durationMin,title:'上肢训练',kind:'fitness',continuous:true,...extra})
 const prefs={end:'22:30',blocks:[['21:25','21:50']]}
+test('history uses credited daily minutes, zero fills past gaps and stops at today',()=>{
+  const days={
+    '2023-12-31':{study:{focusedMin:400}},
+    '2024-01-31':{study:{focusedMin:22,partnerFocusedMin:5}},
+    '2024-02-01':{study:{focusedMin:4,partnerFocusedMin:42,work:{task:99}}},
+    '2024-02-29':{study:{focusedMin:47,partnerFocusedMin:18}},
+    '2024-03-01':{study:{focusedMin:999,partnerFocusedMin:999}}
+  }
+  const month=focusHistory(days,'2024-02','2024-02-29')
+  assert.equal(month.length,29)
+  assert.deepEqual(month.points[1],{key:'2024-02-02',me:0,partner:0})
+  assert.deepEqual(month.totals,{me:51,partner:60})
+  assert.equal(focusHistory(days,'2023-02','2024-02-29').points.length,28)
+  assert.equal(focusHistory(days,'2024-02','2024-02-01').points.length,1)
+  const year=focusHistory(days,'2024','2024-02-29')
+  assert.equal(year.length,12)
+  assert.equal(year.points.length,2)
+  assert.deepEqual(year.points[1],{key:'2024-02',me:51,partner:60})
+  assert.deepEqual(year.totals,{me:73,partner:65})
+})
+test('a shared task is protected during either timer and a training plan during its workout',()=>{
+  const fitness={active:{}},data={partnerTimer:{status:'paused',taskId:'a'}}
+  assert.ok(taskInUse(task(30,{owner:'shared'}),data,fitness))
+  assert.ok(!taskInUse(task(30),data,fitness))
+  assert.ok(taskInUse(task(30),{timer:{status:'running',taskId:'a'}},fitness))
+  assert.ok(taskInUse(task(30),data,{active:{me:{taskId:'a'}}}))
+})
+test('manual edits on a generated task survive revisions to its workout',()=>{
+  const date='2026-12-15'
+  const record={id:'abc',category:'legs',durationMin:45,user:'me',date}
+  const initial={active:{},records:[record]}
+  const data=linkTraining({days:{}},{active:{},records:[]},initial)
+  Object.assign(data.days[date].study.tasks[0],{title:'晚饭后运动',durationMin:50})
+  const revised=linkTraining(data,initial,{active:{},records:[{...record,durationMin:60,note:'完成'}]})
+  const [item]=revised.days[date].study.tasks
+  assert.equal(item.title,'晚饭后运动')
+  assert.equal(item.durationMin,50)
+  assert.equal(item.trainingMin,60)
+  assert.equal(revised.days[date].study.focusedMin,60)
+})
 test('feasibility formats available and needed time without empty units',()=>{
   const calc=(available,needed)=>timeAdvice({tasks:[task(needed)]},1350-available).calc
   assert.equal(calc(125,60),'22:30 前还可用 2 小时 5 分钟，计划还需 1 小时。')
