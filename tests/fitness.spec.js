@@ -21,7 +21,7 @@ test('fitness card is between study and weight, paired training survives refresh
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/daily')
-  await expect(page.locator('.dr-card-title')).toHaveText(['今日三餐', '今日计划', '健身记录', '体重记录', '生理期记录'])
+  await expect(page.locator('.dr-card-title')).toHaveText(['今日饮食', '今日计划', '健身记录', '体重记录', '生理期记录'])
   await page.getByRole('button', { name: '开始我的训练', exact: true }).click()
   await expect(page.locator('.ft-picker [role=group]')).toHaveCount(4)
   await expect(page.locator('.ft-picker [role=group]').first().getByRole('button')).toHaveText([

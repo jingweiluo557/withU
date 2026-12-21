@@ -7,7 +7,8 @@ import { navigate } from '../../hooks/useAppRoute.js'
 import { useDaily } from '../../context/DailyContext.jsx'
 import { Sheet } from '../Sheet.jsx'
 import { Dashboard } from './Dashboard.jsx'
-import { Meals, MealEditor } from './Meals.jsx'
+import { Meals } from './Meals.jsx'
+import { MealEditor } from './MealEditor.jsx'
 import { Study } from './Study.jsx'
 import { Pomodoro } from './Pomodoro.jsx'
 import { Weight } from './Weight.jsx'
@@ -48,7 +49,7 @@ export function DailyRecord({ path, notify, onFeedback }) {
   useEffect(() => setSheet(null), [path])
   const go = (page) => navigate(page ? `/daily/${page}` : '/daily')
   const shared = { date, onDate: setDate, perspective, onPerspective: setPerspective, onBack: () => go(), onFeedback, notify }
-  const onMeal = (owner, meal) => setSheet({ type: 'meal', owner, meal, date })
+  const onMeal = options => setSheet({ type: 'meal', date, ...options })
   const onTask = () => setSheet({ type: 'task', date })
   const onGoal = (day = date) => setSheet({ type: 'goal', date: typeof day === 'string' ? day : date })
   const onWeight = () => setSheet({ type: 'weight', date })
