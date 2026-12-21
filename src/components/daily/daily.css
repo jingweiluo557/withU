@@ -69,7 +69,6 @@
 .dr-task-toggle small { color:#b9a18b;font-size:8px;display:block;margin-top:3px; }
 .dr-task.done .dr-task-toggle p { color:#b8a392;text-decoration:line-through; }
 .dr-task.done .dr-task-toggle>span { background:#c8abaf;border-color:#c8abaf; }
-.dr-task-delete { width:29px;min-height:31px;display:flex;align-items:center;justify-content:center;color:#c3aa98; }
 .dr-all-tasks { display:flex;align-items:center;justify-content:center;gap:3px;width:100%;font-size:9px;color:#b38b7c;padding:13px 5px 9px; }
 .dr-chart-legend { display:flex;align-items:center;gap:13px;font-size:9px;color:#b29783;margin:9px 0 12px; }
 .dr-chart-legend>span { display:flex;align-items:center;gap:5px; }

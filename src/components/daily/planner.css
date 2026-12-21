@@ -5,8 +5,7 @@
 .plan-line{justify-content:space-between;color:#765d52;font-size:12px;flex-wrap:wrap}
 .plan-line strong{color:#5c4339;font-size:14px}
 .plan-line b{font:bold 20px Georgia;color:var(--tone)}
-.plan-line button,.plan-move,.plan-link,.plan-note button{font-size:12px;color:#9b4b5d;min-height:39px}
-.plan-move{min-width:38px;flex:none}
+.plan-line button,.plan-link,.plan-note button{font-size:12px;color:#9b4b5d;min-height:39px}
 .plan-link{display:flex;align-items:center;gap:6px;padding:0 10px;border-radius:12px;background:#fff1eb;margin:0 0 6px auto}
 .task-extras{border:1px solid #ebdcd2;border-radius:15px;background:#fcf5ee;color:#765446}
 .task-extras>button{width:100%;min-height:46px;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:13px}
@@ -48,7 +47,7 @@
 .plan-switch button{flex:1;min-height:44px;border:1px solid #ecdcd1;background:#fffefa;color:#775b51;font-size:13px;border-radius:14px}
 .plan-switch button[aria-pressed=true]{background:#fbe6e3;color:#a44959;border-color:#d9999f;font-weight:600}
 @media(max-width:375px){.plan-adjust{margin-left:0;gap:3px}.plan-line{font-size:11px;gap:4px}.plan-person{gap:7px}.plan-line b{font-size:17px}}
-@media(pointer:coarse){.plan-adjust button,.plan-adjust input,.plan-move,.plan-line button{min-height:44px;min-width:44px}}
+@media(pointer:coarse){.plan-adjust button,.plan-adjust input,.plan-line button{min-height:44px;min-width:44px}}
 @media(prefers-reduced-motion:reduce){.plan-pair .cat-avatar{animation:none}}
 .plan-tools{display:flex;align-items:center;gap:10px}
 .plan-tools .plan-focus{background:#fae9e5;border:1px solid #eed4ce;min-height:34px;padding:0 11px;border-radius:20px;color:#a44d5e;white-space:nowrap}
@@ -60,11 +59,19 @@
 }
 .dr-detail-controls.task-date{justify-content:center;margin:0 0 15px}
 .task-date .dr-date{margin:0}
-/* Leave the fixed quick-add button's lane clear at any scroll position. */
-.task-list-title{padding-right:36px}
+.task-list-title.near-shortcut{padding-right:40px}
+.task-list-title,.task-more,.task-grip,.plan-line button{scroll-margin-bottom:65px}
 .task-list-title h3{font-size:13px;font-weight:600;color:#78584b}
 .task-list-title small{display:block;margin-top:3px;font-size:10px;color:#947563}
 .task-list-title .dr-perspective{background:#f6ece6;border-radius:14px}
 .task-list-title .dr-perspective button{min-height:33px;min-width:39px;font-size:12px;color:#896658}
 .task-list-title .dr-perspective .active{border-radius:11px;box-shadow:0 1px 5px #91665020}
 @media(max-width:359px){.task-list-title .dr-perspective button{padding-inline:7px;min-width:34px}}
+.task-actions{position:relative;flex:none}
+.task-more{display:grid;place-items:center;width:38px;height:42px;border-radius:12px;color:#955d59}
+.task-more:hover,.task-more[aria-expanded=true]{background:#faeee8}
+.task-options{position:absolute;right:0;top:100%;z-index:36;width:126px;padding:5px;background:#fffdf9;border:1px solid #eddbce;border-radius:16px;box-shadow:0 6px 24px #80583e20,0 2px 5px #80583e0a}
+.task-options.above{bottom:100%;top:auto}
+.task-options button{width:100%;min-height:43px;padding:0 12px;display:flex;align-items:center;gap:10px;border-radius:11px;font-size:13px;color:#755447}
+.task-options button:hover,.task-options button:focus-visible{background:#f9eee6}
+.task-options button.task-remove{color:#af475e}

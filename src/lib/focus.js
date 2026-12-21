@@ -92,3 +92,29 @@ export function ordered(tasks,order=[]) {
   const rank=new Map((Array.isArray(order)?order:[]).map((id,i)=>[id,i]))
   return tasks.slice().sort((a,b)=>(rank.get(a.id)??Infinity)-(rank.get(b.id)??Infinity))
 }
+
+// YYYY-MM groups by day, YYYY by month. Daily totals already include workouts
+// and deduplicated sessions. Future dates occupy axis space but have no points.
+export function focusHistory(days, period, today = dateKey(new Date())) {
+  const [year, month] = period.split('-').map(Number)
+  const length = month ? new Date(year, month, 0).getDate() : 12
+  const points = []
+  const totals = { me:0, partner:0 }
+  for (let i=1; i<=length; i++) {
+    const key = period+'-'+String(i).padStart(2,'0')
+    if (key>today) break
+    points.push({ key, me:0, partner:0 })
+  }
+  for (const [date, day] of Object.entries(days)) {
+    if (date>today || !date.startsWith(period+'-')) continue
+    const point = points[Number(date.slice(period.length+1,period.length+3))-1]
+    if (!point) continue
+    point.me += day.study?.focusedMin ?? 0
+    point.partner += day.study?.partnerFocusedMin ?? 0
+  }
+  for (const point of points) {
+    totals.me += point.me
+    totals.partner += point.partner
+  }
+  return { length, points, totals }
+}

@@ -39,7 +39,11 @@ export function linkTraining(data,before,after,now=Date.now()){
       study.tasks.find(t=>t.id===r.taskId && t.kind==='fitness' && t.owner===r.user && !t.deferred && !t.workout)
     const base=match||{id:crypto.randomUUID(),owner:r.user,generated:true,kind:'fitness'}
     const task={...base,workout:r.id,trainingMin:r.durationMin}
-    if(base.generated)Object.assign(task,{title:trainingTitle(r).slice(0,100),durationMin:r.durationMin})
+    // Keep manual task edits when a linked workout is updated.
+    if(base.generated) {
+      if(!linked || !old || base.title===trainingTitle(old).slice(0,100)) task.title=trainingTitle(r).slice(0,100)
+      if(!linked || !old || base.durationMin===old.durationMin) task.durationMin=r.durationMin
+    }
     // A note edit must not re-check a task that was deliberately reopened.
     if(!match?.workout)Object.assign(task,{done:true,completedAt:now})
     const tasks=match?study.tasks.map(t=>t===match?task:t):[...study.tasks,task]
