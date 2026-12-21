@@ -196,3 +196,55 @@ test('a growing meadow animates only additions and the half-hour boundary is sta
   await expect(page.locator('.collection-sheet')).toContainText('下一朵就会遇见新花')
   await shot(page,'progress')
 })
+
+test.describe('garden hills',()=>{
+  test.use({hasTouch:true})
+  test('near and distant blooms open the right entry, subtle motion stays on the live scene',async({page})=>{
+    test.setTimeout(90000)
+    await seed(page,360,20)
+    await page.locator('.garden-entry').click()
+    const meadow=page.locator('.meadow')
+    await expect(meadow.locator('[data-stalk]')).toHaveCount(360)
+    await expect(meadow.locator('.hill-bird')).toHaveCount(2)
+    await expect(meadow.locator('.hill-bird').first()).toHaveCSS('animation-name','hill-glide')
+    await expect(meadow.locator('.hill-bird path').first()).toHaveCSS('animation-name','hill-wing')
+    await expect(meadow.locator('.hill-heart')).toHaveCSS('animation-name','hill-heart')
+    await shot(page.locator('.garden-book'),'hills-day')
+    for(const distant of [false,true]){
+      const target=await meadow.evaluate((art,distant)=>{
+        const bounds=art.getBoundingClientRect()
+        const flowers=[...art.querySelectorAll('[data-stalk]')].map(node=>({
+          x:+node.dataset.x,y:+node.dataset.y,k:+node.dataset.stalk,
+          index:node.querySelector('[data-pos]').dataset.pos,dot:!!node.querySelector('.hill-dot'),
+        }))
+        const f=flowers.find(a=>a.dot===distant && a.x>15 && a.x<130 &&
+          (distant?a.y>78:a.y>160) && flowers.every(b=>b===a||Math.hypot(a.x-b.x,a.y-b.y)>(b.dot?3:8)))
+        return {x:bounds.left+f.x*bounds.width/400,y:bounds.top+f.y*bounds.height/260,k:f.k,index:f.index}
+      },distant)
+      if(!distant){
+        await page.mouse.move(target.x-24,target.y)
+        await page.mouse.down()
+        await page.mouse.move(target.x,target.y)
+        await page.mouse.up()
+        await expect(page.locator('.flower-jump')).toHaveCount(0)
+        expect(await meadow.locator('.pluck').evaluateAll(stems=>stems.some(s=>s.getAnimations().length>0))).toBe(true)
+      }
+      await page.touchscreen.tap(target.x,target.y)
+      await expect(page.locator('.caption b')).toContainText(KIND_NAMES[target.k])
+      await expect(page.locator('.flower-jump')).toHaveValue(target.index)
+      await button(page,'收起 ×').click()
+    }
+    await button(page,'预览夜晚 5 秒').click()
+    await expect(meadow.locator('.hill-bird').first()).toHaveCSS('animation-play-state','paused')
+    await shot(page.locator('.garden-book'),'hills-night')
+    await page.emulateMedia({reducedMotion:'reduce'})
+    await expect(meadow.locator('.hill-heart')).toHaveCSS('animation-name','none')
+    await expect(meadow.locator('.hill-bird path').first()).toHaveCSS('animation-name','none')
+    await expect(meadow.locator('.hill-breeze').first()).toHaveCSS('animation-name','none')
+    await page.emulateMedia({reducedMotion:'no-preference'})
+    await button(page,'打开花园信箱').click()
+    const archived=page.locator('.envelope .art').first()
+    await expect(archived.locator('.hill-heart')).toHaveCSS('animation-name','none')
+    await expect(archived.locator('.hill-bird').first()).toHaveCSS('animation-name','none')
+  })
+})

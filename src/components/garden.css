@@ -118,6 +118,40 @@
  .garden-book .art .spark{animation:little-star 3.9s ease-in-out var(--lag,0s) infinite}
  .garden-book .art .midnight,.garden-book .art .sunshine,.garden-book .art .shade{transition:opacity .85s}
  .garden-book .art .land path,.garden-book .art .land stop{transition:fill .85s,stop-color .85s}
+
+ .garden-book .meadow .hill-bird{
+   --wing-beat:3.6s;--glide:10s;--phase:0s;
+   animation:hill-glide var(--glide) ease-in-out var(--phase) infinite;
+ }
+ .garden-book .meadow .hill-bird.companion{--wing-beat:3.1s;--glide:8.8s;--phase:-1.4s}
+ .garden-book .meadow .hill-bird path{animation:hill-wing var(--wing-beat) ease-in-out var(--phase) infinite}
+ .garden-book .meadow .hill-bird path:first-child{--fold:-28deg}
+ .garden-book .meadow .hill-bird path:last-child{--fold:28deg}
+ .garden-book[data-time="night"] .meadow .hill-bird,
+ .garden-book[data-time="night"] .meadow .hill-bird path{animation-play-state:paused}
+ .garden-book .meadow .hill-heart{animation:hill-heart 3.8s ease-in-out infinite}
+ .garden-book .meadow .hill-breeze{transform-origin:0 3px;animation:hill-breeze var(--period) ease-in-out var(--lag) infinite}
+ .garden-book .meadow .hill-growing .hill-stem{animation:hill-rise .38s ease-out var(--opening) backwards}
+ .garden-book .meadow .hill-appear{animation:hill-appear .52s ease backwards}
+
+ @keyframes hill-glide{
+   0%,100%{transform:translate(0,0)}
+   33%{transform:translate(4px,-1.6px)}
+   71%{transform:translate(2px,1px)}
+ }
+ @keyframes hill-wing{
+   0%,22%,44%,100%{transform:rotate(0deg)}
+   11%,33%{transform:rotate(var(--fold))}
+ }
+ @keyframes hill-heart{
+   0%,60%,100%{transform:translateY(0) scale(1)}
+   68%{transform:translateY(-1px) scale(1.12)}
+   76%{transform:translateY(-.5px) scale(1.01)}
+   84%{transform:translateY(-1.4px) scale(1.08)}
+ }
+ @keyframes hill-breeze{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+ @keyframes hill-rise{from{transform:scaleY(.1);opacity:0}}
+ @keyframes hill-appear{from{opacity:.05}}
 }
 
 .garden-book .switch{display:flex;gap:3px;padding:3px;background:var(--wash);border-radius:14px}
