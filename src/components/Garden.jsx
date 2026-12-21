@@ -102,9 +102,14 @@ function unfoldNew(node,before,after){
   for(const item of node.querySelectorAll('[data-stalk]')){
     const k=Number(item.dataset.stalk),head=item.querySelector('[data-pos]')
     if(after[k]<=before[k] || Number(head.dataset.pos)<before[k])continue
+    if(head.classList.contains('hill-dot')){
+      head.classList.add('hill-appear')
+      continue
+    }
     const petals=document.createElementNS('http://www.w3.org/2000/svg','g')
     petals.setAttribute('class','moving-head unfurl')
-    petals.style.setProperty('--opening',Math.min(600,65*i++)+'ms')
+    item.style.setProperty('--opening',Math.min(600,65*i++)+'ms')
+    item.classList.add('hill-growing')
     petals.innerHTML=movingHead(k)
     head.querySelector('use').replaceWith(petals)
   }
@@ -113,9 +118,10 @@ function unfoldNew(node,before,after){
 function Field({d,tag='main',onPick,mail}){
   const ref=useRef(null),actions=useRef({})
   actions.current={onPick,mail}
-  // A correction can change the mix of roses without changing the total.
+  // The same counts can arrive in a different order after a correction.
+  // Repaint the correct positions, but celebrate only added flowers.
   const previous=useRef(null)
-  const counts=countByKind(d),mix=counts.join(',')
+  const counts=countByKind(d),mix=d.records.map(r=>r.k).join(',')
   const html=useMemo(()=>field(d,tag,!!onPick),[tag,d.seed,mix,!!onPick])
   useEffect(()=>{
     if(!onPick)return
