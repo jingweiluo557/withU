@@ -1,4 +1,6 @@
 import test from 'node:test'
+// Existing local start/end fixtures use the garden's shared Beijing calendar.
+process.env.TZ='Asia/Shanghai'
 import assert from 'node:assert/strict'
 import {gardenBook,stats,gardenFor} from '../src/lib/garden.js'
 import {createTimer,finishTimer,pausedTimer,resumeTimer} from '../src/lib/daily.js'

@@ -209,9 +209,12 @@ test('sun and moon only preview the other light for five seconds and leave the g
 })
 
 test('only overlap joins the vines, separate sessions keep their own roses',async({page})=>{
+  const pair=page.locator('.sleep-pair')
+  await page.goto('/')
+  await expect(pair.locator('.home-vines')).toHaveAttribute('data-empty','true')
+  await pair.screenshot({path:'outputs/home-growth-empty.png',animations:'disabled'})
   await page.goto('/daily/study')
   await page.getByRole('checkbox',{name:/背单词/}).click()
-  const pair=page.locator('.sleep-pair')
   for(const overlap of [-1,0,4,10,30]){
     await page.evaluate(overlap=>{
       const key='with-u.daily.v1',data=JSON.parse(localStorage.getItem(key))
@@ -242,6 +245,11 @@ test('only overlap joins the vines, separate sessions keep their own roses',asyn
       }))
       expect(tips[0]>tips[1]).toBe(overlap>0)
     }
+    // Finish the SVG brush's requestAnimationFrame pass as well as CSS transitions.
+    await page.clock.fastForward(5500)
+    await expect.poll(()=>pair.locator('.vine-path').evaluateAll(paths=>paths.every(p=>
+      p.style.strokeDashoffset && Math.abs(Number(p.style.strokeDashoffset)-Number(p.getAttribute('stroke-dashoffset')))<.001
+    ))).toBe(true)
     await pair.screenshot({path:'outputs/home-growth-'+overlap+'.png',animations:'disabled'})
   }
 })

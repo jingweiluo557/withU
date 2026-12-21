@@ -183,7 +183,7 @@ function Connected({uid,children}) {
     return saved
   }
   const retry=async()=>{const success=await refresh(true);if(success)fail('');return success}
-  const value={...model,cloud:true,online,put,save,commit,refresh:retry,manage,nudge,saving,invitation,invite}
+  const value={...model,cloud:true,syncInterrupted:!!error,online,put,save,commit,refresh:retry,manage,nudge,saving,invitation,invite}
   return <Space.Provider value={value}>
     {(error||saving||updateAvailable) && <div className="cloud-status" role="status">
       {error || (saving?'正在同步…':'有新版本，请先保存正在编辑的内容')}

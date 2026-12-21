@@ -30,7 +30,6 @@
 .home-vines[data-joined="true"]~.home-heart .day-flourish{color:#a4b483}
 .sleep-pair.left-night.right-night .day-flourish{color:#b7a1c2}
 .sleep-pair.left-night.right-night .days-pill{background:radial-gradient(ellipse,#fffcf7c9,#efe4fa6b 50%,transparent 71%)}
-.sleep-pair .days-pill .focus-sprouts{bottom:3px;gap:17px;justify-content:center}
 @media(prefers-reduced-motion:no-preference){
  .days-pill.growing .pill-heart{animation:pair-beat 2.8s ease-in-out infinite}
  @keyframes pair-beat{35%{transform:scale(1.24)}}

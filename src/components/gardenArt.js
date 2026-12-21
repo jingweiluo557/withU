@@ -37,12 +37,16 @@ const tone=KIND_NAMES
 const blade=(x,y,a,z,i)=>at(x,y,path('M0 0Q-9-6 0-18Q8-7 0 0',i%2?'var(--fern,#a2b878)':'var(--leaf,#78945f)'),z,a)
 const green='var(--petiole,#6b8e5a)'
 const heart=path('M0 5C-13-2-6-10 0-4C6-11 12-2 0 5','#dc837a')
+const part=(cls,art,delay=0)=>'<g class="'+cls+'" style="--offset:'+delay+'ms">'+art+'</g>'
 function bud(k){
  if(k===0||k===1||k===6){
   const [c,l,ink]=k===0?['#ffbc72','#ffe2ac','#c7824a']:k===1?['#ed8e8c','#ffc2b0','#bc6066']:['#baa0d2','#e7cdea','#8e72a1']
-  return path('M0 4L-11-3Q-11-17-4-14Q1-18 6-14Q11-14 11-6L5 4Z',l,ink,1.15)+swish('M-8-8Q-6-14 2-11C10-8 1-5-2-9',ink,1.4)+path('M-13-10Q-6-11 0-5Q8-11 13-9Q12 5 1 5Q-11 5-13-10',c,ink,1.2)+swish('M0-5Q5-3 6 2',ink,1.1)+swish('M-10-7Q-7-8-4-5',l,1.8)+path('M-10-3Q-3 1 9-5Q7 4 0 4Q-6 4-10-3',l,ink,.83)+swish('M-5 0Q1 2 5-1',c,1.15)
+  return part('petal-core',path('M0 4L-11-3Q-11-17-4-14Q1-18 6-14Q11-14 11-6L5 4Z',l,ink,1.15)+swish('M-8-8Q-6-14 2-11C10-8 1-5-2-9',ink,1.4))
+   +part('petal-a',path('M-13-10Q-6-11 0-5Q8-11 13-9Q12 5 1 5Q-11 5-13-10',c,ink,1.2))
+   +part('petal-b',swish('M0-5Q5-3 6 2',ink,1.1)+swish('M-10-7Q-7-8-4-5',l,1.8))
+   +part('petal-front',path('M-10-3Q-3 1 9-5Q7 4 0 4Q-6 4-10-3',l,ink,.83)+swish('M-5 0Q1 2 5-1',c,1.15))
  }
- if(k===5)return swish('M0 4Q-4-20 7-16Q12-16 11-12M0-10Q-9-14-9-6M0-4Q7-6 7-2',green,1.6)+[[11,-9],[-9,-3],[7,1]].map(([x,y])=>at(x,y,path('M-6 2Q-4-7 0-6Q5-7 6 2Q4 5 1 3Q-2 6-6 2','#fff9e3','#95a678',1),.96,x<0?20:-16)).join('')
+ if(k===5)return swish('M0 4Q-4-20 7-16Q12-16 11-12M0-10Q-9-14-9-6M0-4Q7-6 7-2',green,1.6)+[[11,-9],[-9,-3],[7,1]].map(([x,y],i)=>at(x,y,part('ray',path('M-6 2Q-4-7 0-6Q5-7 6 2Q4 5 1 3Q-2 6-6 2','#fff9e3','#95a678',1),i*86),.96,x<0?20:-16)).join('')
  if(k===7)return swish('M0 5Q0-9-8-5M0 5Q0-8 9-11',green,1.5)+at(-7,-6,simple('#ffa4a0','#fbc263',5),.64,-20)+at(8,-11,simple('#f48789','#ffcd71',5),.63,23)
  if(k===4)return simple('#ffbf49','#9b633c',9)
  if(k===3)return simple('#8dbee1','#fff0b6',5)
@@ -50,9 +54,12 @@ function bud(k){
 }
 function simple(c,core,n){
  const w=n===5?7:4.7
- return group('translate(0 -5) scale(1 .76)',times(n,j=>at(0,0,path('M0 1Q-'+w+'-6 -'+w+'-10Q0-18 '+w+'-10Q'+w+'-5 0 1',c,'#7655302a',.85),j%2?.91:1,360*j/n))+dot(0,0,n===9?6:4.4,core))
+ return group('translate(0 -5) scale(1 .76)',times(n,j=>at(0,0,part('ray',path('M0 1Q-'+w+'-6 -'+w+'-10Q0-18 '+w+'-10Q'+w+'-5 0 1',c,'#7655302a',.85),j*42),j%2?.91:1,360*j/n))+part('flower-core',dot(0,0,n===9?6:4.4,core)))
 }
+// The same plate is used for the meadow, weekly letter, trellis and atlas.
 const blooms=tone.map((_,k)=>k<8?bud(k):flowerHead(k))
+const moving=blooms.map(head=>head.replace(/data-delay="(\d+)"/g,'$& style="--delay-bell:$1ms"'))
+export const movingHead=k=>moving[k]
 const artIcon=(k,w=36)=>draw('-22 -21 44 43',swish('M0 2Q-2 10 1 18',green,1.8)+blade(0,16,-54,.8,0)+blade(0,13,53,.68,1)+blooms[k]).replace('<svg ','<svg width="'+w+'" ')
 function leafDetail(x,y,a,z,i){
  const color=['var(--leaf)','var(--fern)','var(--petiole)'][i%3]
@@ -113,24 +120,6 @@ function ground(id,seed){
  }
  return s
 }
-function meadowBloom(k){
- if(k>=8)return flowerHead(k)
- if(k<2||k===6){
-  const [ink,shade,c,lit,high]=k===0?['#b57840','#d28a4e','#f9b567','#ffda94','#fff0c4']:k===1?['#ae5461','#cb606c','#e87d84','#ffb4ac','#ffdbbf']:['#836092','#a476b3','#b995cc','#ddbae5','#ffdef4']
-  let head=path('M-11-5Q-12-12-6-13Q-2-17 3-14Q12-15 11-4L6 3H-6Z',lit,ink,.87)
-  head+=path('M-9-7Q-8-12-3-11Q3-14 9-8Q7-3 1-1Q-8-1-9-7',shade)
-  head+=swish('M-9-8Q-3-14 3-10C11-5-6-4-2-8Q1-10 3-8',high,1.43)
-  head+=path('M-13-9Q-7-8-2-4Q4-7 11-9Q11 6 0 5Q-12 4-13-9',c,ink,.92)
-  head+=path('M-12-7Q-5-7 1-2L6 3Q-5 4-12-7',lit)+path('M13-8Q9-9 4-4Q1-2-8 0C-1 10 13 4 13-8Z',c,ink,.86)
-  head+=path('M-10-2Q-7 2-2 0Q6-4 11-2C10 5-3 8-10-2Z',lit,ink,.74)
-  return head+swish('M-9-9Q-7-13-2-13M-9-2Q-4 1 1-1L8-3',high,1.04)+swish('M-4 2Q1 4 5 1',c,1.34)
- }
- if(k===5||k===7)return blooms[k]
- const [n,fill,edge,middle]=k===4?[12,'#ffc051','#dc902d','#9c552f']:k===3?[5,'#8ebfe2','#6796c7','#ffe193']:[9,'#fffced','#e1c796','#ecac4e']
- const a=k===3?7:4.3
- const petals=times(n,j=>at(0,0,path('M0 1Q-'+a+'-6 -'+a+'-11Q-1-18 '+a+'-12Q'+a+'-5 0 1',fill,edge,.72)+swish('M0-3L1-11','#fff9de97',1.45),.96+Math.cos(j*3)*.09,j*360/n))
- return at(0,-4,group('scale(1 .73)',petals)+el(0,0,n===12?6.6:4.5,n===12?5:3.5,middle)+el(-1,-1.8,n===12?4.5:3,1.5,n===12?'#d19146':'#fff1a8')+dot(1.7,-2.4,.84,'#fff0b3'))
-}
 function verge(seed){
  const r=seq(4127+seed*51)
  let s=''
@@ -155,7 +144,7 @@ function field(data,id,active){
  // never on the day/night preview, so field.innerHTML stays identical at dusk.
  const usedKinds=[...new Set(data.records.map(r=>r&&r.k))]
    .filter(k=>Number.isInteger(k)&&k>=0&&k<KIND_COUNT).sort((a,b)=>a-b)
- let s='<defs><linearGradient id="'+id+'sky" x2="0" y2="1"><stop stop-color="var(--skyblue)"/><stop offset="1" stop-color="var(--fog)"/></linearGradient>'+usedKinds.map(k=>'<g id="'+id+'f'+k+'">'+meadowBloom(k)+'</g>').join('')+'</defs>'
+ let s='<defs><linearGradient id="'+id+'sky" x2="0" y2="1"><stop stop-color="var(--skyblue)"/><stop offset="1" stop-color="var(--fog)"/></linearGradient>'+usedKinds.map(k=>'<g id="'+id+'f'+k+'">'+blooms[k]+'</g>').join('')+'</defs>'
  s+='<defs><linearGradient id="'+id+'bank" x2=".1" y2="1"><stop stop-color="#365736" stop-opacity=".03"/><stop offset=".67" stop-color="#365736" stop-opacity=".22"/><stop offset="1" stop-color="#365736" stop-opacity="0"/></linearGradient><radialGradient id="'+id+'halo"><stop stop-color="#ffdd88" stop-opacity=".76"/><stop offset="1" stop-color="#ffe6a9" stop-opacity="0"/></radialGradient></defs>'
  s+='<g class="land">'+path('M0 0H400V93H0Z','url(#'+id+'sky)')
  const cloud=path('M0 1Q2-4 11-4Q14-15 25-10Q36-24 48-9Q61-11 63-4Q75-3 76 0Q42 3 0 1','var(--cloud)')

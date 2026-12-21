@@ -1,0 +1,198 @@
+import {test,expect} from '@playwright/test'
+import {TRIAL_AT,tierOf} from '../src/lib/gardenRarity.js'
+import {gardenBook} from '../src/lib/garden.js'
+import {KIND_NAMES,ATLAS_BATCH_SHAPES} from '../src/lib/flowerAtlas.js'
+
+const half=1800000,day=86400000
+const start=TRIAL_AT+6*3600000
+const shot=(locator,name)=>locator.screenshot({path:'outputs/with-u/garden-'+name+'.png',animations:'disabled'})
+const button=(page,name)=>page.getByRole('button',{name,exact:true})
+const errors=new WeakMap()
+test.beforeEach(async({page})=>{
+  errors.set(page,[])
+  page.on('pageerror',e=>errors.get(page).push(e.message))
+  await page.setViewportSize({width:390,height:844})
+  await page.clock.install({time:new Date(start)})
+  await page.goto('/')
+})
+test.afterEach(async({page})=>expect(errors.get(page)).toEqual([]))
+
+// Last day can end just before its last bloom. The clock then advances in place.
+async function seed(page,total,last,solo=0,pending=0){
+  const days={}
+  let at=start
+  for(let n=total-last;n>=0;){
+    const count=n?Math.min(20,n):last
+    const roses=n?0:solo
+    const meals={breakfast:null,lunch:null,dinner:null}
+    const m=(count+roses)*30,date=new Date(at+8*3600000).toISOString().slice(0,10)
+    days[date]={meals:{me:meals,partner:meals},study:{targetMin:180,partnerTargetMin:180,
+      focusedMin:m,partnerFocusedMin:m,pomodoroCount:1,tasks:[],
+      sessions:[{id:'a',ranges:[[at-roses*half,at+count*half]]}],
+      partnerSessions:[{id:'b',ranges:[[at,at+(count+roses)*half]]}]}}
+    if(!n)break
+    n-=count
+    at+=day
+  }
+  await page.evaluate(days=>{
+    localStorage.setItem('with-u.daily.v1',JSON.stringify({version:1,days,weight:[],
+      period:{lastStart:null,cycleDays:28,durationDays:7,records:[]},timer:null,creditedSessions:[],
+      pomodoroSettings:{focusMin:25,shortBreakMin:5,longBreakMin:15,autoComplete:false,soundEnabled:false}}))
+  },days)
+  const end=at+(last+solo)*half
+  await page.clock.setFixedTime(new Date(end-pending))
+  await page.reload()
+  await expect(page.locator('.garden-entry')).toBeVisible()
+  return end
+}
+
+async function advance(page,at){
+  await page.clock.setFixedTime(new Date(at+2000))
+  await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')))
+}
+
+test('at capacity latest flowers stay visible, both keepsakes, static album and eight replay motions',async({page})=>{
+  test.setTimeout(90000)
+  await seed(page,100,10,7)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.reload()
+  await expect(page.locator('.home-vines .twig')).toHaveCount(20)
+  await expect(page.locator('.home-bloom')).toContainText('今天 24 朵')
+  await expect(page.locator('.home-vines [data-vine-bloom="63"]')).toHaveCount(1)
+  await expect(page.locator('.home-vines')).toHaveAttribute('data-joined','true')
+  expect(await page.locator('.home-vines').evaluate(el=>el.getAnimations({subtree:true}).length)).toBe(0)
+  await shot(page,'mobile')
+  await page.setViewportSize({width:1280,height:900})
+  await shot(page,'desktop')
+  await page.locator('.garden-entry').click()
+  await expect(page.locator('.capcount')).toContainText('114 朵')
+  await expect(page.locator('.meadow [data-kind]')).toHaveCount(72)
+  await shot(page.locator('.garden-book'),'field')
+  await button(page,'打开花园信箱').click()
+  await page.locator('.mail-link').last().click()
+  await expect(page.locator('.atlas-progress b')).toHaveText('72')
+  await page.setViewportSize({width:390,height:844})
+  await shot(page,'atlas')
+  await page.locator('.atlas-progress').click()
+  await expect(page.locator('.collection-sheet')).toContainText('70 / 70')
+  await expect(page.locator('.collection-sheet')).toContainText('2 / 2')
+  // The partner's first solo rose was earned AFTER the last missing shared species.
+  await expect(page.locator('.collection-sheet .album-keepsake')).toHaveCount(2)
+  await shot(page,'keepsake')
+  await page.keyboard.press('Escape')
+  await page.setViewportSize({width:320,height:760})
+  await button(page,'珍藏').click()
+  await expect(page.locator('.atlas-card')).toHaveCount(4)
+  await button(page,'异形').click()
+  await expect(page.locator('.atlas-card')).toHaveCount(2)
+  await shot(page,'filter')
+  await button(page,'不限').click()
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  for(const shape of ATLAS_BATCH_SHAPES){
+    await button(page,shape).click()
+    await page.locator('.atlas-card').first().click()
+    const flower=page.locator('.flower-study')
+    await expect(flower).toBeVisible()
+    await button(page,'再看一次花开').click()
+    expect(await flower.evaluate(el=>el.getAnimations({subtree:true}).length)).toBeGreaterThan(1)
+    await page.locator('.atlas-to-list').click()
+    await expect(page.locator('.atlas-progress b')).toHaveText('72')
+    expect(await page.locator('.atlas-grid').evaluate(el=>el.getAnimations({subtree:true}).filter(a=>a.animationName).length)).toBe(0)
+  }
+  await button(page,'全部').click()
+  await expect(page.locator('.atlas-tally')).toHaveCount(72)
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+  // Print the whole real grid, without the phone's internal scrolling limit.
+  await page.setViewportSize({width:960,height:1000})
+  await page.addStyleTag({content:'.atlas-page .atlas-scroll{max-height:none} .bottom-nav{display:none}'})
+  await shot(page.locator('.atlas-page'),'all')
+})
+
+test('one batch highlights the highest new tier only, and does not repeat on navigation or reload',async({page})=>{
+  const end=await seed(page,6,6,0,6*half)
+  await advance(page,end)
+  const debut=page.locator('.home-bloom .debut')
+  await expect(debut).toContainText('初见 · 6 种')
+  await expect(page.locator('.rare-glow')).toHaveCount(1)
+  await debut.click()
+  await expect(page.locator('.debut-row')).toHaveCount(6)
+  await page.keyboard.press('Escape')
+  await page.locator('.garden-entry').click()
+  await button(page,'‹ 首页').click()
+  await expect(debut).toHaveCount(0)
+  await page.reload()
+  await expect(page.locator('.home-vines .twig')).toHaveCount(6)
+  await expect(debut).toHaveCount(0)
+})
+
+test('a repeat replaces the initial discovery while home remains open',async({page})=>{
+  const log=[0,1].map(i=>[i,start,start+100*half])
+  const records=gardenBook(log,start+100*half,undefined,{spaceId:'local',startAt:TRIAL_AT}).current.records
+  const seen=new Set()
+  const repeat=records.findIndex(({k})=>{
+    if(seen.has(k))return true
+    seen.add(k)
+    return false
+  })
+  expect(repeat).toBeGreaterThan(0)
+  const end=await seed(page,repeat+1,2,0,2*half)
+  // Two consecutive finished sessions arrive on separate updates.
+  await page.evaluate(()=>{
+    const key='with-u.daily.v1',data=JSON.parse(localStorage.getItem(key))
+    const study=Object.values(data.days).at(-1).study
+    for(const [session] of [study.sessions,study.partnerSessions]){
+      const [[a,b]]=session.ranges
+      session.ranges=[[a,(a+b)/2],[(a+b)/2,b]]
+    }
+    localStorage.setItem(key,JSON.stringify(data))
+  })
+  await page.reload()
+  await expect(page.locator('.garden-entry')).toBeVisible()
+  await advance(page,end-half)
+  await expect(page.locator('.debut')).toContainText(KIND_NAMES[records[repeat-1].k])
+  await advance(page,end)
+  await expect(page.locator('.home-bloom')).toContainText(KIND_NAMES[records[repeat].k])
+  await expect(page.locator('.debut')).toHaveCount(0)
+})
+
+test('all four treasures light up on first sight only, twins count as a single flower',async({page})=>{
+  test.setTimeout(95000)
+  const log=[0,1].map(i=>[i,start,start+350*half])
+  const all=gardenBook(log,start+350*half,undefined,{spaceId:'local',startAt:TRIAL_AT}).current.records
+  for(const k of [7,21,63,68]){
+    const hits=all.flatMap((b,i)=>b.k===k?[i+1]:[])
+    expect(tierOf[k]).toBe(4)
+    for(const nth of hits.slice(0,2)){
+      const at=await seed(page,nth,1,0,30000)
+      await expect(page.locator('.twig')).toHaveCount(0)
+      await advance(page,at)
+      await expect(page.locator('.twig')).toHaveCount(1)
+      await expect(page.locator('.twig')).toHaveAttribute('data-vine-bloom',String(k))
+      await expect(page.locator('.home-bloom')).toContainText(KIND_NAMES[k])
+      const expected=nth===hits[0]?1:0
+      await expect(page.locator('.trellis-glow')).toHaveCount(expected)
+      await expect(page.locator('.debut')).toHaveCount(expected)
+      if(k===7 && expected){
+        await page.waitForFunction(()=>Number(document.querySelector('.trellis-glow')?.style.opacity)>.3)
+        await page.locator('.twig').evaluate(el=>Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished.then(()=>true))))
+        await shot(page.locator('.sleep-pair'),'twin')
+      }
+    }
+  }
+})
+
+test('a growing meadow animates only additions and the half-hour boundary is stable',async({page})=>{
+  const end=await seed(page,8,2,0,60000)
+  await page.locator('.garden-entry').click()
+  await expect(page.locator('.meadow .pluck')).toHaveCount(6)
+  await advance(page,end)
+  await expect(page.locator('.meadow .pluck')).toHaveCount(8)
+  await expect(page.locator('.meadow .unfurl')).toHaveCount(2)
+  await advance(page,end+5000)
+  await expect(page.locator('.meadow .pluck')).toHaveCount(8)
+  await button(page,'打开花园信箱').click()
+  await page.locator('.mail-link').last().click()
+  await page.locator('.atlas-progress').click()
+  await expect(page.locator('.collection-sheet')).toContainText('下一朵就会遇见新花')
+  await shot(page,'progress')
+})

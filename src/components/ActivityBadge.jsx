@@ -1,10 +1,6 @@
-import { Coffee, Dumbbell, Sprout } from 'lucide-react'
+import { Coffee, Dumbbell } from 'lucide-react'
 import { TomatoTimer } from './Illustrations.jsx'
 import './activity.css'
-
-export function SharedSprouts(){
-  return <div className="focus-sprouts" aria-hidden="true"><Sprout size={19}/><Sprout size={16}/></div>
-}
 
 function IdleFish(){
   return <g className="idle-fish" stroke="#53798a">
