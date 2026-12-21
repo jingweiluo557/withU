@@ -3,7 +3,8 @@ import { createEmptyDay, defaultPomodoroSettings } from '../data/dailyMock.js'
 import { partnerLabel, periodView } from '../lib/profile.js'
 import { cloudQuestions } from '../lib/questions.js'
 import { dateKey } from '../lib/diary.js'
-import { daysBetween, isDate, mealParts } from '../lib/daily.js'
+import { daysBetween, isDate } from '../lib/daily.js'
+import { readMeals, writeMeals } from './meals.js'
 import { validSleep } from '../lib/sleep.js'
 
 const emptyPeriod = () => ({ records: [], lastStart: null, cycleDays: 28, durationDays: 7, notes:{} })
@@ -32,10 +33,7 @@ export function project(snapshot, uid) {
     partnerTimer:rows.study_sessions.find(r => who(r)==='partner')?.payload || null,
     schedule:settings('schedule'), sleep:{me:{},partner:{}} }
   const day = date => daily.days[date] ||= createEmptyDay()
-  for (const r of rows.meal_records) {
-    const [date,meal] = r.id.split('/')
-    if (isDate(date) && ['breakfast','lunch','dinner'].includes(meal)) day(date).meals[who(r)][meal] = mealParts(r.payload)
-  }
+  readMeals(rows.meal_records, day, people)
   for (const r of rows.study_days) {
     if(r.id==='avatar/status'){
       daily[who(r)==='me'?'avatarStatus':'partnerStatus']=r.payload?.kind
@@ -100,10 +98,7 @@ function serialize(section, data, {uid, people}) {
       if (isDate(night) && validSleep(row)) put('study_days','sleep/'+night,row)
     }
     for (const [date,{ meals,study }] of Object.entries(data.days)) {
-      for (const [meal,value] of Object.entries(meals.me)) {
-        const {path,text}=mealParts(value)
-        if (path || text) put('meal_records',date+'/'+meal,{...(path && {path}),...(text && {text})})
-      }
+      writeMeals(put, date, meals, people)
       const {targetMin,focusedMin,pomodoroCount,work,rest,sessions,order}=study
       if (targetMin!==180 || focusedMin || pomodoroCount || work || rest || sessions?.length || order?.length) put('study_days',date,{targetMin,focusedMin,pomodoroCount,work,rest,sessions,order})
       for (const { id,creator,owner,title,durationMin,done,kind,priority,continuous,estimate,deferred,source,workout,completedAt,generated,trainingMin } of study.tasks) {
