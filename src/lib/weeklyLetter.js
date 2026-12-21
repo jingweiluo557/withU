@@ -1,7 +1,7 @@
 // Weekly letters, derived on the spot from the garden book.
 // Pure functions only: no React, no storage, no side effects, no Date.now/Math.random.
 // The only sources of truth are book.current and the '花期' letters' runs/records/byDay.
-import {dayIndex,stamp} from './garden.js'
+import {dayIndex,stamp,midnight as midnightOf,gardenClock} from './garden.js'
 import {dailyMinutes} from './focus.js'
 import {KIND_COUNT,kindName,kindVerse} from './flowerAtlas.js'
 
@@ -32,11 +32,7 @@ export function weekLabel(w){
 
 // Local calendar date string for a day index; byDay may be keyed by it or by the index.
 const dateOf=day=>new Date(day*DAY).toISOString().slice(0,10)
-// Local midnight epoch ms of a day index, same construction as garden.js midnight().
-const midnightOf=day=>{
-  const d=new Date(day*DAY)
-  return +new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())
-}
+
 function readMinutes(m,day,key){
   let v
   if(typeof m.get==='function'){v=m.get(day);if(v==null)v=m.get(key)}
@@ -169,8 +165,8 @@ const dur=v=>{
 }
 const clockText=at=>{
   if(!Number.isFinite(at))return ''
-  const d=new Date(at),m=d.getMinutes()
-  return `${d.getHours()} 点${m?` ${m} 分`:'整'}`
+  const [hour,m]=gardenClock(at).split(':').map(Number)
+  return `${hour} 点${m?` ${m} 分`:'整'}`
 }
 // L4: never let an out-of-range k fall back to the first legacy flower name.
 function composeLines(w,preview){

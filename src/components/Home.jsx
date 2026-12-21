@@ -13,7 +13,7 @@ import { dateKey, moodCatFor } from '../lib/diary.js'
 
 export function Home({ openDiary, openQa, openPlaceholder, writeDiary, notify, setTab }) {
   const room=useSpace()
-  const book=useBook()
+  const book=useBook(true)
   const todayQuestion=useQa().questions.at(-1)
   const {people,cloud}=room
   const { entries } = useDiary()

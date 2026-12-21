@@ -1,28 +1,55 @@
 import {memo,useCallback,useLayoutEffect,useMemo,useRef,useState} from 'react'
 import {
   KIND_NAMES,KIND_VERSES,KIND_COUNT,
-  kindName,kindVerse,atlasArtLarge,kindShape,
+  kindName,kindVerse,ATLAS_BATCH_SHAPES,kindShape,ATLAS_SWITCH_DAY,
 } from '../lib/flowerAtlas.js'
-import {stamp} from '../lib/garden.js'
+import {stamp,gardenClock as clockText} from '../lib/garden.js'
 import {artIcon} from './gardenArt.js'
-import {clockText} from '../lib/sleep.js'
+import {TIERS,tierOf,nextNew} from '../lib/gardenRarity.js'
+import {FlowerStudy} from './Blossom.jsx'
+import {Sheet} from './Sheet.jsx'
 import './flowerAtlas.css'
 
-// Derived once: '全部' + the shape groups actually present in the 72 kinds.
-const SHAPES=['全部',...new Set(Array.from({length:KIND_COUNT},(_,k)=>kindShape(k)))]
+const SHAPES=['全部',...ATLAS_BATCH_SHAPES]
 // Explicit labels when useBook() has no names; never invent a joint grower.
 const GROWER_FALLBACK=['我','对方','一起']
 
 const SMALL_ART=Array.from({length:KIND_COUNT},(_,k)=>artIcon(k,44))
 
-// Only SVG strings returned by flowerAtlas.js helpers are injected.
 function AtlasArt({k,large,locked}){
-  // L5: the large string is rebuilt only when a detail plate is opened/moved.
-  const big=useMemo(()=>large?(k<8?artIcon(k,96):atlasArtLarge(k)):null,[large,k])
-  const html=large?big:SMALL_ART[k]
-  return <span className={'atlas-art'+(large?' atlas-art-large':' atlas-art-small')+(locked?' atlas-locked':'')}>
-    <span className="atlas-art-base" dangerouslySetInnerHTML={{__html:html}}/>
+  return <span className={'atlas-art'+(large?' atlas-art-large flower-study':' atlas-art-small')+(locked?' atlas-locked':'')}>
+    {large?<FlowerStudy kind={k}/>:<span className="atlas-art-base" dangerouslySetInnerHTML={{__html:SMALL_ART[k]}}/>}
   </span>
+}
+
+function Tier({k}){
+  return <span className="atlas-tier" data-tier={tierOf[k]}>{TIERS[tierOf[k]].name}</span>
+}
+
+function Collection({book,onClose}){
+  const c=book.collection,other=c.seen.size-c.shared
+  const bound=c.enabled && nextNew(c)
+  return <Sheet title="我们的花卉图鉴" onClose={onClose} className="collection-sheet">
+    <div className="collection-counts">
+      <div>合种<b>{c.shared} / 70</b></div>
+      <div>个人专属<b>{other} / 2</b></div>
+      <div>全部<b>{c.seen.size} / 72</b></div>
+    </div>
+    {c.milestones.map(({at,day,complete,jointComplete})=><p className="album-keepsake" key={at}>
+      {new Date(day*86400000).getUTCFullYear()} 年 {stamp(day)} · {jointComplete && complete?'合种和整本图鉴一起集齐了':complete?'72 种花，整本图鉴集齐了':'合种的 70 种花都开过了'}
+    </p>)}
+    {c.shared<70 && <h3>合种还差 {70-c.shared} 种{bound?bound===1?'，下一朵就会遇见新花':'，最多再开 '+bound+' 朵就会遇见新花':''}</h3>}
+    <p>每共同专注 30 分钟开一朵。独自专注的时间分开攒，每 30 分钟开一朵专属玫瑰。</p>
+    {TIERS.slice(1).map((t,i)=><div key={t.name} className="collection-tier">
+      <Tier k={t.kinds[0]}/><span>{c.enabled?'整档 '+t.weight+'%':''}</span>
+      {t.kinds.filter(k=>c.seen.has(k)).length} / {t.kinds.length} 种
+    </div>)}
+    {c.enabled?<><p>先按整档概率选档，同档优先开新花。珍藏未齐时，连续 29 朵没有珍藏，下一朵必开新珍藏。</p>
+      <p>连续 4 朵重复后，下一朵必开新花。启用后累计重复 30 朵，每朵都会是新花，直到合种集齐。换月和换花期都不会重置进度。</p>
+      <p>从零最多 100 朵集齐合种花。集齐后按原概率继续开花。</p></>:
+      <p>{book.today<ATLAS_SWITCH_DAY?'现在轮流开出 6 种合种花，2026 年 12 月 28 日起扩至 70 种。':'目前 70 种合种花按固定顺序轮流开放。'}</p>}
+    {TIERS[0].kinds.filter(k=>!c.seen.has(k)).map(k=><p key={k}>{kindName(k)}等{book.names[k]}独自专注满 30 分钟。</p>)}
+  </Sheet>
 }
 
 function growersOf(types,names){
@@ -42,12 +69,15 @@ const AtlasCard=memo(function AtlasCard({entry,picked,onOpen}){
     onClick={()=>onOpen(e.k)}>
     <AtlasArt k={e.k} locked={!e.count}/>
     <span className="atlas-name">{KIND_NAMES[e.k]}</span>
-    {e.count>0&&<span className="atlas-tally">{e.count} 朵</span>}
+    <span className="atlas-caption"><Tier k={e.k}/>{e.count>0&&<span className="atlas-tally">{e.count} 朵</span>}</span>
   </button>
 })
 
 export function FlowerAtlas({book,onBack}){
   const [query,setQuery]=useState('')
+  const [tier,setTier]=useState(-1)
+  const [progress,showProgress]=useState(false)
+  const [replay,setReplay]=useState(0)
   const [shape,setShape]=useState('全部')
   const [selected,setSelected]=useState(null)
   const [picked,setPicked]=useState(null)
@@ -112,13 +142,14 @@ export function FlowerAtlas({book,onBack}){
   const visible=useMemo(()=>{
     const q=query.trim().toLowerCase()
     return ordered.filter(e=>{
+      if(tier>=0 && tierOf[e.k]!==tier)return false
       if(shape!=='全部'&&kindShape(e.k)!==shape)return false
       if(!q)return true
       return KIND_NAMES[e.k].toLowerCase().includes(q)
         || KIND_VERSES[e.k].toLowerCase().includes(q)
         || kindShape(e.k).toLowerCase().includes(q)
     })
-  },[ordered,query,shape])
+  },[ordered,query,shape,tier])
 
   useLayoutEffect(()=>{
     const node=scrollRef.current
@@ -137,18 +168,18 @@ export function FlowerAtlas({book,onBack}){
   const active=selected==null?null:summary[selected]
   const growers=active?growersOf(active.types,names):''
   const locked=active?active.count===0:true
-  const plain=!query.trim()&&shape==='全部'
+  const plain=!query.trim()&&shape==='全部'&&tier<0
 
   return <div className="atlas-page">
     <div className="atlas-top">
       <button type="button" className="atlas-back" onClick={onBack}>‹ 返回</button>
       <div className="atlas-title"><h2>花卉图鉴</h2><small>我们的植物册</small></div>
-      <div className="atlas-progress" role="status" aria-label={'收藏进度 已解锁 '+unlocked+' / '+KIND_COUNT}>
-        <span>已解锁 <b>{unlocked}</b> / {KIND_COUNT}</span>
+      <button type="button" className="atlas-progress" aria-haspopup="dialog" onClick={()=>showProgress(true)} aria-label={'收藏进度 已解锁 '+unlocked+' / '+KIND_COUNT}>
+        <span>已解锁 <b>{unlocked}</b> / {KIND_COUNT} ›</span>
         <i className="atlas-rule" style={{'--atlas-fill':(unlocked/KIND_COUNT*100)+'%'}}/>
-      </div>
+      </button>
     </div>
-
+    {progress&&<Collection book={book} onClose={()=>showProgress(false)}/>}
     <div className="atlas-sheet">
       <div className="atlas-scroll" ref={scrollRef}>
         {selected==null?<>
@@ -158,12 +189,18 @@ export function FlowerAtlas({book,onBack}){
               onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}}}
               placeholder="找花名 / 花语 / 轮廓" aria-label="按名字、花语或轮廓组查找"
               enterKeyHint="search" inputMode="search" autoComplete="off" autoCapitalize="off" spellCheck={false}/>
+            <div className="atlas-tiers" role="group" aria-label="按稀有度筛选">
+              <button type="button" aria-pressed={tier===-1} onClick={()=>setTier(-1)}>不限</button>
+              {TIERS.map(({name},i)=><button type="button" key={name} data-tier={i}
+                aria-pressed={tier===i} onClick={()=>setTier(tier===i?-1:i)}>{name}</button>)}
+            </div>
             <div className="atlas-shapes" role="group" aria-label="轮廓组切换">
               {SHAPES.map(s=><button type="button" key={s} className="atlas-chip"
                 aria-pressed={shape===s} onClick={()=>setShape(s)}>{s}</button>)}
             </div>
           </div>
           {plain&&unlocked===0&&<p className="atlas-hint">还没有一朵花开过。独自专注或一起专注，每攒满 30 分钟就会开一朵花。</p>}
+          {plain&&book.collection.shared===70 && unlocked<KIND_COUNT&&<button className="album-keepsake" onClick={()=>showProgress(true)}>合种 70 种已集齐 · 看看还差哪朵玫瑰 ›</button>}
           {plain&&unlocked===KIND_COUNT&&<p className="atlas-hint">{KIND_COUNT} 种都收齐了，这本册子写满了我们的日子。</p>}
           {visible.length===0?<p className="atlas-hint">这一页没找到，换个名字或轮廓组再看看。</p>:
             <div className="atlas-grid">
@@ -172,21 +209,24 @@ export function FlowerAtlas({book,onBack}){
         </>:<div className="atlas-detail">
           <div className="atlas-detail-nav">
             <button type="button" className="atlas-to-list" onClick={toList}>‹ 回到图鉴</button>
-            <span className="atlas-group">{kindShape(selected)}</span>
+            <span className="atlas-group">{kindShape(selected)}　{selected<2?'个人专属':<>合种 · <Tier k={selected}/></>}</span>
           </div>
           <div className="atlas-plate">
-            <AtlasArt k={selected} large locked={locked}/>
+            <AtlasArt key={replay} k={selected} large locked={locked}/>
             <span className="atlas-no">No. {String(selected+1).padStart(2,'0')}</span>
           </div>
           <h3 className="atlas-detail-name">{kindName(selected)}</h3>
           <p className="atlas-verse">{kindVerse(selected)}</p>
-          {locked?<p className="atlas-unmet">还没遇见这一朵。花语先留着，等它开。</p>:
+          <p className="atlas-method">{selected<2?names[selected]+'独自专注满 30 分钟获得':
+            selected>=8 && book.today<ATLAS_SWITCH_DAY?'12 月 28 日起，共同专注满 30 分钟有机会遇见':'共同专注满 30 分钟有机会遇见'}</p>
+          {locked?<p className="atlas-unmet">还没遇见这一朵。花语先留着，等它开。</p>:<>
+            <button type="button" className="atlas-replay" onClick={()=>setReplay(n=>n+1)}>再看一次花开</button>
             <dl className="atlas-facts">
               <div><dt>初开日期</dt><dd>{active.day==null?'—':new Date(active.day*86400000).getUTCFullYear()+' 年 '+stamp(active.day)}</dd></div>
               <div><dt>首次绽放</dt><dd>{clockText(active.at)}</dd></div>
               <div><dt>累计朵数</dt><dd>{active.count} 朵</dd></div>
               <div><dt>由谁种出</dt><dd>{growers}</dd></div>
-            </dl>}
+            </dl></>}
         </div>}
       </div>
     </div>

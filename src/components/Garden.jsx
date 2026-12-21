@@ -4,15 +4,37 @@ import {useSpace} from '../context/SpaceContext.jsx'
 import {useDaily} from '../context/DailyContext.jsx'
 import {useFitness} from '../context/FitnessContext.jsx'
 import {navigate} from '../hooks/useAppRoute.js'
-import {gardenFor,stats,stamp} from '../lib/garden.js'
+import {gardenFor,stats,stamp,gardenClock as clockText} from '../lib/garden.js'
 import {duration} from '../lib/planner.js'
-import {clockText} from '../lib/sleep.js'
-import {artIcon,countByKind,field,listenGarden,postBox,sprout,tone,words} from './gardenArt.js'
+import {gardenRules,firstVerse,TIERS,tierOf} from '../lib/gardenRarity.js'
+import {Sheet} from './Sheet.jsx'
+import {artIcon,countByKind,field,listenGarden,movingHead,postBox,sprout,tone,words} from './gardenArt.js'
 import './garden.css'
 import {WeeklyLetter} from './WeeklyLetter.jsx'
 import {FlowerAtlas} from './FlowerAtlas.jsx'
 
-export function useBook(){
+// Presentation receipts only. Starting a fresh document never celebrates old flowers.
+const observedSince=Date.now()
+const presented=new Set()
+function useDebut(book,space,spaceId,home){
+  const [batch,setBatch]=useState(null)
+  const {collection,active,today}=book
+  const latest=book.current.records.findLast(r=>r.type===2 && r.day===today)?.at
+  const pending=space.cloud && (space.saving || space.syncInterrupted)
+  useEffect(()=>{
+    if(!home || pending || active.some(Boolean) || !collection.enabled || !latest)return
+    const fresh=collection.firsts.filter(r=>r.type===2 && r.at>observedSince &&
+      r.day===today && !r.parts.some(p=>p.estimated) && !presented.has(spaceId+'/'+book.me+'/'+r.k))
+    if(!fresh.length)return
+    for(const r of fresh)presented.add(spaceId+'/'+book.me+'/'+r.k)
+    setBatch({latest,spaceId,flowers:fresh.sort((a,b)=>tierOf[b.k]-tierOf[a.k] || b.at-a.at)})
+  },[home,pending,active,collection,spaceId,today,book.me,latest])
+  // A later repeat replaces the headline even if the home page stays open.
+  if(!batch || batch.latest!==latest || batch.spaceId!==spaceId)return []
+  return batch.flowers.filter(b=>collection.firsts.some(r=>r.day===today && r.k===b.k && r.at===b.at))
+}
+
+export function useBook(home=false){
   const {data}=useDaily()
   const {fitness}=useFitness()
   const space=useSpace()
@@ -25,10 +47,12 @@ export function useBook(){
     return ()=>{clearInterval(interval);window.removeEventListener('pageshow',update);document.removeEventListener('visibilitychange',update)}
   },[])
   const first=!space.cloud || space.people.me.role==='owner'
-  const book=useMemo(()=>gardenFor(data,fitness,first,Date.now()),[data,fitness,first,now])
+  const {spaceId,startAt}=gardenRules(space)
+  const book=useMemo(()=>gardenFor(data,fitness,first,Date.now(),{spaceId,startAt}),[data,fitness,first,now,spaceId,startAt])
+  const debut=useDebut(book,space,spaceId,home)
   const owners=first?['me','partner']:['partner','me']
   const names=[...owners.map(o=>space.people[o].label),'一起']
-  return {...book,names,space,now}
+  return {...book,names,space,now,debut}
 }
 
 // These fragments come exclusively from gardenArt, never from stored user text.
@@ -41,9 +65,21 @@ export function GardenEntry({book,together}){
   const {current:d,today,letters}=book
   const t=stats(d,today)
   const active=book.active.map((s,i)=>s && s!=='已暂停' ? i : -1).find(i=>i>=0)
-  const last=d.records.findLast(r=>r.day===today && r.type===2)
+  const [details,show]=useState(false)
+  const {debut}=book
+  const last=debut[0]??d.records.findLast(r=>r.day===today && r.type===2)
   return <div className="home-bloom">
-    {last && <><span>一起种出了{tone[last.k]}</span><i>{words[last.k]}</i></>}
+    {last && <>
+      {debut.length?<button className="debut" onClick={()=>show(true)}>
+        一起种出了{tone[last.k]} <b>初见{debut.length>1?' · '+debut.length+' 种':''} ›</b>
+      </button>:<span>一起种出了{tone[last.k]}</span>}
+      <i>{debut.length && firstVerse[last.k] || words[last.k]}</i>
+    </>}
+    {details && debut.length>0 && <Sheet title="初见 · 一起种出的花" onClose={()=>show(false)}>
+      {debut.map(({k})=><div className="debut-row" key={k}>
+        <Art html={artIcon(k,54)}/><div>{tone[k]} · {TIERS[tierOf[k]].name}<p>{firstVerse[k]||words[k]}</p></div>
+      </div>)}
+    </Sheet>}
     {together && !last && <span>一起发芽啦</span>}
     {together && !last && <small>再一起专注 {Math.ceil((1800000-d.partial[2])/60000)} 分钟开花</small>}
     {t.total || t.minutes[2] ? <small>
@@ -58,17 +94,37 @@ export function GardenEntry({book,together}){
   </div>
 }
 
+// Unfold only the newly added flower heads in the live meadow. The archived
+// SVGs and already open flowers keep the shared static <use> definitions.
+function unfoldNew(node,before,after){
+  if(!before || matchMedia('(prefers-reduced-motion: reduce)').matches)return
+  let i=0
+  for(const item of node.querySelectorAll('[data-stalk]')){
+    const k=Number(item.dataset.stalk),head=item.querySelector('[data-pos]')
+    if(after[k]<=before[k] || Number(head.dataset.pos)<before[k])continue
+    const petals=document.createElementNS('http://www.w3.org/2000/svg','g')
+    petals.setAttribute('class','moving-head unfurl')
+    petals.style.setProperty('--opening',Math.min(600,65*i++)+'ms')
+    petals.innerHTML=movingHead(k)
+    head.querySelector('use').replaceWith(petals)
+  }
+}
+
 function Field({d,tag='main',onPick,mail}){
   const ref=useRef(null),actions=useRef({})
   actions.current={onPick,mail}
   // A correction can change the mix of roses without changing the total.
-  const mix=countByKind(d).join(',')
+  const previous=useRef(null)
+  const counts=countByKind(d),mix=counts.join(',')
   const html=useMemo(()=>field(d,tag,!!onPick),[tag,d.seed,mix,!!onPick])
   useEffect(()=>{
     if(!onPick)return
     const node=document.createElement('div')
     node.className='garden-media'
     node.innerHTML=html
+    node.classList.add('flower-study')
+    if(previous.current && previous.current.id===d.id)unfoldNew(node,previous.current.counts,counts)
+    previous.current={id:d.id,counts}
     ref.current.append(node)
     listenGarden(node,(...args)=>actions.current.onPick(...args),()=>actions.current.mail())
     return ()=>node.remove()
@@ -126,6 +182,7 @@ function Summary({book,pick}){
     {all && <Days d={d} names={names}/>}
     <details className="rule"><summary>花期与归档</summary>
       <p>独自和一起分别攒满 30 分钟开花，花苞在本期内跨天保留。训练算专注，暂停不计时。没有起止时间的补录只计入日常统计。</p>
+      <p>花期与周报按北京时间计算。调整已有专注时段会重算后续开花和图鉴。</p>
       <p>连续三个完整自然日都没有专注，花期截至最后专注日，自动写信。月末另寄一封，不打断生长。</p>
       {d.id && <><p>{mine?'等对方确认后收藏。':other?'对方想提前收藏本期。':'两人都同意后，可以提前收藏本期。'}{active.some(Boolean)&&'请先结束计时。'}</p>
         <button disabled={space.saving || !mine&&active.some(Boolean)} onClick={()=>voteGarden(d.id,!mine)}>

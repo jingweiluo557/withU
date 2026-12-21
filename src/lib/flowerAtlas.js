@@ -64,7 +64,8 @@ export const ATLAS_BATCHES = ATLAS.map(f=>f.batch)
 
 export const kindName = k => KIND_NAMES[k] ?? LEGACY_TONE[0]
 export const kindVerse = k => KIND_VERSES[k] ?? LEGACY_WORDS[0]
-export const kindShape = k => k<LEGACY_KIND_COUNT ? '原八种' : (ATLAS[k-LEGACY_KIND_COUNT]?.shape ?? '原八种')
+const classicShapes=['层瓣','层瓣','放射','放射','放射','钟形','层瓣','异形']
+export const kindShape = k => classicShapes[k] ?? ATLAS[k-LEGACY_KIND_COUNT]?.shape
 export const kindBatch = k => k<LEGACY_KIND_COUNT ? 0 : (ATLAS[k-LEGACY_KIND_COUNT]?.batch ?? 0)
 export const flowerHead = k => k<LEGACY_KIND_COUNT ? '' : (ATLAS[k-LEGACY_KIND_COUNT]?.head ?? '')
 export const atlasEntry = k => k<LEGACY_KIND_COUNT ? null : (ATLAS[k-LEGACY_KIND_COUNT] ?? null)

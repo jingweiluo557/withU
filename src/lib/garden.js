@@ -1,18 +1,14 @@
 import {dailyMinutes,timerRanges} from './focus.js'
 import {jointKind} from './atlasCompat.js'
+import {collectionReplay,GARDEN_OFFSET} from './gardenRarity.js'
 
 const DAY=86400000, BLOOM=1800000
-export const dayIndex=at=>{
-  const d=new Date(at)
-  return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/DAY
-}
+export const dayIndex=at=>Math.floor((+at+GARDEN_OFFSET)/DAY)
+export const midnight=day=>day*DAY-GARDEN_OFFSET
+export const gardenClock=at=>Number.isFinite(at)?new Date(at+GARDEN_OFFSET).toISOString().slice(11,16):''
 export function stamp(day){
   const d=new Date(day*DAY)
   return (d.getUTCMonth()+1)+' 月 '+d.getUTCDate()+' 日'
-}
-const midnight=day=>{
-  const d=new Date(day*DAY)
-  return +new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())
 }
 
 // Sweep both owners' start/end points. Two overlapping sources on one side
@@ -81,7 +77,7 @@ export function stats(d,first=d.first,last=d.last){
   return {minutes,flowers,days:days.size,total:flowers.reduce((a,b)=>a+b,0)}
 }
 
-export function gardenBook(log,now,votes=[{},{}]){
+export function gardenBook(log,now,votes=[{},{}],rules){
   const today=dayIndex(now)
   const cuts=Object.keys(votes[0]).filter(k=>votes[1][k])
     .map(k=>Math.max(votes[0][k],votes[1][k])).filter(v=>Number.isSafeInteger(v)&&v<=now).sort((a,b)=>a-b)
@@ -103,6 +99,7 @@ export function gardenBook(log,now,votes=[{},{}]){
     if(!batch || run.day-batch.at(-1).day>=4){batch=[];batches.push(batch)}
     batch.push(run)
   }
+  const {state:collection,settle}=collectionReplay(rules,now)
   const letters=[],periods=[]
   let current
   let jointBase=0
@@ -112,7 +109,10 @@ export function gardenBook(log,now,votes=[{},{}]){
     // Only earlier, already-grown periods contribute to the shared-pool offset,
     // so the pool keeps progressing instead of restarting at every 花期.
     const d=grow(batch,first,closed?end.day:today,jointBase)
-    for(const r of d.records)if(r.type===2)jointBase++
+    for(const r of d.records){
+      settle(r)
+      if(r.type===2)jointBase++
+    }
     d.byDay=totals(batch)
     d.id=String(batch[0].a)
     periods.push(d)
@@ -137,10 +137,10 @@ export function gardenBook(log,now,votes=[{},{}]){
     letters.push({...m,byDay:calendar,snapshot,records})
   }
   letters.sort((a,b)=>b.last-a.last)
-  return {today,current:current||grow([],today,today),letters}
+  return {today,collection,current:current||grow([],today,today),letters}
 }
 
-export function gardenFor(data,fitness,ownerFirst,now){
+export function gardenFor(data,fitness,ownerFirst,now,rules){
   const log=[],active=[],votes=[]
   const order=ownerFirst?['me','partner']:['partner','me']
   order.forEach((who,i)=>{
@@ -165,5 +165,5 @@ export function gardenFor(data,fitness,ownerFirst,now){
     }
     votes.push((mine?data.gardenVotes:data.partnerVotes)||{})
   })
-  return {...gardenBook(log,now,votes),active,votes,me:ownerFirst?0:1}
+  return {...gardenBook(log,now,votes,rules),active,votes,me:ownerFirst?0:1}
 }

@@ -4,9 +4,6 @@
 .activity-pin{position:absolute;top:-6px;right:-6px;padding:4px;border-radius:50%;background:#f7e4ca;color:#995b39;border:1px solid #fffcf7;box-shadow:0 2px 5px #85544218}
 .activity-pin.training{background:#f9dfd6;color:#a95848;transform:rotate(10deg)}
 .activity-pin svg{stroke-width:1.7}
-.sleep-pair .days-pill .focus-sprouts{position:absolute;bottom:-10px;left:0;right:0;display:flex;align-items:center;gap:17px;color:#719272}
-.focus-sprouts svg{fill:#c3d8ae;transform:rotate(-18deg)}
-.focus-sprouts svg+svg{transform:scaleX(-1) rotate(-18deg)}
 .sleep-person .activity-status{--ink:#47674c;--wash:#deebd8;color:var(--ink);display:grid;justify-items:center;gap:3px;max-width:100%;font-size:11px;font-variant-numeric:tabular-nums;line-height:1.4}
 .activity-status.training{--ink:#9d4e40;--wash:#f9dfd6}
 .activity-status.break{--ink:#875932;--wash:#faeaca}

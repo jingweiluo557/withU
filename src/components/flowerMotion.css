@@ -1,0 +1,105 @@
+/* Motion runs only on live vines, fresh meadow blooms and an opened study, never on thumbnails. */
+.sleep-pair .home-heart{grid-template-columns:minmax(0,1fr)}
+.sleep-pair .days-pill>span{white-space:nowrap}
+.sleep-pair .home-vines[data-empty="true"]~.home-heart{grid-template-rows:116px auto}
+.sleep-pair .home-bloom{position:relative;width:max-content;max-width:min(88vw,355px)}
+.home-vines .bud-hide,.home-vines .mote,.home-vines .rare-glow{opacity:0}
+@media(prefers-reduced-motion:no-preference){
+  .sleep-pair .trellis-star{animation:silk-luster 5.5s ease-in-out infinite}
+  .sleep-pair .day-flourish>g+g .trellis-star{animation-delay:-2.2s}
+  @keyframes silk-luster{0%,58%,100%{transform:scale(.85);opacity:.71}76%{transform:scale(1.09);opacity:1}}
+  .sleep-pair .leaf-lift{animation:silk-nod 6s ease-in-out var(--breeze) infinite}
+  @keyframes silk-nod{0%,100%{transform:rotate(-2.2deg)}48%{transform:rotate(3.1deg)}73%{transform:rotate(-.9deg)}}
+  .sleep-pair .day-flourish .resting-outline{transition:opacity .55s ease}
+  .sleep-pair .day-flourish .petioled{animation:wu-leaf-out .58s ease-out var(--at) backwards}
+
+  :is(.home-vines,.flower-study) .petioled{animation:wu-leaf-out .81s cubic-bezier(.18,.59,.33,1) var(--at) backwards}
+  :is(.home-vines,.flower-study) .seed-cap{animation:wu-open-cap .46s ease-out var(--at) backwards}
+  :is(.home-vines,.flower-study) .bud-stage{animation:wu-bud-in .44s ease-out var(--at) backwards}
+  :is(.home-vines,.flower-study) .bud-hide{animation:wu-bud-away .38s ease-in var(--opening) backwards}
+  :is(.home-vines,.flower-study) .unfurl{transform-origin:0 4px;animation:wu-unfurl 1.05s cubic-bezier(.29,.05,.16,1) var(--opening) backwards}
+  :is(.home-vines,.flower-study) .ray{animation:wu-ray-open .77s cubic-bezier(.24,.21,.14,1) calc(var(--opening) + var(--offset)) backwards}
+  :is(.home-vines,.flower-study) .petal-core{animation:wu-open-cap .74s ease-out var(--opening) backwards}
+  :is(.home-vines,.flower-study) .petal-a{transform-origin:0 3px;animation:wu-outer-petal .83s ease-out calc(var(--opening) + 52ms) backwards;--turn:28deg}
+  :is(.home-vines,.flower-study) .petal-b{transform-origin:0 3px;animation:wu-outer-petal .91s ease-out calc(var(--opening) + 88ms) backwards;--turn:-28deg}
+  :is(.home-vines,.flower-study) .petal-front{transform-origin:0 3px;animation:wu-open-cap .76s ease-out calc(var(--opening) + 158ms) backwards}
+  :is(.home-vines,.flower-study) .bough.branch{transform-origin:0 0;animation:wu-flex var(--period) ease-in-out var(--lag) infinite}
+  :is(.home-vines,.flower-study) .bloom-breeze{animation:wu-breeze var(--period) ease-in-out calc(var(--lag) + .28s) infinite}
+  @keyframes wu-leaf-out{
+    from{transform:rotate(var(--twist)) scale(.08,.04);opacity:0}
+    52%{transform:rotate(7deg) scale(.56,.93);opacity:1}
+    78%{transform:rotate(-2deg) scale(1.04,1.02)}
+    to{transform:rotate(0deg) scale(1)}
+  }
+  @keyframes wu-open-cap{from{opacity:0;transform:scale(.23,.4)}to{opacity:1;transform:none}}
+  @keyframes wu-bud-in{from{opacity:0;transform:translateY(4px) scale(.15)}to{opacity:1;transform:none}}
+  @keyframes wu-bud-away{from{opacity:1}to{opacity:0}}
+  @keyframes wu-unfurl{
+    from{opacity:0;transform:scale(.35,.64)}
+    33%{opacity:1;transform:scale(.7,.96)}
+    76%{opacity:1;transform:scale(1.032,1.015)}
+    to{opacity:1;transform:none}
+  }
+  @keyframes wu-outer-petal{from{transform:rotate(var(--turn)) scale(.32,.9)}to{transform:none}}
+  @keyframes wu-ray-open{from{transform:scale(.25,.12)}to{transform:none}}
+  @keyframes wu-flex{0%,100%{transform:rotate(-1.85deg)}43%{transform:rotate(2.5deg)}72%{transform:rotate(-.45deg)}}
+  @keyframes wu-breeze{0%,100%{transform:rotate(-2deg)}39%{transform:rotate(3deg)}73%{transform:rotate(-.6deg)}}
+
+  .moving-head .flower-core{animation:wu-open-cap .54s ease-out calc(var(--opening) + .42s) backwards}
+  .home-vines .mote{animation:dust-up 1s ease-out calc(var(--opening) + var(--lag)) backwards}
+  .home-vines .rare-glow{animation:flower-light 1.35s ease-out calc(var(--opening) + .5s) backwards}
+  @keyframes dust-up{from{transform:translateY(-7px) scale(.25);opacity:0}32%{opacity:.85}to{transform:translateY(var(--float)) scale(.75);opacity:0}}
+  @keyframes flower-light{0%,100%{opacity:0}45%{opacity:.95;filter:drop-shadow(0 0 4px #fbc670)}}
+  .moving-head [data-bell]{
+    animation-duration:1.06s;
+    animation-delay:calc(var(--opening) + var(--delay-bell));
+    animation-fill-mode:backwards;
+    animation-timing-function:cubic-bezier(.22,.08,.24,1);
+    transform-origin:0 0;
+  }
+  .moving-head [data-bell=back]{animation-name:bell-back}
+  .moving-head [data-bell=cup]{animation-name:bell-uncup}
+  .moving-head [data-bell=lip]{animation-name:bell-lip}
+  .moving-head [data-bell=dust]{animation-name:bell-fade}
+  .moving-head [data-bell=swing]{animation-name:bell-drop}
+  .moving-head [data-bell=tube]{animation-name:bell-side}
+  .moving-head [data-bell=lantern]{animation-name:bell-drop;transform-origin:.8px -17.5px;animation-duration:1.46s}
+  .moving-head [data-bell=pendant]{animation-name:bell-drop;transform-origin:0 -17px;animation-duration:1.45s}
+  .moving-head [data-bell=lift]{animation-name:bell-lift;transform-origin:0 -16px}
+  .moving-head [data-bell=thread]{animation-name:bell-thread;transform-origin:0 -7px}
+  @keyframes bell-back{from{opacity:0;transform:scale(.22,.54) rotate(-7deg)}47%{opacity:1}to{transform:none}}
+  @keyframes bell-uncup{from{transform:scale(.26,.65)}48%{transform:scale(.76,.99)}83%{transform:scale(1.026,1.006)}to{transform:none}}
+  @keyframes bell-lip{from{transform:rotate(-22deg) scale(.38,.67)}77%{transform:rotate(2deg) scale(1.02,1)}to{transform:none}}
+  @keyframes bell-fade{from{opacity:0}to{opacity:1}}
+  @keyframes bell-drop{from{transform:rotate(-16deg) scale(.31,.19);opacity:0}44%{opacity:1;transform:rotate(5deg) scale(.86,.98)}74%{transform:rotate(-2.1deg) scale(1.012,1.01)}to{transform:none}}
+  @keyframes bell-side{from{opacity:0;transform:rotate(-33deg) scale(.16,.45)}60%{opacity:1;transform:rotate(1.7deg) scale(1.01,.94)}to{transform:none}}
+  @keyframes bell-lift{from{transform:scale(.21,1.4)}69%{transform:scale(1.024,.97)}to{transform:none}}
+  @keyframes bell-thread{from{transform:scale(1,.12)}to{transform:none}}
+
+  .moving-head [data-fx]{
+    animation:journal-open 1.04s cubic-bezier(.2,.07,.16,.98) calc(var(--opening) + var(--phase)) backwards;
+    transform-box:view-box;
+  }
+  .moving-head [data-fx=back]{animation-name:journal-back}
+  .moving-head [data-fx=left]{animation-name:journal-side;--tw:28deg}
+  .moving-head [data-fx=right]{animation-name:journal-side;--tw:-28deg}
+  .moving-head [data-fx=side]{animation-name:journal-side;--tw:-22deg}
+  .moving-head [data-fx=fan]{animation-name:journal-fan}
+  .moving-head [data-fx=cup]{animation-name:journal-cup}
+  .moving-head [data-fx=lip]{animation-name:journal-lip}
+  .moving-head [data-fx=drop]{animation-name:journal-drop;animation-duration:1.28s}
+  .moving-head [data-fx=sway]{animation-name:journal-sway;animation-duration:1.14s}
+  .moving-head [data-fx=puff]{animation-name:journal-puff}
+  .moving-head [data-fx=dew]{animation-name:journal-puff;animation-duration:.67s}
+  .moving-head [data-fx=dust]{animation-name:journal-dust}
+  @keyframes journal-open{from{opacity:0;transform:rotate(12deg) scale(.23,.065)}42%{opacity:1}82%{transform:rotate(-.9deg) scale(.975,1.026)}to{transform:none}}
+  @keyframes journal-back{from{opacity:0;transform:scale(.21,.55) rotate(-9deg)}55%{opacity:1}to{transform:none}}
+  @keyframes journal-side{from{opacity:0;transform:rotate(var(--tw)) scale(.15,.59)}45%{opacity:1}78%{transform:scale(1.03,1) rotate(1deg)}to{transform:none}}
+  @keyframes journal-fan{from{opacity:0;transform:rotate(24deg) scale(.23,.35)}57%{opacity:1}83%{transform:rotate(-1deg) scale(1.022,1)}to{transform:none}}
+  @keyframes journal-cup{from{opacity:0;transform:scale(.26,.48)}36%{opacity:1;transform:scale(.5,.89)}78%{transform:scale(1.032,1.01)}to{transform:none}}
+  @keyframes journal-lip{from{opacity:0;transform:translateY(-2px) scale(.22,.14)}58%{opacity:1}to{transform:none}}
+  @keyframes journal-drop{from{opacity:0;transform:rotate(-17deg) scale(.37,.08)}45%{opacity:1;transform:rotate(6deg) scale(.91,1.02)}75%{transform:rotate(-1.8deg) scale(1.02,1.015)}to{transform:none}}
+  @keyframes journal-sway{from{opacity:0;transform:rotate(-11deg) scale(.45,.3)}61%{opacity:1;transform:rotate(3deg) scale(1.03,1)}to{transform:none}}
+  @keyframes journal-puff{from{opacity:0;transform:scale(.055)}68%{opacity:1;transform:scale(1.045)}to{transform:none}}
+  @keyframes journal-dust{from{opacity:0;transform:scale(.7,.1)}to{opacity:1;transform:none}}
+}

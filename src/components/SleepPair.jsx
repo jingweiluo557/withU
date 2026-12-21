@@ -1,14 +1,14 @@
 import { StatusCharm, StatusSheet } from './StatusCharm.jsx'
 import { avatarMood } from '../lib/avatarMood.js'
 import { GardenEntry } from './Garden.jsx'
-import { HomeVines, frameCurve } from './HomeVines.jsx'
+import { HomeVines, OpenFrame, vineGrowth } from './HomeVines.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, Heart, MoonStar, Sun, Undo2 } from 'lucide-react'
 import { Avatar, useSpace } from '../context/SpaceContext.jsx'
 import { useDaily } from '../context/DailyContext.jsx'
 import { useFitness } from '../context/FitnessContext.jsx'
 import { presenceFor } from '../lib/activity.js'
-import { ActivityArt, ActivityBadge, SharedSprouts } from './ActivityBadge.jsx'
+import { ActivityArt, ActivityBadge } from './ActivityBadge.jsx'
 import { dateKey, dayLabel } from '../lib/diary.js'
 import { shiftDate } from '../lib/daily.js'
 import { segmentsOf, sleepRow, punchSleep, clockText, intervalMinutes, sleepEntry, sleepLength, sleepState, validSleep } from '../lib/sleep.js'
@@ -244,25 +244,18 @@ export function SleepPair({children,book}) {
     if(!await save(undo.night,undo.before,undo.row,{id:undo.id,undo:true})) setMessage('未能撤销，请查看最新记录。')
     setUndo(null)
   }
+  const growth=vineGrowth(book,together,[!!growing(mine),!!quiet])
   const show=night=>{setMessage('');setUndo(null);open(night)}
   return <>
     <div className={'couple-row sleep-pair'+(me.asleep?' left-night':'')+(partner.asleep?' right-night':'')}>
-      <HomeVines book={book} together={together} growing={[!!growing(mine),!!quiet]}/>
+      <HomeVines book={book} together={together} growth={growth}/>
       <Member owner="me" state={me} open={show} punch={punch} busy={saving} activity={mine}/>
       <div className="home-heart">
         <div className={'days-pill'+(together?' growing':'')}>
-          <svg className="day-flourish" viewBox="0 0 160 102" aria-hidden="true" fill="none" strokeLinecap="round">
-            {['','translate(160 0) scale(-1 1)'].map(t=><g key={t} transform={t}>
-              <path d={frameCurve} stroke="currentColor" strokeWidth="1.1"/>
-              <path d="M17 23Q6 36 14 55M28 78Q43 88 60 90" stroke="currentColor" opacity=".55"/>
-              <path d="M31 11q-7 0-10-6 7 0 10 6M32 11q-1-8 6-10 0 6-6 10" fill="currentColor"/>
-              <path d="M11 61q0 5-4 6 4 0 4 5 1-5 5-5-4-1-5-6" fill="#dfaf6b"/>
-            </g>)}
-          </svg>
+          <OpenFrame growth={growth}/>
           {both && <div className="sleep-sky" aria-hidden="true">✦ <MoonStar size={23}/> ✧</div>}
           <span>在一起已经</span><div><strong>{days}</strong><span>天</span></div>
           <Heart className="pill-heart" size={12} fill="currentColor"/>
-          {together && <SharedSprouts/>}
         </div>
         <GardenEntry book={book} together={together}/>
       </div>

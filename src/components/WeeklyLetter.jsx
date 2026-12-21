@@ -1,16 +1,12 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
-import {atlasArtIcon,kindName} from '../lib/flowerAtlas.js'
+import {kindName} from '../lib/flowerAtlas.js'
 import {stamp} from '../lib/garden.js'
 import {weeklyLetters} from '../lib/weeklyLetter.js'
 import {artIcon} from './gardenArt.js'
 import './weeklyLetter.css'
 
-// flowerAtlas.js deliberately has no head for the original eight kinds; gardenArt.js
-// owns those drawings. Compensating here (the caller) avoids a circular import.
-const bloomArt = (k,w=40) => k<8?artIcon(k,w):atlasArtIcon(k,w)
+const bloomArt = (k,w=40) => artIcon(k,w)
 
-// Only these two local generators produce trusted SVG strings; flower names and
-// letter lines always go through React text nodes.
 function Art({html,cls}){
   return <span className={cls} dangerouslySetInnerHTML={{__html:html}}/>
 }

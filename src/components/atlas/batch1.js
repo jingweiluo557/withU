@@ -1,212 +1,40 @@
-// Hand-drawn flower heads, aligned to the existing garden stems.
-// 坐标系与 gardenArt.js 的 bud()/artIcon()/shoot() 一致：(0,4) 接茎，顶到 y≈-18..-20，
-// x∈[-15,15]、y∈[-20,5]；钟形批统一「外张五齿」钟口，底端都有收口/花萼连到 y≈4。
-// 日夜：关键脉纹一律不透明 #cf8e59/#9177aa（宽 1.0–1.2），花萼随 --petiole、叶随 --fern，
-// 暖白 #ffe2ac 作主体、#fff9e9 只作 r≥1.2 高光；蓝紫系靠剪影区分，风铃草加 #cf8e59 暖描边锚点。
+// Final vector heads in stable atlas order. Local pivots and timings belong to the drawing.
 export const BATCH = 1
 export const SHAPE = '钟形'
-
-// 沙参：一枚轮生小垂铃，钟口五枚明显外张尖齿（局部原点为着生点）
-const CHAIN_BELL =
-  '<path d="M0 0Q-4 1 -4 5L-5 7Q0 5 5 7L4 5Q4 1 0 0Z" fill="#b6a8e5" stroke="#9177aa" stroke-width="0.7"/>' +
-  '<path d="M-5 6L-9 10Q-6 9 -3 7Z" fill="#e7cdea" stroke="#9177aa" stroke-width="0.58"/>' +
-  '<path d="M-3 7L-5 13Q-1 11 -1 8Z" fill="#e7cdea" stroke="#9177aa" stroke-width="0.58"/>' +
-  '<path d="M-1 8L0 14Q2 12 2 8Z" fill="#e7cdea" stroke="#9177aa" stroke-width="0.58"/>' +
-  '<path d="M2 8L5 13Q6 10 3 7Z" fill="#e7cdea" stroke="#9177aa" stroke-width="0.58"/>' +
-  '<path d="M3 7L9 10Q7 9 5 6Z" fill="#e7cdea" stroke="#9177aa" stroke-width="0.58"/>' +
-  '<path d="M-3 2Q0 4 3 2" fill="none" stroke="#cf8e59" stroke-width="0.64"/>' +
-  '<circle cx="-2" cy="3" r="1.3" fill="#ffc2b0"/><circle cx="2" cy="3" r="1.3" fill="#fff9e9"/>' +
-  '<path d="M0 6V10" fill="none" stroke="#9a7358" stroke-width="0.58"/>' +
-  '<circle cx="0" cy="10" r="1.3" fill="#ffe29d"/>'
-
-// 沙参：每节一对披针形小苞片（局部原点为节）
-const BRACT_PAIR =
-  '<path d="M0 0Q-3 -1 -5 -4Q-1 -3 0 0Z" fill="var(--fern,#a2b878)" stroke="#9a7358" stroke-width="0.58"/>' +
-  '<path d="M0 0Q3 -1 5 -4Q1 -3 0 0Z" fill="var(--fern,#a2b878)" stroke="#9a7358" stroke-width="0.58"/>'
-
-// 蓝铃花：共用外张五齿钟口；三枚钟身各自转向（偏左 / 偏右 / 正下垂），不用 rotate
-const BLUE_TEETH =
-  '<path d="M-5 6L-9 10Q-6 9 -3 7Z" fill="#e7cdea" stroke="#9177aa" stroke-width="0.58"/>' +
-  '<path d="M-3 7L-5 12Q-1 10 -1 7Z" fill="#e7cdea" stroke="#9177aa" stroke-width="0.58"/>' +
-  '<path d="M-1 7L0 13Q2 11 2 7Z" fill="#e7cdea" stroke="#9177aa" stroke-width="0.58"/>' +
-  '<path d="M2 7L5 12Q6 9 3 7Z" fill="#e7cdea" stroke="#9177aa" stroke-width="0.58"/>' +
-  '<path d="M3 7L9 10Q7 8 5 6Z" fill="#e7cdea" stroke="#9177aa" stroke-width="0.58"/>'
-const BLUE_STYLE =
-  '<path d="M0 6V10" fill="none" stroke="#9a7358" stroke-width="0.58"/><circle cx="0" cy="10" r="1.3" fill="#ffe29d"/>'
-const BLUE_TURN_A =
-  '<path d="M0 0Q-5 1 -5 5Q-6 7 -3 7Q0 6 3 7Q4 4 3 1Q2 0 0 0Z" fill="#8dbee1" stroke="#9177aa" stroke-width="0.7"/>' +
-  '<path d="M-3 3Q-4 5 -2 6" fill="none" stroke="#cf8e59" stroke-width="0.64"/>' +
-  '<circle cx="0" cy="4" r="1.2" fill="#fff9e9"/>'
-const BLUE_TURN_B =
-  '<path d="M0 0Q-3 1 -3 5Q0 8 5 7Q6 3 3 1Q1 0 0 0Z" fill="#8dbee1" stroke="#9177aa" stroke-width="0.7"/>' +
-  '<path d="M1 3Q3 5 2 6" fill="none" stroke="#cf8e59" stroke-width="0.64"/>' +
-  '<circle cx="1" cy="4" r="1.2" fill="#ffc2b0"/>'
-const BLUE_TURN_C =
-  '<path d="M0 0Q-5 1 -5 6Q0 8 5 6Q5 2 0 0Z" fill="#8dbee1" stroke="#9177aa" stroke-width="0.7"/>' +
-  '<path d="M-2 2Q-3 5 -2 6M2 2Q3 5 2 6" fill="none" stroke="#cf8e59" stroke-width="0.64"/>' +
-  '<circle cx="-1.5" cy="4" r="1.3" fill="#fff9e9"/><circle cx="2" cy="4" r="1.3" fill="#ffe29d"/>'
-
-// 毛地黄：一律朝右下斜垂的指套钟，五齿钟口；r=1.4 不同色斑点成为主视觉
-const THIMBLE =
-  '<path d="M0 0Q-4 1 -5 5L-5 7Q0 10 6 8Q7 4 3 1Q1 0 0 0Z" fill="#f598a3" stroke="#be737b" stroke-width="0.7"/>' +
-  '<path d="M-5 7L-9 11Q-6 10 -3 7Z" fill="#ffc2b0" stroke="#be737b" stroke-width="0.58"/>' +
-  '<path d="M-3 8L-4 12Q-1 11 0 8Z" fill="#ffc2b0" stroke="#be737b" stroke-width="0.58"/>' +
-  '<path d="M0 8L1 13Q3 11 3 8Z" fill="#ffc2b0" stroke="#be737b" stroke-width="0.58"/>' +
-  '<path d="M3 8L7 12Q7 9 5 7Z" fill="#ffc2b0" stroke="#be737b" stroke-width="0.58"/>' +
-  '<path d="M5 7L9 10Q8 8 6 7Z" fill="#ffc2b0" stroke="#be737b" stroke-width="0.58"/>' +
-  '<path d="M-2 2Q-3 5 -2 7M2 2Q4 5 3 7" fill="none" stroke="#cf8e59" stroke-width="0.64"/>' +
-  '<circle cx="-2" cy="4" r="1.4" fill="#fff9e9"/>' +
-  '<circle cx="2" cy="5" r="1.4" fill="#ffbf49"/>' +
-  '<circle cx="0" cy="8" r="1.4" fill="#cf8e59"/>' +
-  '<circle cx="4" cy="8" r="1.4" fill="#9177aa"/>' +
-  '<circle cx="-3" cy="7" r="1.4" fill="#ffe29d"/>' +
-  '<path d="M-4 9Q0 12 5 9" fill="none" stroke="#be737b" stroke-width="0.58"/>'
-
 export const FLOWERS = [
-  {
-    name: '风铃草',
-    verse: '风一吹，就想起你',
-    // 上举钟：窄底收口，钟口五枚外张尖瓣，喉心三根细蕊；#cf8e59 暖描边作夜间锚点
-    head:
-      '<path d="M-3 1Q-7 -7 -11 -13L-14 -19Q-11 -19 -9 -15L-7 -19Q-4 -19 -2 -15L0 -20Q3 -19 4 -15L7 -19Q10 -19 9 -15L13 -18Q14 -16 11 -13Q7 -7 3 1Z" fill="#b6a8e5" stroke="#cf8e59" stroke-width="0.81"/>' +
-      '<path d="M-9 -13Q-6 -7 0 -6Q6 -7 9 -13Q4 -10 0 -10Q-4 -10 -9 -13Z" fill="#e7cdea" stroke="#9177aa" stroke-width="0.58"/>' +
-      '<ellipse cx="0" cy="-14" rx="8" ry="2.6" fill="#ffe2ac" stroke="#cf8e59" stroke-width="0.58"/>' +
-      '<path d="M-4 -13Q-5 -16 -4 -18M0 -12Q1 -16 0 -19M4 -13Q5 -16 4 -18" fill="none" stroke="#9a7358" stroke-width="0.58"/>' +
-      '<circle cx="-4" cy="-18" r="1.2" fill="#ffe29d"/><circle cx="0" cy="-19" r="1.3" fill="#ffbf49"/><circle cx="4" cy="-18" r="1.2" fill="#ffe29d"/>' +
-      '<path d="M-3 0Q-6 -7 -8 -13M0 0V-11M3 0Q6 -7 8 -13" fill="none" stroke="#cf8e59" stroke-width="0.64"/>' +
-      '<circle cx="-5" cy="-8" r="1.7" fill="#ffc2b0"/><circle cx="5.5" cy="-9" r="1.5" fill="#fff9e9"/>' +
-      '<path d="M-4 -1Q-6 4 0 4Q6 4 4 -1Q0 1 -4 -1Z" fill="var(--petiole,#6b8e5a)" stroke="#9a7358" stroke-width="0.7"/>' +
-      '<path d="M-4 -1L-6 2M4 -1L6 2" fill="none" stroke="#9a7358" stroke-width="0.64"/>',
-  },
-  {
-    name: '钓钟柳',
-    verse: '慢慢说，我在听',
-    // 细长直筒：筒身几乎等宽，筒口五枚外张尖齿，喉心一点黄与一根短蕊
-    head:
-      '<path d="M-2 3Q-5 -5 -5 -14Q0 -12 5 -14Q5 -5 2 3Z" fill="#ffc2b0" stroke="#be737b" stroke-width="0.75"/>' +
-      '<path d="M-5 -14L-9 -20Q-6 -18 -3 -13Z" fill="#f598a3" stroke="#be737b" stroke-width="0.64"/>' +
-      '<path d="M-3 -13L-5 -20Q-1 -17 -1 -12Z" fill="#f598a3" stroke="#be737b" stroke-width="0.64"/>' +
-      '<path d="M-1 -12L0 -20Q3 -17 2 -12Z" fill="#f598a3" stroke="#be737b" stroke-width="0.64"/>' +
-      '<path d="M2 -12L5 -19Q7 -16 4 -13Z" fill="#f598a3" stroke="#be737b" stroke-width="0.64"/>' +
-      '<path d="M4 -13L9 -19Q8 -15 5 -14Z" fill="#f598a3" stroke="#be737b" stroke-width="0.64"/>' +
-      '<ellipse cx="0" cy="-13.5" rx="4.4" ry="2" fill="#ffe2ac" stroke="#be737b" stroke-width="0.58"/>' +
-      '<path d="M-2 -13Q-3 -16 -2 -18M0 -12V-19M2 -13Q3 -16 2 -18" fill="none" stroke="#9a7358" stroke-width="0.58"/>' +
-      '<circle cx="-2" cy="-18" r="1.2" fill="#ffe29d"/><circle cx="0" cy="-19" r="1.3" fill="#ffbf49"/><circle cx="2" cy="-18" r="1.2" fill="#fff9e9"/>' +
-      '<path d="M-2 2Q-3 -5 -3 -12M0 2V-12M2 2Q3 -5 3 -12" fill="none" stroke="#cf8e59" stroke-width="0.64"/>' +
-      '<circle cx="-2.6" cy="-6" r="1.3" fill="#ffc2b0"/><circle cx="2.8" cy="-9" r="1.3" fill="#ffe29d"/>' +
-      '<path d="M-4 0Q-6 4 0 4Q6 4 4 0Q0 2 -4 0Z" fill="var(--petiole,#6b8e5a)" stroke="#9a7358" stroke-width="0.7"/>' +
-      '<path d="M-3.5 0L-5 3M3.5 0L5 3" fill="none" stroke="#9a7358" stroke-width="0.64"/>',
-  },
-  {
-    name: '龙胆',
-    verse: '安静也能很勇敢',
-    // 五枚尖角几乎合拢（前褶片为第五齿），筒身不透明纵条纹与浅色褶隙
-    head:
-      '<path d="M-3 2Q-7 -6 -8 -14Q0 -12 8 -14Q7 -6 3 2Z" fill="#8dbee1" stroke="#9a7358" stroke-width="0.75"/>' +
-      '<path d="M-8 -14Q-9 -18 -9 -20Q-5 -18 -4 -14Z" fill="#8dbee1" stroke="#9a7358" stroke-width="0.64"/>' +
-      '<path d="M-4 -14Q-5 -18 -3 -20Q0 -18 0 -14Z" fill="#8dbee1" stroke="#9a7358" stroke-width="0.64"/>' +
-      '<path d="M0 -14Q1 -19 3 -20Q5 -17 4 -14Z" fill="#8dbee1" stroke="#9a7358" stroke-width="0.64"/>' +
-      '<path d="M4 -14Q6 -18 8 -19Q9 -16 8 -14Z" fill="#8dbee1" stroke="#9a7358" stroke-width="0.64"/>' +
-      '<path d="M-3 -13Q0 -11 3 -13Q0 -9 -3 -13Z" fill="#ffe2ac" stroke="#9a7358" stroke-width="0.58"/>' +
-      '<path d="M-5 -2Q-7 -8 -7 -13M-2 0Q-2 -7 -2 -13M1 0Q2 -7 2 -13M4 -1Q6 -7 6 -13" fill="none" stroke="#cf8e59" stroke-width="0.7"/>' +
-      '<circle cx="-5.5" cy="-7" r="1.2" fill="#fff9e9"/><circle cx="4.5" cy="-6" r="1.2" fill="#ffe29d"/><circle cx="0" cy="-4" r="1.2" fill="#ffbf49"/>' +
-      '<path d="M-4 -12L-1 -9L2 -10L4 -12Z" fill="#e7cdea" stroke="#9a7358" stroke-width="0.58"/>' +
-      '<path d="M-4 -1Q-7 4 0 4Q7 4 4 -1Q0 1 -4 -1Z" fill="var(--petiole,#6b8e5a)" stroke="#9a7358" stroke-width="0.7"/>',
-  },
-  {
-    name: '沙参',
-    verse: '三声铃，三次想你',
-    // 成对轮生：主轴 3 节、每节同高度左右各一枚五齿铃 + 一对披针形苞片，顶端未裂卵形蕾收口
-    head:
-      '<path d="M0 4Q-1 -6 0 -18" fill="none" stroke="#9a7358" stroke-width="0.81"/>' +
-      '<path d="M0 4Q-4 1 -5 -2Q-1 0 0 4M0 4Q4 1 5 -3Q1 0 0 4" fill="var(--fern,#a2b878)" stroke="#9a7358" stroke-width="0.64"/>' +
-      '<path d="M0 -16Q-3 -17 -6 -16M0 -16Q3 -17 6 -16M0 -12Q-3 -13 -6 -12M0 -12Q3 -13 6 -12M0 -8Q-3 -9 -6.5 -8M0 -8Q3 -9 6.5 -8" fill="none" stroke="#9a7358" stroke-width="0.58"/>' +
-      '<path d="M-3 -16H3M-3 -12H3M-3.5 -8H3.5" fill="none" stroke="#cf8e59" stroke-width="0.64"/>' +
-      '<g transform="translate(0 -16)">' + BRACT_PAIR + '</g>' +
-      '<g transform="translate(0 -12)">' + BRACT_PAIR + '</g>' +
-      '<g transform="translate(0 -8)">' + BRACT_PAIR + '</g>' +
-      '<path d="M0 -20Q3 -19 2.2 -16Q0 -14 -2.2 -16Q-3 -19 0 -20Z" fill="#e7cdea" stroke="#9177aa" stroke-width="0.64"/>' +
-      '<path d="M0 -20V-15M-2 -16Q0 -14 2 -16" fill="none" stroke="#9177aa" stroke-width="0.58"/>' +
-      '<circle cx="0" cy="-17" r="1.3" fill="#fff9e9"/>' +
-      '<g transform="translate(-6 -16) scale(.7)">' + CHAIN_BELL + '</g>' +
-      '<g transform="translate(6 -16) scale(.7)">' + CHAIN_BELL + '</g>' +
-      '<g transform="translate(-6 -12) scale(.8)">' + CHAIN_BELL + '</g>' +
-      '<g transform="translate(6 -12) scale(.8)">' + CHAIN_BELL + '</g>' +
-      '<g transform="translate(-6.5 -8) scale(.9)">' + CHAIN_BELL + '</g>' +
-      '<g transform="translate(6.5 -8) scale(.9)">' + CHAIN_BELL + '</g>',
-  },
-  {
-    name: '贝母',
-    verse: '暮色里等你回家',
-    // 单枚方肩垂钟：弯钩花梗悬下，交叉网格纹，五齿外张钟口吐出三根蕊
-    head:
-      '<path d="M0 4Q-2 -6 -4 -14Q-5 -18 -2 -19" fill="none" stroke="#9a7358" stroke-width="0.81"/>' +
-      '<path d="M-1 -6Q-6 -8 -7 -12Q-2 -11 -1 -6" fill="var(--fern,#a2b878)" stroke="#9a7358" stroke-width="0.64"/>' +
-      '<path d="M-6 -17Q-2 -20 2 -17Q-2 -19 -6 -17Z" fill="var(--petiole,#6b8e5a)" stroke="#9a7358" stroke-width="0.64"/>' +
-      '<path d="M-2 -18Q-8 -17 -9 -11L-9 -7Q0 -4 6 -7L6 -11Q5 -17 -2 -18Z" fill="#ffe2ac" stroke="#cf8e59" stroke-width="0.81"/>' +
-      '<path d="M-9 -7L-12 -2Q-8 -3 -6 -6Z" fill="#ffe2ac" stroke="#cf8e59" stroke-width="0.58"/>' +
-      '<path d="M-6 -6L-7 0Q-3 -2 -2 -6Z" fill="#ffe2ac" stroke="#cf8e59" stroke-width="0.58"/>' +
-      '<path d="M-2 -6L-1 1Q2 -2 2 -6Z" fill="#ffe2ac" stroke="#cf8e59" stroke-width="0.58"/>' +
-      '<path d="M2 -6L6 0Q7 -3 5 -6Z" fill="#ffe2ac" stroke="#cf8e59" stroke-width="0.58"/>' +
-      '<path d="M5 -6L11 -3Q9 -5 6 -7Z" fill="#ffe2ac" stroke="#cf8e59" stroke-width="0.58"/>' +
-      '<path d="M-7 -16L-1 -7M-3 -17L4 -8M1 -17L5 -11M-8 -11L-5 -6M-6 -16L-9 -12" fill="none" stroke="#cf8e59" stroke-width="0.58"/>' +
-      '<path d="M3 -16L-4 -7M-1 -17L-8 -10M5 -14L0 -6M6 -11L3 -6" fill="none" stroke="#9a7358" stroke-width="0.58"/>' +
-      '<circle cx="-4" cy="-12" r="1.4" fill="#f4be7e"/><circle cx="1" cy="-12" r="1.5" fill="#fff9e9"/><circle cx="-2" cy="-9" r="1.3" fill="#ffbc72"/>' +
-      '<path d="M-8 -7Q-2 -4 5 -7Q-2 -9 -8 -7Z" fill="#f4be7e" stroke="#cf8e59" stroke-width="0.58"/>' +
-      '<path d="M-5 -7L-5 -2M-1 -6L-1 -1M3 -7L3 -2" fill="none" stroke="#9a7358" stroke-width="0.58"/>' +
-      '<circle cx="-5" cy="-2" r="1.2" fill="#ffbf49"/><circle cx="-1" cy="-1" r="1.2" fill="#ffe29d"/><circle cx="3" cy="-2" r="1.2" fill="#ffbf49"/>',
-  },
-  {
-    name: '蓝铃花',
-    verse: '低头也藏不住欢喜',
-    // 单侧强弓形轴，三枚铃 .65/1/1.4 且钟身逐枚转向，共用外张五齿、各吐一根长蕊
-    head:
-      '<path d="M0 4Q-2 -8 3 -16Q6 -20 10 -19" fill="none" stroke="#9a7358" stroke-width="0.81"/>' +
-      '<path d="M0 4Q-5 -2 -5 -9Q-1 -5 0 4M0 4Q4 -1 6 -7Q2 -3 0 4" fill="var(--fern,#a2b878)" stroke="#9a7358" stroke-width="0.64"/>' +
-      '<path d="M0 -6Q1 -10 1 -14M3 -14Q5 -16 6 -16M7 -17Q8 -18 9 -18" fill="none" stroke="#9a7358" stroke-width="0.58"/>' +
-      '<g transform="translate(9 -18) scale(.65)">' + BLUE_TURN_A + BLUE_TEETH + BLUE_STYLE + '</g>' +
-      '<g transform="translate(6 -16) scale(1)">' + BLUE_TURN_B + BLUE_TEETH + BLUE_STYLE + '</g>' +
-      '<g transform="translate(1 -14) scale(1.4)">' + BLUE_TURN_C + BLUE_TEETH + BLUE_STYLE + '</g>' +
-      '<ellipse cx="10" cy="-19" rx="1.8" ry="1.4" fill="#e7cdea" stroke="#9177aa" stroke-width="0.58"/>',
-  },
-  {
-    name: '倒挂金钟',
-    verse: '为你跳一支小舞',
-    // 长萼筒 + 四片后掠尖萼 + 五齿下垂裙瓣，四根长蕊垂到裙口以下
-    head:
-      '<path d="M0 4Q-3 -8 -1 -16Q-1 -19 1 -20" fill="none" stroke="#9a7358" stroke-width="0.81"/>' +
-      '<path d="M0 4Q-4 2 -5 -2Q-1 0 0 4" fill="var(--fern,#a2b878)" stroke="#9a7358" stroke-width="0.64"/>' +
-      '<path d="M-3 -12Q-9 -15 -11 -19Q-6 -16 -2 -12Z" fill="#f598a3" stroke="#be737b" stroke-width="0.7"/>' +
-      '<path d="M3 -12Q9 -15 11 -19Q6 -16 2 -12Z" fill="#f598a3" stroke="#be737b" stroke-width="0.7"/>' +
-      '<path d="M-2 -12Q-6 -13 -7 -16Q-3 -14 -1 -12Z" fill="#ffc2b0" stroke="#be737b" stroke-width="0.64"/>' +
-      '<path d="M2 -12Q6 -13 7 -16Q3 -14 1 -12Z" fill="#ffc2b0" stroke="#be737b" stroke-width="0.64"/>' +
-      '<path d="M-1 -19Q-4 -16 -3 -12Q0 -11 3 -12Q3 -16 1 -19Z" fill="#ffc2b0" stroke="#be737b" stroke-width="0.75"/>' +
-      '<path d="M-2 -17Q-2 -14 -2 -13M2 -17Q2 -14 2 -13" fill="none" stroke="#cf8e59" stroke-width="0.64"/>' +
-      '<path d="M-5 -12Q-8 -6 -4 -3Q0 -2 0 -7Q1 -2 5 -3Q8 -6 5 -12Q0 -9 -5 -12Z" fill="#9177aa" stroke="#9177aa" stroke-width="0.75"/>' +
-      '<path d="M-5 -8L-8 -2Q-5 -3 -3 -6Z" fill="#b6a8e5" stroke="#9177aa" stroke-width="0.58"/>' +
-      '<path d="M-3 -6L-4 0Q-1 -2 -1 -5Z" fill="#b6a8e5" stroke="#9177aa" stroke-width="0.58"/>' +
-      '<path d="M-1 -5L0 1Q2 -2 2 -5Z" fill="#b6a8e5" stroke="#9177aa" stroke-width="0.58"/>' +
-      '<path d="M2 -5L5 0Q6 -3 4 -6Z" fill="#b6a8e5" stroke="#9177aa" stroke-width="0.58"/>' +
-      '<path d="M4 -6L8 -2Q7 -5 5 -8Z" fill="#b6a8e5" stroke="#9177aa" stroke-width="0.58"/>' +
-      '<path d="M-3 -10Q-5 -6 -2 -4Q0 -3 0 -8Q1 -4 3 -5Q5 -8 3 -10Z" fill="#e7cdea" stroke="#9177aa" stroke-width="0.58"/>' +
-      '<path d="M-3 -5Q-5 0 -4 3M-1 -4Q-2 1 -1 4M1 -4Q3 1 2 4M3 -5Q5 0 5 3" fill="none" stroke="#be737b" stroke-width="0.64"/>' +
-      '<circle cx="-4" cy="3" r="1.3" fill="#ffe2ac" stroke="#9a7358" stroke-width="0.58"/>' +
-      '<circle cx="-1" cy="4" r="1.3" fill="#fff9e9" stroke="#9a7358" stroke-width="0.58"/>' +
-      '<circle cx="2" cy="4" r="1.3" fill="#ffe29d" stroke="#9a7358" stroke-width="0.58"/>' +
-      '<circle cx="5" cy="3" r="1.3" fill="#ffbf49" stroke="#9a7358" stroke-width="0.58"/>',
-  },
-  {
-    name: '毛地黄',
-    verse: '每一点都是心动',
-    // 一串指套同朝右侧斜垂：偏斜轴上四枚同向长筒，r=1.4 不同色斑点为主视觉
-    head:
-      '<path d="M0 4Q-2 -6 -3 -18" fill="none" stroke="#9a7358" stroke-width="0.81"/>' +
-      '<path d="M0 4Q-6 1 -7 -3Q-2 -1 0 4M0 4Q5 1 7 -3Q2 -1 0 4" fill="var(--fern,#a2b878)" stroke="#9a7358" stroke-width="0.64"/>' +
-      '<circle cx="-3" cy="-18.5" r="1.4" fill="#ffc2b0" stroke="#be737b" stroke-width="0.58"/>' +
-      '<path d="M-3 -16H-2M-2 -13H-1M-1 -10H0M0 -8H1" fill="none" stroke="#cf8e59" stroke-width="0.64"/>' +
-      '<g transform="translate(-2 -16) scale(.7)">' + THIMBLE + '</g>' +
-      '<g transform="translate(-1 -13) scale(.8)">' + THIMBLE + '</g>' +
-      '<g transform="translate(0 -10) scale(.9)">' + THIMBLE + '</g>' +
-      '<g transform="translate(1 -8) scale(1)">' + THIMBLE + '</g>',
-  },
+  {name:'风铃草',verse:"风一吹，就想起你",head:
+    "<g data-bell=\"back\" data-delay=\"35\"><path d=\"M-10-11C-10-15.6-8.6-20.3-5-18.5Q-2.7-17.6-1.9-15.2C-1.2-20.1 4.3-22.3 6.6-18Q8-15.5 8.7-12L1-4Z\" fill=\"#dfd3f4\" stroke=\"#9580b3\" stroke-width=\"0.64\"/><path d=\"M-7-12Q-.8-20.4 7.8-13.6Q4-8 0-7Z\" fill=\"#a192cf\" stroke=\"none\" stroke-width=\"0.64\"/></g>"+
+    "<g data-bell=\"dust\" data-delay=\"240\"><path d=\"M-.1-10Q-1-13.7-1.1-16\" fill=\"none\" stroke=\"#c99557\" stroke-width=\"0.8\"/><circle cx=\"-1.1\" cy=\"-16.4\" r=\"1.54\" fill=\"#ffcd70\"/></g>"+
+    "<g data-bell=\"cup\" data-delay=\"135\"><path d=\"M0 2C-9.8-.7-6.9-9.4-14-14.2C-12.7-17.7-8-17.2-5.1-12.4C-3.3-10.2-.9-10.4 1.5-12.8C5.5-17 9.7-17.6 13.25-15.1C7.4-11.3 11.4-3 .1 2Z\" fill=\"#bcaee8\" stroke=\"#9580b3\" stroke-width=\"0.72\"/><path d=\"M-5.1-12.45Q-1.4-8.2 1.55-12.8Q4.3-15.6 7.5-15.8C1.8-13.1 5.9-4.2 0 .8C-3.6-2.9-2-9-5.1-12.45\" fill=\"#d5c6f5\" stroke=\"none\" stroke-width=\"0.64\"/><path d=\"M-8.9-13.4Q-6.9-12.7-6.3-10.4\" fill=\"none\" stroke=\"#fff9e9\" stroke-width=\"1.12\"/></g><path d=\"M0 4C-2.6 3.3-4.2 1.6-5.2-1.8Q-1.6-1.2 0 1.4Q1.6-1.2 5.2-1.8Q4.2 2.3 0 4\" fill=\"var(--petiole,#75905a)\" stroke=\"none\" stroke-width=\"0.64\"/>"},
+  {name:'钓钟柳',verse:"慢慢说，我在听",head:
+    "<g transform=\"translate(-0.01506 0.01639) scale(1.00390 0.99590)\">"+
+    "<g data-bell=\"back\" data-delay=\"55\"><path d=\"M-3 2C-6.8-4.4-4.6-11.1-8.7-15C-10-17.8-6-21.2-2.8-17.4C-2-21 3.3-21.6 4.1-17.9Q5-13 3-8L1.3.7Z\" fill=\"#f69ca5\" stroke=\"#c7747e\" stroke-width=\"0.64\"/><path d=\"M-4.9-13.1C-5.5-15.8-.2-17.2 2.5-14.8Q4.3-13.1 2-11L-2.6-8Z\" fill=\"#ffebc3\" stroke=\"none\" stroke-width=\"0.64\"/></g>"+
+    "<g data-bell=\"lip\" data-delay=\"160\"><path d=\"M-.5 2C-5.6-2-3.4-9-6.4-13.2Q-3.1-10.1-.5-12.9C1-15 3-17 4.8-15.1C8.6-17.2 10.5-12.2 7.5-10.2C8.3-7 4.9-7.3 3.6-5.9C2.2-4 2.3.1-.5 2Z\" fill=\"#ffc2b0\" stroke=\"#c7747e\" stroke-width=\"0.7\"/><path d=\"M-.7-12.3C2.1-15.6 3.6-15.4 4.7-14C7-15.4 8.9-13.4 7.7-11.5Q6-9.1 3.6-10.7Q1.8-9.3-.7-12.3\" fill=\"#fa9fa4\" stroke=\"none\" stroke-width=\"0.64\"/><path d=\"M-2.9-10Q-2.2-8.6-2.3-7.2\" fill=\"none\" stroke=\"#fff9e9\" stroke-width=\"1.12\"/></g>"+
+    "<g data-bell=\"dust\" data-delay=\"410\"><circle cx=\"-1.7\" cy=\"-13.8\" r=\"1.15\" fill=\"#f9b84b\"/></g><path d=\"M0 4C-2.6 3.3-4.2 1.6-5.2-1.8Q-1.6-1.2 0 1.4Q1.6-1.2 5.2-1.8Q4.2 2.3 0 4\" fill=\"var(--petiole,#75905a)\" stroke=\"none\" stroke-width=\"0.64\"/></g>"},
+  {name:'龙胆',verse:"安静也能很勇敢",head:
+    "<g data-bell=\"back\" data-delay=\"30\"><path d=\"M-6.7-9Q-5.9-15.1-2.6-20Q.5-18.1.8-13.3Q2.2-16.3 4.7-18.6Q7-14.2 5.8-9L0-2Z\" fill=\"#a7cbe9\" stroke=\"#728db5\" stroke-width=\"0.64\"/><path d=\"M-5-9Q-.3-16 5.8-11L1.5-4Z\" fill=\"#788ec5\" stroke=\"none\" stroke-width=\"0.64\"/></g>"+
+    "<g data-bell=\"cup\" data-delay=\"110\"><path d=\"M0 2C-9.3-2.4-5.4-12.4-9-17.6Q-4.4-16.8-2-11.2Q-.9-15.3.6-17.5Q2.6-16.1 3.2-12C4.5-15.6 6.4-16.9 8.5-17.9C7.2-11.2 9-2.6 0 2Z\" fill=\"#8dbee1\" stroke=\"#728db5\" stroke-width=\"0.75\"/><path d=\"M-2-10.8C-1.8-12.6-.3-15 .6-16.8C4.3-12.3 2.6-4.3.2.9C-1.5-2.8-2.8-7.6-2-10.8\" fill=\"#c4e1f4\" stroke=\"none\" stroke-width=\"0.64\"/><path d=\"M-5.9-12.3Q-5.1-11-5.1-9.9\" fill=\"none\" stroke=\"#fff9e9\" stroke-width=\"1.12\"/></g><path d=\"M0 4C-2.6 3.3-4.2 1.6-5.2-1.8Q-1.6-1.2 0 1.4Q1.6-1.2 5.2-1.8Q4.2 2.3 0 4\" fill=\"var(--petiole,#75905a)\" stroke=\"none\" stroke-width=\"0.64\"/>"},
+  {name:'沙参',verse:"三声铃，三次想你",head:
+    "<g transform=\"translate(-0.11410 -0.00813) scale(0.99218 0.99959)\"><path d=\"M0 4Q2-6-.8-16M.5-4Q-1.6-10.5-6.1-7.4M.1-9.2Q4.4-15.4 8.4-12M-.2-12Q-4.3-19-8.4-15.9\" fill=\"none\" stroke=\"var(--petiole,#75905a)\" stroke-width=\"1.12\"/><path d=\"M-.7-15.1Q-3.3-18.4.2-20Q3.4-17.4-.7-15.1\" fill=\"#decef0\" stroke=\"#9580b3\" stroke-width=\"0.59\"/><g transform=\"translate(-8.4 -15.9) rotate(16) scale(0.8)\">"+
+    "<g data-bell=\"swing\" data-delay=\"410\"><path d=\"M0 6L.3 9.3\" fill=\"none\" stroke=\"#c49a61\" stroke-width=\"0.77\"/><circle cx=\"0.3\" cy=\"9.3\" r=\"1.02\" fill=\"#f4bb5f\"/><path d=\"M0 0C-4.5 0-2.8 5.2-5.1 7.2Q-4 8.9-2.1 7.7Q.2 10.1 2.2 7.5Q4.3 8.3 5.2 6.6C2.4 5.9 4.5.2 0 0Z\" fill=\"#d5c6ed\" stroke=\"#9580b3\" stroke-width=\"0.72\"/><path d=\"M-1.5 2Q-2 2.9-2 3.8\" fill=\"none\" stroke=\"#fff9e9\" stroke-width=\"1.12\"/></g></g><g transform=\"translate(8.4 -12) rotate(-11) scale(0.91)\">"+
+    "<g data-bell=\"swing\" data-delay=\"260\"><path d=\"M0 6L.3 9.3\" fill=\"none\" stroke=\"#c49a61\" stroke-width=\"0.77\"/><circle cx=\"0.3\" cy=\"9.3\" r=\"1.02\" fill=\"#f4bb5f\"/><path d=\"M0 0C-4.5 0-2.8 5.2-5.1 7.2Q-4 8.9-2.1 7.7Q.2 10.1 2.2 7.5Q4.3 8.3 5.2 6.6C2.4 5.9 4.5.2 0 0Z\" fill=\"#b6a8e5\" stroke=\"#9580b3\" stroke-width=\"0.72\"/><path d=\"M-1.5 2Q-2 2.9-2 3.8\" fill=\"none\" stroke=\"#fff9e9\" stroke-width=\"1.12\"/></g></g><g transform=\"translate(-6.1 -7.4) rotate(11) scale(1.08)\">"+
+    "<g data-bell=\"swing\" data-delay=\"95\"><path d=\"M0 6L.3 9.3\" fill=\"none\" stroke=\"#c49a61\" stroke-width=\"0.77\"/><circle cx=\"0.3\" cy=\"9.3\" r=\"1.02\" fill=\"#f4bb5f\"/><path d=\"M0 0C-4.5 0-2.8 5.2-5.1 7.2Q-4 8.9-2.1 7.7Q.2 10.1 2.2 7.5Q4.3 8.3 5.2 6.6C2.4 5.9 4.5.2 0 0Z\" fill=\"#c4b3e9\" stroke=\"#9580b3\" stroke-width=\"0.72\"/><path d=\"M-1.5 2Q-2 2.9-2 3.8\" fill=\"none\" stroke=\"#fff9e9\" stroke-width=\"1.12\"/></g></g><path d=\"M0 4Q.4-1.2 5.8-1.4Q4.2 2.8 0 4\" fill=\"var(--fern,#a6ba7c)\" stroke=\"none\" stroke-width=\"0.64\"/></g>"},
+  {name:'贝母',verse:"暮色里等你回家",head:
+    "<g transform=\"translate(0.00000 0.00348) scale(1.00000 0.99913)\"><path d=\"M0 4C-6.8 1-11-4.4-9.8-11.7C-8.5-19.3-2.6-20.5 1-17.5\" fill=\"none\" stroke=\"var(--petiole,#75905a)\" stroke-width=\"1.26\"/>"+
+    "<g data-bell=\"lantern\" data-delay=\"145\"><path d=\"M-2-6L-1.8-.7M2-6L2.5-1.8\" fill=\"none\" stroke=\"#c1884d\" stroke-width=\"0.7\"/><circle cx=\"-1.8\" cy=\"-0.7\" r=\"1.12\" fill=\"#ffbf49\"/><circle cx=\"2.5\" cy=\"-1.8\" r=\"1.04\" fill=\"#ffbf49\"/><path d=\"M.8-17.5C-8.4-18.4-6.8-8.8-12-5.6Q-10.2-2-5.5-4Q-2.6-.3 2.3-3.6Q6.3-1.9 11-5.6C7.3-8.5 9.6-16.5.8-17.5Z\" fill=\"#ffda95\" stroke=\"#d3945b\" stroke-width=\"0.72\"/><path d=\"M.2-17.2C-3.6-14.9-1.5-9.6-5.5-4.2Q-2.1-1 2.6-4.1C4-7.7 4.6-14.7.2-17.2\" fill=\"#ffebbd\" stroke=\"none\" stroke-width=\"0.64\"/><path d=\"M-4.2-14.2Q-5.8-13-5.9-11\" fill=\"none\" stroke=\"#fff9e9\" stroke-width=\"1.12\"/><path d=\"M.8-17.9Q4.1-18.9 6-15.7L1.6-16.4L.6-14.5L-.7-16.7L-4-16Q-2-18.5.8-17.9\" fill=\"var(--petiole,#75905a)\" stroke=\"none\" stroke-width=\"0.64\"/></g></g>"},
+  {name:'蓝铃花',verse:"低头也藏不住欢喜",head:
+    "<g transform=\"translate(0.15918 -1.01877) scale(0.97830 0.97003)\"><path d=\"M0 4C-7.4-6-6.1-23.65 8.7-18.75M-4.1-11.6Q-2.9-15.5 1-14.6M-4.1-6.2Q-6.1-9.7-7-6.4\" fill=\"none\" stroke=\"var(--petiole,#75905a)\" stroke-width=\"1.2\"/><path d=\"M0 4.2Q-.2-3.6 4.7-5.7Q4.4-.6 0 4.2\" fill=\"var(--fern,#a6ba7c)\" stroke=\"none\" stroke-width=\"0.64\"/><g transform=\"translate(8.7 -18.75) rotate(-17) scale(0.81)\">"+
+    "<g data-bell=\"swing\" data-delay=\"430\"><path d=\"M0 6L.3 9.3\" fill=\"none\" stroke=\"#c49a61\" stroke-width=\"0.77\"/><circle cx=\"0.3\" cy=\"9.3\" r=\"1.02\" fill=\"#f4bb5f\"/><path d=\"M0 0C-4.5 0-2.8 5.2-5.1 7.2Q-4 8.9-2.1 7.7Q.2 10.1 2.2 7.5Q4.3 8.3 5.2 6.6C2.4 5.9 4.5.2 0 0Z\" fill=\"#accfec\" stroke=\"#728db5\" stroke-width=\"0.72\"/><path d=\"M-1.5 2Q-2 2.9-2 3.8\" fill=\"none\" stroke=\"#fff9e9\" stroke-width=\"1.12\"/></g></g><g transform=\"translate(1 -14.6) rotate(-9) scale(0.94)\">"+
+    "<g data-bell=\"swing\" data-delay=\"250\"><path d=\"M0 6L.3 9.3\" fill=\"none\" stroke=\"#c49a61\" stroke-width=\"0.77\"/><circle cx=\"0.3\" cy=\"9.3\" r=\"1.02\" fill=\"#f4bb5f\"/><path d=\"M0 0C-4.5 0-2.8 5.2-5.1 7.2Q-4 8.9-2.1 7.7Q.2 10.1 2.2 7.5Q4.3 8.3 5.2 6.6C2.4 5.9 4.5.2 0 0Z\" fill=\"#8dbee1\" stroke=\"#728db5\" stroke-width=\"0.72\"/><path d=\"M-1.5 2Q-2 2.9-2 3.8\" fill=\"none\" stroke=\"#fff9e9\" stroke-width=\"1.12\"/></g></g><g transform=\"translate(-7 -6.4) rotate(-18) scale(1.034)\">"+
+    "<g data-bell=\"swing\" data-delay=\"85\"><path d=\"M0 6L.3 9.3\" fill=\"none\" stroke=\"#c49a61\" stroke-width=\"0.77\"/><circle cx=\"0.3\" cy=\"9.3\" r=\"1.02\" fill=\"#f4bb5f\"/><path d=\"M0 0C-4.5 0-2.8 5.2-5.1 7.2Q-4 8.9-2.1 7.7Q.2 10.1 2.2 7.5Q4.3 8.3 5.2 6.6C2.4 5.9 4.5.2 0 0Z\" fill=\"#9abde9\" stroke=\"#728db5\" stroke-width=\"0.72\"/><path d=\"M-1.5 2Q-2 2.9-2 3.8\" fill=\"none\" stroke=\"#fff9e9\" stroke-width=\"1.12\"/></g></g></g>"},
+  {name:'倒挂金钟',verse:"为你跳一支小舞",head:
+    "<g transform=\"translate(0.00000 -0.00839) scale(1.00000 1.00158)\"><path d=\"M0 4C-7.2.5-13.6-11.9-7.7-18Q-1.8-22.6 0-16.4\" fill=\"none\" stroke=\"var(--petiole,#75905a)\" stroke-width=\"1.03\"/>"+
+    "<g data-bell=\"pendant\" data-delay=\"65\">"+
+    "<g data-bell=\"thread\" data-delay=\"405\"><path d=\"M-.9-7Q-.6-.2 2.6 4.2M1.9-7Q2.4-1.7 5.5 1.7\" fill=\"none\" stroke=\"#c7747e\" stroke-width=\"0.77\"/><circle cx=\"2.6\" cy=\"4.2\" r=\"1.1\" fill=\"#fab853\"/><circle cx=\"5.5\" cy=\"1.7\" r=\"1\" fill=\"#f7c362\"/></g><path d=\"M0-12.6C-6.8-11.5-4.1-6.1-7.1-4.5Q-5.8-1.5-2.4-2.9Q.6-.1 3.3-3.1Q6.2-2 7.4-4.6C4.9-6.2 5.6-11.6 0-12.6\" fill=\"#b8a3df\" stroke=\"#9580b3\" stroke-width=\"0.71\"/><path d=\"M-.6-11.6Q-1.3-4.9-2.4-3.2Q.4-.8 3.4-3.4C.6-6.4 2.4-9.4-.6-11.6\" fill=\"#e3cbef\" stroke=\"none\" stroke-width=\"0.64\"/>"+
+    "<g data-bell=\"lift\" data-delay=\"222\"><path d=\"M0-17.4C-4.5-17.4-3.5-11.2-11-12.1Q-7-6.9-2.5-10.8L0-7.9L2.9-11Q7.9-7.8 11-13C6.4-10.1 3.9-17.6 0-17.4Z\" fill=\"#f58e9b\" stroke=\"#c7747e\" stroke-width=\"0.72\"/><path d=\"M-1.8-12.3Q-.7-17.1 1.2-15Q3.6-12.7.1-9.2\" fill=\"#ffc8bb\" stroke=\"none\" stroke-width=\"0.64\"/></g></g></g>"},
+  {name:'毛地黄',verse:"每一点都是心动",head:
+    "<g transform=\"translate(-0.40551 -0.06373) scale(0.95114 0.99680)\"><path d=\"M0 4C-6.8-.6-7.6-13.9-2.9-17.5M-5.4-8.4Q-4.3-12.5-2.4-11.8M-4.7-13.8Q-3-16.6-.8-16.1M-5-5.5Q-4.5-6.8-3.4-6.5\" fill=\"none\" stroke=\"var(--petiole,#75905a)\" stroke-width=\"1.12\"/><path d=\"M-2.9-16Q-4.7-19.9-1.2-19.9Q1-17.6-2.9-16\" fill=\"#ffbfbc\" stroke=\"#c7747e\" stroke-width=\"0.63\"/><path d=\"M-.1 4Q-6 3-8.3-3.8Q-1.6-2 0 4\" fill=\"var(--fern,#a6ba7c)\" stroke=\"none\" stroke-width=\"0.64\"/><g transform=\"translate(-0.8 -16.1) rotate(2) scale(0.77)\">"+
+    "<g data-bell=\"tube\" data-delay=\"450\"><path d=\"M0 0C1.6-3.5 5.4-2.2 8.8.7Q10 2 10.7 2.2Q11 4.3 9.2 4.8Q9 7.3 6.7 6.6C4.2 4.4 1.1 5 0 0Z\" fill=\"#ffc2b0\" stroke=\"#c7747e\" stroke-width=\"0.68\"/><path d=\"M5.6 4.5Q5.4.8 9.9 2.6Q9.3 4.1 8.4 4.1Q8.3 6.2 5.6 4.5\" fill=\"#ffede1\" stroke=\"none\" stroke-width=\"0.64\"/><circle cx=\"7.3\" cy=\"3.75\" r=\"0.61\" fill=\"#c86479\"/></g></g><g transform=\"translate(-2.4 -11.8) rotate(7) scale(0.98)\">"+
+    "<g data-bell=\"tube\" data-delay=\"255\"><path d=\"M0 0C1.6-3.5 5.4-2.2 8.8.7Q10 2 10.7 2.2Q11 4.3 9.2 4.8Q9 7.3 6.7 6.6C4.2 4.4 1.1 5 0 0Z\" fill=\"#f9a4a6\" stroke=\"#c7747e\" stroke-width=\"0.68\"/><path d=\"M5.6 4.5Q5.4.8 9.9 2.6Q9.3 4.1 8.4 4.1Q8.3 6.2 5.6 4.5\" fill=\"#ffede1\" stroke=\"none\" stroke-width=\"0.64\"/><circle cx=\"7.3\" cy=\"3.75\" r=\"0.61\" fill=\"#c86479\"/></g></g><g transform=\"translate(-3.4 -6.5) rotate(12) scale(1.31)\">"+
+    "<g data-bell=\"tube\" data-delay=\"105\"><path d=\"M0 0C1.6-3.5 5.4-2.2 8.8.7Q10 2 10.7 2.2Q11 4.3 9.2 4.8Q9 7.3 6.7 6.6C4.2 4.4 1.1 5 0 0Z\" fill=\"#f58d9c\" stroke=\"#c7747e\" stroke-width=\"0.68\"/><path d=\"M5.6 4.5Q5.4.8 9.9 2.6Q9.3 4.1 8.4 4.1Q8.3 6.2 5.6 4.5\" fill=\"#ffede1\" stroke=\"none\" stroke-width=\"0.64\"/><circle cx=\"7.3\" cy=\"3.75\" r=\"0.61\" fill=\"#c86479\"/></g></g></g>"},
 ]
