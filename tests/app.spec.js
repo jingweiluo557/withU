@@ -109,6 +109,64 @@ test('select mood, save, persist, comment, edit and delete with calendar synchro
   expect(saved).toHaveLength(10)
 })
 
+test('writing from a selected diary day keeps its date and leaves today and the partner untouched', async ({ page }) => {
+  const original = [
+    { id: 'partner-yesterday', author: 'partner', date: '2026-12-14', mood: 'happy', text: '昨天的晚霞' },
+    { id: 'me-today', author: 'me', date: '2026-12-15', mood: 'excited', text: '今天的早餐' },
+  ]
+  await page.evaluate(entries => localStorage.setItem('with-u.diary.v1', JSON.stringify(entries)), original)
+  await page.goto('/diary')
+  await page.getByRole('button', { name: /^14日，/ }).click()
+  await expect(page.locator('.day-filter')).toContainText('12月14日')
+  const dialog = page.getByRole('dialog')
+  await page.locator('.toolbar-write').click()
+  await expect(dialog).toContainText('12月14日')
+  await expect(dialog).toContainText('你那天的心情怎么样')
+  await page.keyboard.press('Escape')
+  await page.locator('.author-filter').click()
+  await page.getByRole('button', { name: /我的日记.*写给你的日常碎片/ }).click()
+  await page.getByRole('button', { name: '写一篇日记' }).click()
+  await expect(dialog).toContainText('12月14日')
+  await page.getByRole('button', { name: '选择开心' }).click()
+  await expect(dialog).toContainText('那天有一点开心')
+  await expect(page.getByLabel('日记内容')).toHaveValue('')
+  await page.getByLabel('日记内容').fill('昨天去散步')
+  await page.getByRole('button', { name: '收藏这份心情' }).click()
+  await expect(page.locator('.entry-text')).toHaveText('昨天去散步')
+  await page.locator('.toolbar-write').click()
+  await expect(dialog).toContainText('12月14日')
+  await expect(page.getByLabel('日记内容')).toHaveValue('昨天去散步')
+  await page.getByLabel('日记内容').fill('昨天一起去散步')
+  await page.getByRole('button', { name: '收藏这份心情' }).click()
+  await page.getByRole('button', { name: '清除日期筛选' }).click()
+  await page.locator('.toolbar-write').click()
+  await expect(dialog).toContainText('12月15日')
+  await page.reload()
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('with-u.diary.v1')))
+  expect(saved).toHaveLength(3)
+  expect(saved).toEqual(expect.arrayContaining([...original, expect.objectContaining({
+    author: 'me', date: '2026-12-14', text: '昨天一起去散步', mood: 'happy',
+  })]))
+})
+
+test('writing from a tapped list card uses its day and only opens my own text', async ({ page }) => {
+  await page.goto('/diary/list')
+  const dialog = page.getByRole('dialog')
+  const write = page.locator('.toolbar-write')
+  // The sample highlight on initial load is not a date chosen by the user.
+  await write.click()
+  await expect(dialog).toContainText('12月15日')
+  await page.keyboard.press('Escape')
+  await page.locator('[data-diary-id="seed-7"] .entry-text').click()
+  await write.click()
+  await expect(dialog).toContainText('12月4日')
+  await expect(page.getByLabel('日记内容')).toHaveValue(/攀岩初体验/)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: '心情日历', exact: true }).click()
+  await write.click()
+  await expect(dialog).toContainText('12月15日')
+})
+
 test('historical mood, future day guard, modal focus and navigation destinations', async ({ page }) => {
   await openDiary(page)
   await page.getByRole('button', { name: /^8日，/ }).click()

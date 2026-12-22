@@ -203,13 +203,15 @@ export function vineGrowth(book,together,growing){
   const {current:d,today,me}=book
   const time=[0,0,0]
   for(const run of d.runs)if(run.day===today)time[run.type]+=run.b-run.a
-  const joint=together||time[2]>0||d.partial[2]>0
-  const active=[0,1].map(i=>joint||time[i]>0||d.partial[i]>0||growing[i===me?0:1])
+  // The garden carries unfinished minutes across days. Only today's activity
+  // can grow the home frame, join its sides or reveal a pending bud.
+  const joint=together||time[2]>0
+  const active=[0,1].map(i=>joint||time[i]>0||growing[i===me?0:1])
   const flowers=d.records.filter(b=>b.day===today)
   const shared=placed(flowers.filter(b=>b.type===2),commonSlots.length)
-  const jointBud=d.partial[2]>0
-  const portions=[0,1].map(i=>!active[i]?0:joint||flowers.some(b=>b.type===i)?1:.34+.66*Math.min(1,d.partial[i]/1800000))
-  return {joint,active,flowers,shared,jointBud,portions,me}
+  const buds=time.map((ms,i)=>ms>0 && d.partial[i]>0)
+  const portions=[0,1].map(i=>!active[i]?0:joint||flowers.some(b=>b.type===i)?1:.34+.66*Math.min(1,time[i]/1800000))
+  return {joint,active,flowers,shared,buds,portions,me}
 }
 
 // The two arms of the original frame are deliberately independent.
@@ -256,8 +258,7 @@ export function HomeVines({book,together,growth}){
   const mask=useId().replaceAll(':','')+'-trellis'
   const f=useMemo(()=>raw&&({...raw,w:raw.width,scale:clamp((raw.width-10)/375,.69,1.05)}),[raw])
   const routes=useMemo(()=>f&&[route(f,0),route(f,1)],[f])
-  const {me,current:d}=book
-  const {active,joint,flowers,shared,jointBud,portions}=growth
+  const {me,active,joint,flowers,shared,buds,portions}=growth
   return <span ref={host} aria-hidden="true" className={'home-vines botany'+(me?' mirrored':'')}
     data-live={together} data-empty={!active.some(Boolean)} data-joined={joint}>
     {f&&<svg viewBox={(-f.w/2)+' 0 '+f.w+' 163'} className="w-vine" fill="none" strokeLinecap="round" strokeLinejoin="round">
@@ -276,7 +277,7 @@ export function HomeVines({book,together,growth}){
           <path transform={move(routes[side].root.pos(.52))} d="M0 -5Q0 -1 4 0Q0 .6 0 5Q-.6 1 -4 0Q-.5 -.6 0 -5" fill="#efc47d"/>
         </g>
         const portion=portions[side]
-        return <Side key={side} debut={book.debut[0]} {...{f,side,solo,shared,joint,portion,jointBud,flowersOnly,mask}} stems={routes[side]} soloBud={d.partial[side]>0}/>
+        return <Side key={side} debut={book.debut[0]} {...{f,side,solo,shared,joint,portion,flowersOnly,mask}} stems={routes[side]} soloBud={buds[side]} jointBud={buds[2]}/>
       })}</g>)}
       {tierOf[book.debut[0]?.k]===4 && joint &&
         <Convergence key={book.debut[0].at} routes={routes}/>}
