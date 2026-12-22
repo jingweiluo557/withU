@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test'
+import {createEmptyDay,initialDailyRecords} from '../src/data/dailyMock.js'
 
 const button=(page,name)=>page.getByRole('button',{name,exact:true})
 const click=(page,name)=>button(page,name).click()
@@ -206,6 +207,47 @@ test('sun and moon only preview the other light for five seconds and leave the g
   await click(page,'恢复当前昼夜')
   await expect(book).toHaveAttribute('data-time','night')
   expect((await field.innerHTML())===before).toBe(true)
+})
+
+test('midnight resets the home vines while the garden keeps unfinished growth',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'})
+  const at=(day,m)=>Date.parse('2026-12-'+day+'T06:00:00+08:00')+60000*m
+  const yesterday=createEmptyDay(),today=createEmptyDay()
+  // Yesterday left 10 and 15 solo minutes and 20 shared minutes in the garden.
+  yesterday.study.sessions=[{id:'a',ranges:[[at(15,0),at(15,30)]]}]
+  yesterday.study.partnerSessions=[{id:'b',ranges:[[at(15,10),at(15,45)]]}]
+  const days={'2026-12-15':yesterday,'2026-12-16':today}
+  async function show(){
+    await page.evaluate(data=>localStorage.setItem('with-u.daily.v1',JSON.stringify(data)),{...initialDailyRecords,days})
+    await page.reload()
+  }
+  await page.goto('/')
+  await show()
+  const vines=page.locator('.home-vines')
+  await expect(vines.locator('.silk-link')).toHaveCount(2)
+  await page.clock.fastForward(14*3600000+10000)
+  await expect(vines).toHaveAttribute('data-empty','true')
+  await expect(vines.locator('.joining, .bud-stage')).toHaveCount(0)
+  await expect(page.locator('.days-pill .pill-heart')).toBeVisible()
+  await expect(page.locator('.day-flourish .inner-climb')).toHaveCount(0)
+
+  await page.clock.setFixedTime(new Date(at(16,120)))
+  today.study.sessions=[{id:'c',ranges:[[at(16,0),at(16,12)]]}]
+  await show()
+  await expect(vines.locator('.joining')).toHaveCount(1)
+  await expect(vines.locator('.silk-link')).toHaveCount(0)
+  const offset=await vines.locator('.silk-climb .vine-path').getAttribute('stroke-dashoffset')
+  expect(Number(offset)).toBeCloseTo(.396)
+  today.study.partnerSessions=[{id:'d',ranges:[[at(16,12),at(16,20)]]}]
+  await show()
+  await expect(vines.locator('.joining')).toHaveCount(2)
+  await expect(vines.locator('.silk-link')).toHaveCount(0)
+  // Only the ten minutes overlapping today complete yesterday's shared bud.
+  today.study.partnerSessions[0].ranges=[[at(16,2),at(16,20)]]
+  await show()
+  await expect(vines.locator('.silk-link')).toHaveCount(2)
+  await expect(vines.locator('.twig')).toHaveCount(1)
+  await expect(page.locator('.home-bloom')).toContainText('今天 1 朵')
 })
 
 test('only overlap joins the vines, separate sessions keep their own roses',async({page})=>{

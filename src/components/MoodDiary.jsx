@@ -32,7 +32,7 @@ export function MoodDiary({ initialView = 'calendar', onBack, onWrite, notify })
   const [month, setMonth] = useState(room.cloud?new Date():new Date(2026, 11, 1))
   const [author, setAuthor] = useState('all')
   const [day, setDay] = useState(null)
-  const [selectedId, setSelectedId] = useState('seed-9')
+  const [selectedId, setSelectedId] = useState(null)
   const [sheet, setSheet] = useState(null)
   const filtered = filterEntries(entries, month, author, day)
   useEffect(()=>{
@@ -63,8 +63,14 @@ export function MoodDiary({ initialView = 'calendar', onBack, onWrite, notify })
   const recordDays = new Set(monthly.map((entry) => entry.date)).size
   const todays = entries.find((entry) => entry.author === 'me' && entry.date === dateKey(new Date()))
   const currentEntry = sheet?.id ? entries.find((entry) => entry.id === sheet.id) : null
-  const moveMonth = (step) => { setMonth(new Date(month.getFullYear(), month.getMonth() + step, 1)); setDay(null) }
-  const write = (key = dateKey(new Date()), edit = false) => { setSheet(null); onWrite(key, edit) }
+  const clearSelection = () => { setDay(null); setSelectedId(null) }
+  const moveMonth = (step) => { setMonth(new Date(month.getFullYear(), month.getMonth() + step, 1)); clearSelection() }
+  const write = (key, edit = false) => { setSheet(null); onWrite(key, edit) }
+  const writeFromView = () => {
+    // A tapped card selects its date, never the author of the new entry.
+    const selectedDay = day ?? filtered.find(entry => entry.id === selectedId)?.date
+    write(selectedDay ?? dateKey(new Date()), Boolean(selectedDay))
+  }
   const selectDay = (key) => {
     if (key > dateKey(new Date())) { notify('未来的小美好，等那天再来收藏吧 ♡'); return }
     const records = entries.filter((entry) => entry.date === key)
@@ -73,14 +79,14 @@ export function MoodDiary({ initialView = 'calendar', onBack, onWrite, notify })
   return <div className="diary-page page-enter">
     <header className="inner-header"><button className="icon-button" onClick={onBack} aria-label="返回首页"><ArrowLeft size={20}/></button><div><h1>心情日记<span>♡</span></h1></div><button className="icon-button filter-icon" onClick={() => setSheet({ type: 'filter' })} aria-label="筛选日记"><SlidersHorizontal size={18}/>{author !== 'all' && <i/>}</button></header>
     <section className="diary-intro"><span className="handwritten">our days, in every shade</span><h2>小小心情，<br/>也是大大的我们。</h2><div className="diary-intro-moods"><MoodFace mood="excited" size={54}/><MoodFace mood="happy" variant="ginger" size={62}/><MoodFace mood="calm" size={46}/></div></section>
-    <div className="diary-toolbar"><div className="view-switch" role="group" aria-label="日记视图"><button className={view === 'calendar' ? 'active' : ''} aria-pressed={view === 'calendar'} onClick={() => { setView('calendar'); setDay(null) }}><CalendarDays size={14}/>心情日历</button><button className={view === 'list' ? 'active' : ''} aria-pressed={view === 'list'} onClick={() => { setView('list'); setDay(null) }}><List size={15}/>日记列表</button></div><button className="toolbar-write" onClick={() => write()}><PenLine size={15}/>写日记</button></div>
+    <div className="diary-toolbar"><div className="view-switch" role="group" aria-label="日记视图"><button className={view === 'calendar' ? 'active' : ''} aria-pressed={view === 'calendar'} onClick={() => { setView('calendar'); clearSelection() }}><CalendarDays size={14}/>心情日历</button><button className={view === 'list' ? 'active' : ''} aria-pressed={view === 'list'} onClick={() => { setView('list'); clearSelection() }}><List size={15}/>日记列表</button></div><button className="toolbar-write" onClick={writeFromView}><PenLine size={15}/>写日记</button></div>
     <section className={`diary-content ${view === 'calendar' ? 'calendar-content' : 'list-content'}`}>
       <div className="month-toolbar"><div className="month-navigation"><button className="month-arrow" aria-label="上个月" onClick={() => moveMonth(-1)}><ChevronLeft size={17}/></button><button className="month-title" onClick={() => setSheet({ type: 'month' })}>{monthLabel(month)}<ChevronDown size={13}/></button><button className="month-arrow" aria-label="下个月" onClick={() => moveMonth(1)}><ChevronRight size={17}/></button></div><button className="author-filter" onClick={() => setSheet({ type: 'filter' })}>{FILTERS.find((item) => item.id === author).label}<ChevronRight size={13}/></button></div>
-      {view === 'calendar' ? <><div className="calendar-legend"><span><i className="legend-dot me"/>上方是我</span><span><i className="legend-dot partner"/>下方是{PEOPLE.partner.label}</span><small>点击日期，看看那天</small></div><CalendarGrid month={month} entries={entries} author={author} onDay={selectDay}/><div className="calendar-summary"><Heart size={14}/><span>这个月，我们一起收藏了 <b>{recordDays}</b> 天的心情。</span></div></> : <>{day && <div className="day-filter"><span>只看 {dayLabel(day)} 的小记</span><button aria-label="清除日期筛选" onClick={() => setDay(null)}><X size={14}/></button></div>}<DiaryList entries={filtered} selectedId={selectedId} onSelect={setSelectedId} onComment={(id) => setSheet({ type: 'comments', id })} onMore={(id) => setSheet({ type: 'more', id })} onWrite={() => write()}/></>}
+      {view === 'calendar' ? <><div className="calendar-legend"><span><i className="legend-dot me"/>上方是我</span><span><i className="legend-dot partner"/>下方是{PEOPLE.partner.label}</span><small>点击日期，看看那天</small></div><CalendarGrid month={month} entries={entries} author={author} onDay={selectDay}/><div className="calendar-summary"><Heart size={14}/><span>这个月，我们一起收藏了 <b>{recordDays}</b> 天的心情。</span></div></> : <>{day && <div className="day-filter"><span>只看 {dayLabel(day)} 的小记</span><button aria-label="清除日期筛选" onClick={clearSelection}><X size={14}/></button></div>}<DiaryList entries={filtered} selectedId={selectedId ?? 'seed-9'} onSelect={setSelectedId} onComment={(id) => setSheet({ type: 'comments', id })} onMore={(id) => setSheet({ type: 'more', id })} onWrite={writeFromView}/></>}
     </section>
     {view === 'calendar' && <div className="diary-writing-prompt"><div className="pencil-illustration">✎<span>✧</span></div><div><h3>{todays ? '今天的心情，已经好好收藏' : '你今天还没写日记呢！'}</h3></div><button onClick={() => write(dateKey(new Date()), !!todays)}>{todays ? '再看看' : '写日记'}<ChevronRight size={13}/></button></div>}
-    {sheet?.type === 'filter' && <Sheet title="想看看谁的心情？" onClose={() => setSheet(null)} className="filter-sheet"><div className="filter-options">{FILTERS.map((item) => <button key={item.id} onClick={() => { setAuthor(item.id); setSheet(null) }} className={author === item.id ? 'selected' : ''}><span>{item.id === 'all' ? <Heart size={21}/> : <CatAvatar variant={moodCatFor(PEOPLE, item.id)} size={33}/>}</span><div><b>{item.label}</b><small>{item.hint}</small></div>{author === item.id && <Check size={18}/>}</button>)}</div><button className="cancel-button" onClick={() => setSheet(null)}>取消</button></Sheet>}
-    {sheet?.type === 'month' && <MonthPicker month={month} onChange={(value) => { setMonth(value); setDay(null) }} onClose={() => setSheet(null)}/>}
+    {sheet?.type === 'filter' && <Sheet title="想看看谁的心情？" onClose={() => setSheet(null)} className="filter-sheet"><div className="filter-options">{FILTERS.map((item) => <button key={item.id} onClick={() => { setAuthor(item.id); setSelectedId(null); setSheet(null) }} className={author === item.id ? 'selected' : ''}><span>{item.id === 'all' ? <Heart size={21}/> : <CatAvatar variant={moodCatFor(PEOPLE, item.id)} size={33}/>}</span><div><b>{item.label}</b><small>{item.hint}</small></div>{author === item.id && <Check size={18}/>}</button>)}</div><button className="cancel-button" onClick={() => setSheet(null)}>取消</button></Sheet>}
+    {sheet?.type === 'month' && <MonthPicker month={month} onChange={(value) => { setMonth(value); clearSelection() }} onClose={() => setSheet(null)}/>}
     {sheet?.type === 'comments' && currentEntry && <Comments entry={currentEntry} onClose={() => setSheet(null)}/>}
     {sheet?.type === 'more' && currentEntry && <Sheet title="这一页小回忆" subtitle={dayLabel(currentEntry.date)} onClose={() => setSheet(null)}><button className="action-row" onClick={() => write(currentEntry.date, true)}><PenLine size={19}/>编辑日记<ChevronRight size={16}/></button><button className="action-row danger" onClick={() => setSheet({ type: 'delete', id: currentEntry.id })}><Trash2 size={19}/>删除日记<ChevronRight size={16}/></button><button className="cancel-button" onClick={() => setSheet(null)}>取消</button></Sheet>}
     {sheet?.type === 'delete' && currentEntry && <Sheet title="要和这份记录说再见吗？" subtitle="删除后无法找回，可以先把心事留在这里。" onClose={() => setSheet(null)}><p className="delete-preview">{currentEntry.text}</p><button className="primary-button danger-button" onClick={async () => { if(await deleteEntry(currentEntry.id)===false)return; setSheet(null); notify('这篇日记已删除') }}>确认删除</button><button className="cancel-button" onClick={() => setSheet(null)}>再留一会儿</button></Sheet>}

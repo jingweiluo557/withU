@@ -23,15 +23,16 @@ export function DiaryComposer({ date, onClose, onSaved, edit = false }) {
   const [error, setError] = useState('')
   if (!mood) return <MoodPicker date={date} variant={variant} onSelect={setMood} onClose={onClose}/>
   const info = moodById(mood)
+  const when = date === dateKey(new Date()) ? '今天' : '那天'
   const save = async (event) => {
     event.preventDefault()
-    if (!text.trim()) { setError('写下一点今天的小事，再把它收藏起来吧。'); return }
+    if (!text.trim()) { setError(`写下一点${when}的小事，再把它收藏起来吧。`); return }
     if(await saveEntry({ date, mood, text: text.trim() })===false) return
     onSaved()
   }
-  return <Sheet title={existing ? '再添一点，今天的回忆' : '写下这一刻的小心事'} subtitle={`${dayLabel(date)} · 只属于我们的小世界`} onClose={onClose} className="composer-sheet">
+  return <Sheet title={existing ? `再添一点，${when}的回忆` : '写下这一刻的小心事'} subtitle={`${dayLabel(date)} · 只属于我们的小世界`} onClose={onClose} className="composer-sheet">
     <form onSubmit={save}>
-      <button type="button" className="selected-mood" onClick={() => setMood(null)}><MoodFace mood={mood} variant={variant} size={57}/><span><b>今天有一点{info.label}</b><small>{info.note}</small></span><ChevronRight size={17}/></button>
+      <button type="button" className="selected-mood" onClick={() => setMood(null)}><MoodFace mood={mood} variant={variant} size={57}/><span><b>{when}有一点{info.label}</b><small>{info.note.replace('今天', when)}</small></span><ChevronRight size={17}/></button>
       <label className="sr-only" htmlFor="diary-text">日记内容</label><textarea id="diary-text" value={text} onChange={(event) => { setText(event.target.value); setError('') }} placeholder={'发生了什么想和 TA 分享的小事？\n一顿好吃的饭、一朵好看的云，或者只是想你了……'} rows={7} maxLength={1200}/>
       <div className="composer-meta"><span><Heart size={12}/> 分享给最特别的那个人</span><span>{text.length} / 1200</span></div>
       {error && <p className="form-error" role="alert">{error}</p>}
