@@ -1,12 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {gardenBook,gardenFor,dayIndex,gardenClock} from '../src/lib/garden.js'
-import {gardenRules,TIERS,tierOf,nextNew,chooseKind,collectionReplay,TRIAL_AT,EXPANSION_AT} from '../src/lib/gardenRarity.js'
+import {gardenRules,TIERS,tierOf,nextNew,chooseKind,collectionReplay,PREVIEW_AT} from '../src/lib/gardenRarity.js'
 import {ATLAS_BATCH_SHAPES,kindShape,flowerHead,jointKinds} from '../src/lib/flowerAtlas.js'
 import {weeklyLetters} from '../src/lib/weeklyLetter.js'
 import {createDb,rpc,alice,bob} from './cloud-db.js'
 import {project} from '../src/adapters/model.js'
 
+const EXPANSION_AT=Date.parse('2026-12-28T00:00:00+08:00')
+const TRIAL_AT=Date.parse('2026-12-29T00:00:00+08:00')
 const rules={spaceId:'local',startAt:TRIAL_AT}
 const half=1800000,day=86400000
 const pair=(start,n)=>[0,1].map(side=>[side,start,start+half*n])
@@ -22,11 +24,22 @@ test('72 unique stable ids, eight families, staggered bell and final petal heads
   for(const k of all.slice(8))assert.match(flowerHead(k),k<16?/data-bell=.*data-delay=/:/matrix\(.*data-fx=.*--phase:/)
 })
 
-test('test gate is independent of expansion, including the two legacy sequences and Beijing midnight',()=>{
-  assert.equal(gardenRules({cloud:false},{DEV:false}).startAt,null)
-  assert.equal(gardenRules({cloud:true},{DEV:true,VITE_IS_TEST_ENV:'true',VITE_SUPABASE_URL:'https://other.invalid'}).startAt,null)
-  assert.equal(gardenRules({cloud:false},{DEV:true}).startAt,TRIAL_AT)
-  assert.equal(collectionReplay({...rules,startAt:EXPANSION_AT-1},TRIAL_AT).state.enabled,false)
+test('the release preserves a partial joint bloom and draws at the cutoff even before Dec 28',()=>{
+  const cfg=gardenRules({cloud:true,space:{id:'ours'}})
+  assert.equal(cfg.spaceId,'ours')
+  assert.equal(cfg.startAt,PREVIEW_AT)
+  const start=cfg.startAt-2*half
+  const past=gardenBook(pair(start,1.5),cfg.startAt-1,undefined,cfg)
+  assert.equal(past.collection.enabled,false)
+  const after=gardenBook(pair(start,72),cfg.startAt+70*half,undefined,cfg)
+  assert.equal(after.collection.ordinal,71)
+  assert.deepEqual(after.current.records[0],past.current.records[0])
+  assert.equal(after.current.records[1].at,cfg.startAt)
+  assert.ok(after.current.records.slice(1).some(r=>r.k>=8))
+  assert.equal(collectionReplay({...cfg,startAt:null},TRIAL_AT).state.enabled,false)
+})
+
+test('a later release replays both legacy sequences across Beijing midnight',()=>{
   assert.equal(collectionReplay({...rules,spaceId:null},TRIAL_AT).state.enabled,false)
   assert.equal(gardenClock(TRIAL_AT-1),'23:59')
   assert.equal(gardenClock(TRIAL_AT),'00:00')

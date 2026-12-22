@@ -61,27 +61,31 @@ function Art({html,cls}){
 }
 
 
-export function GardenEntry({book,together}){
+export function GardenEntry({book,together,selected}){
   const {current:d,today,letters}=book
   const t=stats(d,today)
   const active=book.active.map((s,i)=>s && s!=='已暂停' ? i : -1).find(i=>i>=0)
   const [details,show]=useState(false)
   const {debut}=book
-  const last=debut[0]??d.records.findLast(r=>r.day===today && r.type===2)
+  const first=selected && debut.some(b=>b.at===selected.at)
   return <div className="home-bloom">
-    {last && <>
-      {debut.length?<button className="debut" onClick={()=>show(true)}>
-        一起种出了{tone[last.k]} <b>初见{debut.length>1?' · '+debut.length+' 种':''} ›</b>
-      </button>:<span>一起种出了{tone[last.k]}</span>}
-      <i>{debut.length && firstVerse[last.k] || words[last.k]}</i>
+    {selected && <>
+      <div className="bloom-title" aria-live="polite">
+        <Art html={artIcon(selected.k,23)}/>
+        <span>一起种出了{tone[selected.k]}</span>
+      </div>
+      <i>{first && firstVerse[selected.k] || words[selected.k]}</i>
+      {!!debut.length && <button className="debut" onClick={()=>show(true)}>
+        <b>初见{debut.length>1?' · '+debut.length+' 种':' · '+tone[debut[0].k]} ›</b>
+      </button>}
     </>}
     {details && debut.length>0 && <Sheet title="初见 · 一起种出的花" onClose={()=>show(false)}>
       {debut.map(({k})=><div className="debut-row" key={k}>
         <Art html={artIcon(k,54)}/><div>{tone[k]} · {TIERS[tierOf[k]].name}<p>{firstVerse[k]||words[k]}</p></div>
       </div>)}
     </Sheet>}
-    {together && !last && <span>一起发芽啦</span>}
-    {together && !last && <small>再一起专注 {Math.ceil((1800000-d.partial[2])/60000)} 分钟开花</small>}
+    {together && !selected && <span>一起发芽啦</span>}
+    {together && !selected && <small>再一起专注 {Math.ceil((1800000-d.partial[2])/60000)} 分钟开花</small>}
     {t.total || t.minutes[2] ? <small>
       {t.total>0 && <span>今天 {t.total} 朵</span>}
       {t.total>0 && t.minutes[2]>0 && ' · '}

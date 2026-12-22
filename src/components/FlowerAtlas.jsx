@@ -39,7 +39,7 @@ function Collection({book,onClose}){
       {new Date(day*86400000).getUTCFullYear()} 年 {stamp(day)} · {jointComplete && complete?'合种和整本图鉴一起集齐了':complete?'72 种花，整本图鉴集齐了':'合种的 70 种花都开过了'}
     </p>)}
     {c.shared<70 && <h3>合种还差 {70-c.shared} 种{bound?bound===1?'，下一朵就会遇见新花':'，最多再开 '+bound+' 朵就会遇见新花':''}</h3>}
-    <p>每共同专注 30 分钟开一朵。独自专注的时间分开攒，每 30 分钟开一朵专属玫瑰。</p>
+    <p>共同专注每满 30 分钟开一朵，同一花期里没攒满的时间会留到明天。独自专注的时间分开攒，每 30 分钟开一朵专属玫瑰。</p>
     {TIERS.slice(1).map((t,i)=><div key={t.name} className="collection-tier">
       <Tier k={t.kinds[0]}/><span>{c.enabled?'整档 '+t.weight+'%':''}</span>
       {t.kinds.filter(k=>c.seen.has(k)).length} / {t.kinds.length} 种
@@ -47,7 +47,7 @@ function Collection({book,onClose}){
     {c.enabled?<><p>先按整档概率选档，同档优先开新花。珍藏未齐时，连续 29 朵没有珍藏，下一朵必开新珍藏。</p>
       <p>连续 4 朵重复后，下一朵必开新花。启用后累计重复 30 朵，每朵都会是新花，直到合种集齐。换月和换花期都不会重置进度。</p>
       <p>从零最多 100 朵集齐合种花。集齐后按原概率继续开花。</p></>:
-      <p>{book.today<ATLAS_SWITCH_DAY?'现在轮流开出 6 种合种花，2026 年 12 月 28 日起扩至 70 种。':'目前 70 种合种花按固定顺序轮流开放。'}</p>}
+      <p>此时按固定顺序轮流开出 {book.today<ATLAS_SWITCH_DAY?6:70} 种合种花。</p>}
     {TIERS[0].kinds.filter(k=>!c.seen.has(k)).map(k=><p key={k}>{kindName(k)}等{book.names[k]}独自专注满 30 分钟。</p>)}
   </Sheet>
 }
@@ -218,7 +218,7 @@ export function FlowerAtlas({book,onBack}){
           <h3 className="atlas-detail-name">{kindName(selected)}</h3>
           <p className="atlas-verse">{kindVerse(selected)}</p>
           <p className="atlas-method">{selected<2?names[selected]+'独自专注满 30 分钟获得':
-            selected>=8 && book.today<ATLAS_SWITCH_DAY?'12 月 28 日起，共同专注满 30 分钟有机会遇见':'共同专注满 30 分钟有机会遇见'}</p>
+            selected>=8 && !book.collection.enabled && book.today<ATLAS_SWITCH_DAY?'尚未加入当时的合种花种类':'共同专注满 30 分钟有机会遇见'}</p>
           {locked?<p className="atlas-unmet">还没遇见这一朵。花语先留着，等它开。</p>:<>
             <button type="button" className="atlas-replay" onClick={()=>setReplay(n=>n+1)}>再看一次花开</button>
             <dl className="atlas-facts">

@@ -16,8 +16,7 @@ export const NEW_FLOWER_COUNT = 64
 export const KIND_COUNT = LEGACY_KIND_COUNT + NEW_FLOWER_COUNT
 export const JOINT_POOL = LEGACY_JOINT_COUNT + NEW_FLOWER_COUNT
 
-// Trial switch day for the enlarged shared pool. Local calendar, same day-index
-// space as garden.js dayIndex. Codex must review before this goes live.
+// Only for replaying the legacy rotation before the first rarity release.
 export const ATLAS_SWITCH_DAY = Date.UTC(2026, 11, 28) / DAY
 
 // The original eight names and verses are preserved verbatim.

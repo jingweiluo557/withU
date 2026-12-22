@@ -1,8 +1,6 @@
 // Pure compatibility helpers for the enlarged shared flower pool.
 // No side effects, no randomness, no Date.now / ownerFirst / view dependence.
-// All constants come from flowerAtlas.js (the single source of truth); in
-// particular ATLAS_SWITCH_DAY is a trial value and Codex must review it before
-// this goes live (see ATLAS_COMPAT_NOTES.md).
+// The rotation applies to historical blooms. collectionReplay settles newer ones.
 import {ATLAS_SWITCH_DAY, JOINT_POOL, LEGACY_JOINT_COUNT, LEGACY_KIND_COUNT, KIND_COUNT} from './flowerAtlas.js'
 
 // Used by jointKind only: a bad argument there is an integration error and

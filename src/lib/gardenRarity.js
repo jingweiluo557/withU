@@ -1,15 +1,13 @@
-import {ATLAS_SWITCH_DAY,DAY,JOINT_POOL,KIND_COUNT} from './flowerAtlas.js'
+import {JOINT_POOL,KIND_COUNT} from './flowerAtlas.js'
 
 // All garden dates follow the couple's shared calendar (UTC+8), including abroad.
 export const GARDEN_OFFSET=8*3600000
-export const EXPANSION_AT=ATLAS_SWITCH_DAY*DAY-GARDEN_OFFSET
-// Separate from the fixed rotation expansion. A release needs its own agreed instant.
-export const RELEASE_AT=null
-export const TRIAL_AT=Date.parse('2026-12-29T00:00:00+08:00')
-export function gardenRules(space,env=import.meta.env){
-  const trial=env?.DEV && (!space.cloud || (env.VITE_IS_TEST_ENV==='true' &&
-    env.VITE_SUPABASE_URL==='https://iwfxgceqlqkquqiiohry.supabase.co'))
-  return {spaceId:space.cloud?space.space?.id:'local',startAt:trial?TRIAL_AT:RELEASE_AT}
+// Local previews before the first commit use a reproducible fixture boundary.
+// Pages builds require the mainline timestamp, never Date.now() or build time.
+export const PREVIEW_AT=Date.parse('2026-12-22T15:00:00+08:00')
+const releaseAt=typeof __GARDEN_RELEASE__==='number'?__GARDEN_RELEASE__:PREVIEW_AT
+export function gardenRules(space){
+  return {spaceId:space.cloud?space.space?.id:'local',startAt:releaseAt}
 }
 
 // v1 order is part of the shared draw protocol. Keep k stable regardless of UI sorting.
@@ -61,12 +59,12 @@ export function chooseKind({seen,shared,dry,repeats,streak},rankRoll,kindRoll){
 // A ledger exists only for this replay. Feed it actual blooms in timeline order,
 // never snapshots, budding minutes or render events. Legacy blooms seed ownership only.
 export function collectionReplay({spaceId,startAt}={},now){
-  const enabled=!!spaceId && Number.isSafeInteger(startAt) && startAt>=EXPANSION_AT && now>=startAt
+  const enabled=!!spaceId && Number.isSafeInteger(startAt) && startAt>0 && now>=startAt
   const seen=new Set()
   const state={enabled,seen,shared:0,ordinal:0,streak:0,repeats:0,dry:0,milestones:[],firsts:[]}
   function settle(record){
     const together=record.type===2
-    const draw=enabled && together && record.at>=startAt && record.day>=ATLAS_SWITCH_DAY
+    const draw=enabled && together && record.at>=startAt
     if(draw){
       const n=++state.ordinal
       record.k=chooseKind(state,sample(spaceId,n,'tier'),sample(spaceId,n,'kind'))
