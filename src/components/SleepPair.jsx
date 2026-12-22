@@ -245,10 +245,15 @@ export function SleepPair({children,book}) {
     setUndo(null)
   }
   const growth=vineGrowth(book,together,[!!growing(mine),!!quiet])
+  // A manual choice survives timer ticks, until a new joint flower opens.
+  const [choice,choose]=useState(null)
+  const latest=growth.flowers.findLast(b=>b.type===2)
+  const selected=latest && (choice?.latest===latest.at && growth.shared.find(b=>b.at===choice.at) || latest)
+  const pick=at=>choose({at,latest:latest.at})
   const show=night=>{setMessage('');setUndo(null);open(night)}
   return <>
     <div className={'couple-row sleep-pair'+(me.asleep?' left-night':'')+(partner.asleep?' right-night':'')}>
-      <HomeVines book={book} together={together} growth={growth}/>
+      <HomeVines book={book} together={together} growth={growth} selected={selected} pick={pick}/>
       <Member owner="me" state={me} open={show} punch={punch} busy={saving} activity={mine}/>
       <div className="home-heart">
         <div className={'days-pill'+(together?' growing':'')}>
@@ -257,7 +262,7 @@ export function SleepPair({children,book}) {
           <span>在一起已经</span><div><strong>{days}</strong><span>天</span></div>
           <Heart className="pill-heart" size={12} fill="currentColor"/>
         </div>
-        <GardenEntry book={book} together={together}/>
+        <GardenEntry book={book} together={together} selected={selected}/>
       </div>
       <Member owner="partner" state={partner} open={show} activity={theirs}/>
     </div>

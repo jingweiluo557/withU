@@ -1,5 +1,6 @@
 import {useId,useLayoutEffect,useMemo,useRef,useState} from 'react'
-import {kindBatch} from '../lib/flowerAtlas.js'
+import {kindBatch,kindName} from '../lib/flowerAtlas.js'
+import {gardenClock} from '../lib/garden.js'
 import {tierOf} from '../lib/gardenRarity.js'
 import {Blossom,Pollen} from './Blossom.jsx'
 import {arrival,atTime,Brush,clamp,curve,feeler,fork,heading,Ink,Leaf,LeafRun,move,normal,polar,pt,shift,xy} from './VineBrush.jsx'
@@ -75,7 +76,7 @@ const roseSlots=[
 ]
 const commonSlots=[
   [0,.465,5,12,4,.52],
-  [0,.19,3,-31,-11,.45],
+  [0,.19,4,73,-4,.45],
   [1,.16,0,0,10,.46],
   [0,.344,0,0,-12,.455],
   [1,.31,0,0,10,.45],
@@ -83,7 +84,7 @@ const commonSlots=[
   [1,.835,0,0,12,.456],
   [1,.447,3.7,-160,-14,.418]
 ]
-function Sprig({path,slot,side,when,scale,n,kind,open=true,shared,fresh=false}){
+function Sprig({path,slot,side,when,scale,n,kind,open=true,shared,fresh=false,bloom,selected,pick}){
   const [,raw,distance,bearing,rotation,z]=slot
   const t=raw+(side&&!shared?(n%2?-.024:.028):0)
   const angle=rotation+(side&&!shared?Math.sin(n+1)*7:0)
@@ -113,13 +114,22 @@ function Sprig({path,slot,side,when,scale,n,kind,open=true,shared,fresh=false}){
             <g className={open?'bud-hide':''} style={{'--opening':openTime+'ms'}}><Bud kind={kind}/></g>
           </g>
           {open&&<g key={kind} className="unfurl twig" data-latest={fresh||undefined} data-vine-bloom={kind} style={{'--opening':openTime+'ms'}}>
-            <Blossom kind={kind}/>
+            <g className="vine-head" data-selected={selected||undefined}>
+              <Blossom kind={kind}/>
+              {selected && <path className="vine-glint" d="M-13-20Q-12-15-8-14Q-12-13-13-8Q-14-13-18-14Q-14-15-13-20Z" fill="#edb64d" stroke="#fff4c6" strokeWidth="1"/>}
+            </g>
             {tierOf[kind]===2 && <Pollen/>}
             {fresh && tierOf[kind]===3 && <circle className="rare-glow" cy="-6" r="4.8" fill="#ffe8a8"/>}
           </g>}
         </g>
       </g>
     </g>
+    {bloom && <circle className="bloom-hit" cx={target.x} cy={target.y-size*9} r="12"
+      role="button" tabIndex={0} aria-pressed={selected}
+      aria-label={gardenClock(bloom.at)+' 开的'+kindName(kind)}
+      onClick={()=>pick(bloom.at)} onKeyDown={e=>{
+        if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(bloom.at)}
+      }}/>}
     </g>
     </g>
   </g>
@@ -140,7 +150,7 @@ function Runner({root,down,side}){
       n={3} delay={delay+arrival(.365)*twig.ms+55}/>
   </g>
 }
-function Side({f,side,solo,shared,portion,joint,stems,soloBud,jointBud,flowersOnly,mask,debut}){
+function Side({f,side,solo,shared,portion,joint,stems,soloBud,jointBud,flowersOnly,mask,debut,selected,pick}){
   const previous=useRef({portion:0,joint:false})
   const before=previous.current
   const s=f.scale
@@ -186,6 +196,7 @@ function Side({f,side,solo,shared,portion,joint,stems,soloBud,jointBud,flowersOn
       const bloom=shared[n]
       if(slot[0]!==side || (!bloom && !(n===shared.length && jointBud)))return null
       return <Sprig shared fresh={!!debut && debut.at===bloom?.at} key={'joint'+n}
+        bloom={bloom} selected={!!bloom && bloom===selected} pick={pick}
         path={link} slot={slot} side={side} kind={bloom?.k} n={n}
         open={!!bloom} when={t=>when('link',t)} scale={s}/>
     })}
@@ -252,16 +263,16 @@ export function OpenFrame({growth}){
     <g transform="translate(160 0) scale(-1 1)"><FrameArm portion={growth.portions[1-growth.me]} side={1}/></g>
   </svg>
 }
-export function HomeVines({book,together,growth}){
+export function HomeVines({book,together,growth,selected,pick}){
   const host=useRef(null)
   const raw=useFrame(host)
   const mask=useId().replaceAll(':','')+'-trellis'
   const f=useMemo(()=>raw&&({...raw,w:raw.width,scale:clamp((raw.width-10)/375,.69,1.05)}),[raw])
   const routes=useMemo(()=>f&&[route(f,0),route(f,1)],[f])
   const {me,active,joint,flowers,shared,buds,portions}=growth
-  return <span ref={host} aria-hidden="true" className={'home-vines botany'+(me?' mirrored':'')}
+  return <span ref={host} aria-hidden={!shared.length} className={'home-vines botany'+(me?' mirrored':'')}
     data-live={together} data-empty={!active.some(Boolean)} data-joined={joint}>
-    {f&&<svg viewBox={(-f.w/2)+' 0 '+f.w+' 163'} className="w-vine" fill="none" strokeLinecap="round" strokeLinejoin="round">
+    {f&&<svg role="group" aria-label="今天一起种的花" viewBox={(-f.w/2)+' 0 '+f.w+' 163'} className="w-vine" fill="none" strokeLinecap="round" strokeLinejoin="round">
       <defs>
         <mask id={mask} maskUnits="userSpaceOnUse" x={-f.w/2} y="0" width={f.w} height="163">
           <rect x={-f.w/2} width={f.w} height="163" fill="white"/>
@@ -277,7 +288,7 @@ export function HomeVines({book,together,growth}){
           <path transform={move(routes[side].root.pos(.52))} d="M0 -5Q0 -1 4 0Q0 .6 0 5Q-.6 1 -4 0Q-.5 -.6 0 -5" fill="#efc47d"/>
         </g>
         const portion=portions[side]
-        return <Side key={side} debut={book.debut[0]} {...{f,side,solo,shared,joint,portion,flowersOnly,mask}} stems={routes[side]} soloBud={buds[side]} jointBud={buds[2]}/>
+        return <Side key={side} debut={book.debut[0]} {...{f,side,solo,shared,joint,portion,flowersOnly,mask,selected,pick}} stems={routes[side]} soloBud={buds[side]} jointBud={buds[2]}/>
       })}</g>)}
       {tierOf[book.debut[0]?.k]===4 && joint &&
         <Convergence key={book.debut[0].at} routes={routes}/>}

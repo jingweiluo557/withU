@@ -1,9 +1,10 @@
 import {test,expect} from '@playwright/test'
-import {TRIAL_AT,tierOf} from '../src/lib/gardenRarity.js'
+import {tierOf} from '../src/lib/gardenRarity.js'
 import {gardenBook} from '../src/lib/garden.js'
 import {KIND_NAMES,ATLAS_BATCH_SHAPES} from '../src/lib/flowerAtlas.js'
 
 const half=1800000,day=86400000
+const TRIAL_AT=Date.parse('2026-12-29T00:00:00+08:00')
 const start=TRIAL_AT+6*3600000
 const shot=(locator,name)=>locator.screenshot({path:'outputs/with-u/garden-'+name+'.png',animations:'disabled'})
 const button=(page,name)=>page.getByRole('button',{name,exact:true})
@@ -50,6 +51,63 @@ async function advance(page,at){
   await page.clock.setFixedTime(new Date(at+2000))
   await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')))
 }
+
+test('47 minutes plus carry: both flowers can be read without changing the garden',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'})
+  const m=60000,t=Date.parse('2026-12-22T10:30:00+08:00')
+  await seed(page,2,2)
+  await page.evaluate(({m,t,day})=>{
+    const key='with-u.daily.v1',data=JSON.parse(localStorage.getItem(key))
+    const make=(a,b,c,d)=>({...Object.values(data.days)[0],study:{
+      targetMin:180,partnerTargetMin:180,pomodoroCount:1,focusedMin:(b-a)/m,partnerFocusedMin:(d-c)/m,tasks:[],
+      sessions:[{id:'a',ranges:[[a,b]]}],partnerSessions:[{id:'b',ranges:[[c,d]]}]}})
+    const y=t-day
+    data.days={'2026-12-21':make(y,y+49*m,y,y+49*m),'2026-12-22':make(t,t+167*m,t+120*m,t+197*m)}
+    localStorage.setItem(key,JSON.stringify(data))
+  },{t,m,day})
+  await page.clock.setFixedTime(new Date(t+240*m))
+  await page.reload()
+  const title=page.locator('.bloom-title')
+  await expect(title).toContainText('一起种出了铃兰')
+  await expect(page.locator('.home-bloom')).toContainText('今天 7 朵 · 一起 47分钟')
+  await expect(page.locator('[data-vine-bloom="5"] [data-selected]')).toHaveCount(1)
+  const sizes=()=>page.locator('.vine-head .moving-head').evaluateAll(heads=>heads.map(head=>{
+    const {width,height}=head.getBoundingClientRect()
+    return [width,height]
+  }))
+  const initialSizes=await sizes()
+  await shot(page.locator('.sleep-pair'),'bell')
+  await page.getByRole('button',{name:/开的向日葵/}).click()
+  await expect(title).toContainText('一起种出了向日葵')
+  await expect(page.locator('.home-bloom i')).toHaveText('你在的方向，有光')
+  await expect(page.locator('[data-vine-bloom="4"] [data-selected]')).toHaveCount(1)
+  expect(await sizes()).toEqual(initialSizes)
+  await expect(page.locator('.bloom-hit[aria-pressed=true]')).toHaveCSS('outline-style','none')
+  await shot(page.locator('.sleep-pair'),'sunflower')
+  await advance(page,t+241*m)
+  await expect(title).toContainText('向日葵')
+  await page.setViewportSize({width:320,height:640})
+  await page.getByRole('button',{name:/开的铃兰/}).press('Enter')
+  await expect(page.locator('.home-bloom i')).toHaveText('幸福又来敲门了')
+  await expect(page.locator('.home-vines .twig')).toHaveCount(7)
+})
+
+test('each of eight joint blooms is tappable on a narrow phone, including mirrored vines',async({page})=>{
+  await page.setViewportSize({width:320,height:640})
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await seed(page,10,10)
+  const buttons=page.locator('.bloom-hit')
+  await expect(buttons).toHaveCount(8)
+  for(const mirror of [false,true]){
+    await page.locator('.home-vines').evaluate((el,m)=>el.classList.toggle('mirrored',m),mirror)
+    for(let i=0;i<8;i++){
+      const b=buttons.nth(i),label=await b.getAttribute('aria-label')
+      await b.click({timeout:2000})
+      await expect(b).toHaveAttribute('aria-pressed','true',{timeout:1000})
+      await expect(page.locator('.bloom-title')).toContainText(label.split('开的')[1])
+    }
+  }
+})
 
 test('at capacity latest flowers stay visible, both keepsakes, static album and eight replay motions',async({page})=>{
   test.setTimeout(90000)
@@ -174,7 +232,8 @@ test('all four treasures light up on first sight only, twins count as a single f
       await expect(page.locator('.debut')).toHaveCount(expected)
       if(k===7 && expected){
         await page.waitForFunction(()=>Number(document.querySelector('.trellis-glow')?.style.opacity)>.3)
-        await page.locator('.twig').evaluate(el=>Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished.then(()=>true))))
+        await page.locator('.twig').evaluate(el=>Promise.all(el.getAnimations({subtree:true})
+          .filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished)))
         await shot(page.locator('.sleep-pair'),'twin')
       }
     }

@@ -3,8 +3,16 @@
 .sleep-pair .days-pill>span{white-space:nowrap}
 .sleep-pair .home-vines[data-empty="true"]~.home-heart{grid-template-rows:116px auto}
 .sleep-pair .home-bloom{position:relative;width:max-content;max-width:min(88vw,355px)}
+.home-bloom .bloom-title{display:flex;align-items:center;gap:2px}
+.bloom-title svg{display:block;height:23px}
+.home-vines .bloom-hit{pointer-events:all;cursor:pointer;fill:transparent;touch-action:manipulation;outline:none;-webkit-tap-highlight-color:transparent}
+.home-vines .bloom-hit:focus-visible{stroke:#99662c;stroke-width:1.5;stroke-dasharray:3 3}
+.home-vines .vine-head[data-selected]{filter:drop-shadow(0 0 3px #ffcd68b0)}
 .home-vines .bud-hide,.home-vines .mote,.home-vines .rare-glow{opacity:0}
 @media(prefers-reduced-motion:no-preference){
+  .home-vines .vine-glint{animation:silk-luster 2.7s ease-in-out infinite;transform-origin:-13px -14px}
+  .home-vines .vine-head[data-selected] .moving-head{transform-origin:0 3px;animation:vine-sway 3.7s ease-in-out infinite}
+  @keyframes vine-sway{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
   .sleep-pair .trellis-star{animation:silk-luster 5.5s ease-in-out infinite}
   .sleep-pair .day-flourish>g+g .trellis-star{animation-delay:-2.2s}
   @keyframes silk-luster{0%,58%,100%{transform:scale(.85);opacity:.71}76%{transform:scale(1.09);opacity:1}}
