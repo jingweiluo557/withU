@@ -7,14 +7,15 @@ const send = (page, data) => page.evaluate(value =>
 
 test('open-notice routes to the question, home and rejects invalid ids',async({page})=>{
   await page.goto('/')
+  const home=page.url()
   await send(page,{type:'open-notice',kind:'question',questionId:'42'})
   await expect(page).toHaveURL(/\/qa\/42$/)
   await send(page,{type:'open-notice',kind:'miss',questionId:null})
-  await expect(page).toHaveURL(/5183\/$/)
+  await expect(page).toHaveURL(home)
   await send(page,{type:'open-notice',kind:'question',questionId:'../../admin'})
-  await expect(page).toHaveURL(/5183\/$/)
+  await expect(page).toHaveURL(home)
   await send(page,{type:'open-notice',kind:'question'})
-  await expect(page).toHaveURL(/5183\/$/)
+  await expect(page).toHaveURL(home)
   await send(page,{type:'open-notice',kind:'question',questionId:'7'})
   await expect(page).toHaveURL(/\/qa\/7$/)
   await send(page,{type:'open-timer'})

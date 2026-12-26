@@ -1,11 +1,14 @@
+import {createContext,useContext} from 'react'
 import { useSpace, Avatar } from '../../context/SpaceContext.jsx'
 import { ArrowLeft, ChevronLeft, ChevronRight, Heart, MessageSquare, MoreHorizontal, Plus } from 'lucide-react'
 import { CatAvatar } from '../Illustrations.jsx'
 import { PEOPLE, dateKey, parseDate } from '../../lib/diary.js'
 import { shiftDate } from '../../lib/daily.js'
 
+export const QuickEntry=createContext(null)
 export function DailyHeader({ title = '每日记录', onBack, onFeedback, action, onMore }) {
-  return <header className="dr-header"><button className="icon-button" onClick={onBack} aria-label={title === '每日记录' ? '返回首页' : '返回每日记录'}><ArrowLeft size={19}/></button><div><h1>{title}<Heart size={11}/></h1></div>{action || <button className="feedback-button" onClick={onFeedback}><MessageSquare size={12}/>反馈</button>}{onMore && <button className="dr-header-more" onClick={onMore} aria-label="每日记录更多选项"><MoreHorizontal size={18}/></button>}</header>
+  const quick=useContext(QuickEntry)
+  return <header className="dr-header"><button className="icon-button" onClick={onBack} aria-label={title === '每日记录' ? '返回首页' : '返回每日记录'}><ArrowLeft size={19}/></button><div><h1>{title}<Heart size={11}/></h1></div>{action || <button className="feedback-button" onClick={onFeedback}><MessageSquare size={12}/>反馈</button>}{onMore && <button className="dr-header-more" onClick={onMore} aria-label="每日记录更多选项"><MoreHorizontal size={18}/></button>}{quick&&<button className="wu-quick" type="button" aria-label="每日记录快捷打卡" onClick={quick}><Plus size={18}/></button>}</header>
 }
 
 export function Perspective({ value, onChange }) {

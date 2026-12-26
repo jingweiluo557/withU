@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { gapsFor, timeAdvice, taskProgress, planFor, taskInUse } from '../src/lib/planner.js'
+import { recentEffort, gapsFor, timeAdvice, taskProgress, planFor, taskInUse } from '../src/lib/planner.js'
 import { focusHistory } from '../src/lib/focus.js'
 import { linkTraining } from '../src/lib/trainingLink.js'
 import { createTimer,finishTimer,getDay } from '../src/lib/daily.js'
@@ -84,4 +84,13 @@ test('two linked sessions credit once each and legacy auto-completion preference
     assert.equal(study.tasks.find(t=>t.id==='task-words').done,false)
     assert.equal(finishTimer(state,now),state)
   }
+})
+
+test('effort suggestions use three recent personal completions, never plans or partner effort',()=>{
+  const sample=(n,fields={})=>({study:{tasks:[task(100,{done:true,trainingMin:n,...fields})]}})
+  const days={1:sample(100),2:sample(22),3:sample(27),4:sample(50,{owner:'partner'}),
+    5:sample(11),6:sample(80,{done:false}),7:sample(60,{deferred:true}),8:sample(99)}
+  assert.deepEqual(recentEffort(days,'8',' 上肢训练 ',true),{count:3,minutes:20})
+  assert.equal(recentEffort(days,'2','上肢训练',true),null)
+  assert.equal(recentEffort(days,'8','上肢训练',false),null)
 })

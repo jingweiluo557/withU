@@ -9,7 +9,9 @@ import { validSleep } from '../lib/sleep.js'
 
 const emptyPeriod = () => ({ records: [], lastStart: null, cycleDays: 28, durationDays: 7, notes:{} })
 export function project(snapshot, uid) {
-  const { rows, space, members } = snapshot
+  const { space, members } = snapshot
+  const rows={...snapshot.rows,notifications:snapshot.rows.notifications.map(r=>r.payload?.kind==='quiet'?
+    {...r,payload:{...r.payload,kind:r.payload.quietKind}}:r)}
   const mine = members.find(m => m.user_id === uid)
   const other = members.find(m => m.user_id !== uid)
   if (!mine) throw Error('NO_MEMBERSHIP')
@@ -37,6 +39,7 @@ export function project(snapshot, uid) {
   for (const r of rows.study_days) {
     if(r.id==='avatar/status'){
       daily[who(r)==='me'?'avatarStatus':'partnerStatus']=r.payload?.kind
+      daily[who(r)==='me'?'avatarUntil':'partnerUntil']=r.payload?.until
       continue
     }
     if(r.id==='garden/votes'){
@@ -92,7 +95,7 @@ function serialize(section, data, {uid, people}) {
   const put = (table,id,payload,user_id=uid) => result.set([table,user_id,id].join(':'),{table,user_id,id,payload})
   if (section==='daily') {
     // Like garden votes, this is a separate per-member row; only serialize my side.
-    if(data.avatarStatus)put('study_days','avatar/status',{kind:data.avatarStatus})
+    if(data.avatarStatus)put('study_days','avatar/status',{kind:data.avatarStatus,...(data.avatarUntil&&{until:data.avatarUntil})})
     if(data.gardenVotes)put('study_days','garden/votes',data.gardenVotes)
     for (const [night,row] of Object.entries(data.sleep?.me || {})) {
       if (isDate(night) && validSleep(row)) put('study_days','sleep/'+night,row)

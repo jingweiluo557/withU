@@ -81,10 +81,11 @@ export function sleepState(nights={},now=new Date()) {
   const asleep=recorded && !awake && !stale
   // Don't immediately offer the opposite action after a post-midnight bedtime.
   const readyToWake=now-row?.bed>=15*60000
+  const again=!!(awake && row.bed!=null && night===yesterday && now.getHours()<6 && now-row.wake>=60000)
   const action=asleep ? (readyToWake?'wake':null)
-    : evening ? 'bed' : awake || (stale && now-row.bed>=86400000) ? null
+    : (evening || again) ? 'bed' : awake || (stale && now-row.bed>=86400000) ? null
     : (!recorded && now.getHours()<4 ? 'bed':'wake')
-  return {night:recorded?night:evening?today:yesterday,asleep,awake,stale,action,
+  return {night:recorded?night:evening?today:yesterday,asleep,awake,stale,action,again,
     actionNight:action==='bed'?nightOf(now):recorded?night:yesterday,
     label:asleep?'休息中':awake?'已起床':stale?'未记起床':'未记录',
     stamp:recorded?clockText(row.wake??row.bed)+(awake?' 起床':' 休息'):'',

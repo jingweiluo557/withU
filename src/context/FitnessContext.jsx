@@ -40,6 +40,8 @@ export function FitnessProvider({ children }) {
   }
   const start = (user, content) => commit((previous) => startTraining(previous, user, content))
   const updateActive = (user, content) => commit((previous) => updateTraining(previous, user, content))
+  const discard = (user,id) => commit(prev=>prev.active[user]?.id===id?
+    {...prev,active:{...prev.active,[user]:null}}:prev)
   const finish = (user) => commit((previous) => finishTraining(previous, user))
   const save = (values) => commit((previous) => saveFitnessRecord(previous, values))
   async function addComment(record, value) {
@@ -62,6 +64,6 @@ export function FitnessProvider({ children }) {
   const remove = (id) => commit((previous) => ({ ...previous, comments:previous.comments.filter(c => c.recordId !== id), records: previous.records.filter((item) => item.id !== id), specialDays: previous.specialDays.filter((item) => item.id !== id) }))
   const setSettings = (settings) => commit((previous) => ({ ...previous, settings }))
 
-  return <FitnessContext.Provider value={{ fitness, storageError, start, updateActive, finish, save, remove, addComment, setSettings }}>{children}</FitnessContext.Provider>
+  return <FitnessContext.Provider value={{ fitness, storageError, start, updateActive, finish, discard, save, remove, addComment, setSettings }}>{children}</FitnessContext.Provider>
 }
 export const useFitness = () => useContext(FitnessContext)

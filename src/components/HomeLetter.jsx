@@ -1,3 +1,6 @@
+import {openBook,occasion} from '../lib/together.js'
+import {useShelf} from '../hooks/useShelf.js'
+import {dateKey} from '../lib/diary.js'
 import { useEffect, useRef } from 'react'
 import { CalendarDays, Camera, Heart } from 'lucide-react'
 import { HomeLetterArt } from './HomeLetterArt.jsx'
@@ -99,20 +102,21 @@ function useLetterMotion(panelRef) {
   }, [panelRef])
 }
 
-export function HomeLetter({ onCalendar, onWishes, onAlbum }) {
+export function HomeLetter({ onCalendar, onWishes, onAlbum, today }) {
+  const special=occasion(useShelf('events').rows,today||dateKey(new Date()))
   const panel = useRef(null)
   useLetterMotion(panel)
   return <section className="home-story" ref={panel}>
     <div className="wu-tape" aria-hidden="true"/>
     <header>
-      <div>a little love, every day</div>
+      <div>{special?'✧ '+(Array.from(special).length>13?Array.from(special).slice(0,12).join('')+'…':special)+' ✧':'a little love, every day'}</div>
       <h1>和你，把日子过成诗<span>。</span></h1>
     </header>
     <button className="wu-scene" type="button" aria-label="轻触信封，让两只小猫贴贴">
       <HomeLetterArt/>
     </button>
     <footer>
-      <span><i aria-hidden="true">✧</i> 我们的故事，慢慢写</span>
+      <button className="wu-open" onClick={()=>openBook('today')}>✧ 翻开双人手帐 ›</button>
       <div className="quick-tools">
         <button type="button" aria-label="打开心情日历" onClick={onCalendar}><CalendarDays/></button>
         <button type="button" aria-label="打开心愿清单" onClick={onWishes}><Heart/></button>

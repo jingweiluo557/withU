@@ -46,7 +46,7 @@ export async function compressImage(file, { edge = 1440, maxBytes = 2 * MiB } = 
     const context = canvas.getContext('2d')
     if (!context || !source.width || !source.height) throw Error('图片解码失败，请换一张照片。')
     const scale = Math.min(1, edge / Math.max(source.width,source.height))
-    for (const factor of [1, .8, .6, .45]) {
+    for (const factor of [1, .8, .6, .45, .35, .28]) {
       canvas.width = Math.max(1, Math.round(source.width * scale * factor))
       canvas.height = Math.max(1, Math.round(source.height * scale * factor))
       context.imageSmoothingQuality = 'high'

@@ -24,6 +24,7 @@ export async function createDb() {
   await db.exec(await readFile(new URL('../supabase/migrations/002_daily_and_profiles.sql',import.meta.url),'utf8'))
   await db.exec(await readFile(new URL('../supabase/migrations/004_partner_period.sql',import.meta.url),'utf8'))
   await db.exec(await readFile(new URL('../supabase/migrations/009_protect_focus.sql',import.meta.url),'utf8'))
+  await db.exec(await readFile(new URL('../supabase/migrations/010_space_months.sql',import.meta.url),'utf8'))
   await db.exec('set role authenticated')
   return db
 }
@@ -34,8 +35,8 @@ export async function asUser(db, user, sql, args=[]) {
   })
 }
 export async function rpc(db, user, name, args={}) {
-  const keys = {manage_space:['action','nick','since_day','invite','photo','gender_value'],space_snapshot:['known'],space_commit:['changes']}[name]
+  const keys = {manage_space:['action','nick','since_day','invite','photo','gender_value'],space_snapshot:['known'],space_months:['known','tags'],space_commit:['changes']}[name]
   if (!keys) throw Error('unknown RPC')
   const stmt = 'select public.' + name + '(' + keys.map((_,i)=>'$'+(i+1)).join(',') + ') as value'
-  return (await asUser(db,user,stmt,keys.map(k=>k==='changes'?JSON.stringify(args[k]):args[k]??null)))[0].value
+  return (await asUser(db,user,stmt,keys.map(k=>(k==='changes'||k==='tags')?JSON.stringify(args[k]):args[k]??null)))[0].value
 }

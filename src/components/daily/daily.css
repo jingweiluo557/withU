@@ -283,3 +283,9 @@
   .timer-direction{margin-bottom:8px}
   .dr-focus-page .focus-length{margin-bottom:8px}
 }
+
+.dr-header .wu-quick{align-items:center;justify-content:center;display:flex;flex:none;width:36px;height:36px;border-radius:50%;color:#92525a;background:#f5e2e1;border:1px solid #eed6d2}
+@media(max-width:359px){
+  .dr-header:has(.wu-quick){gap:6px;padding-inline:14px}
+  .dr-header:has(.wu-quick) h1{font-size:15px;gap:4px}
+}

@@ -1,3 +1,4 @@
+import {JournalHost} from './components/Journal.jsx'
 import { TimerFloat } from './components/TimerFloat.jsx'
 import { useViewportInsets } from './hooks/useViewportInsets.js'
 import { useSpace } from './context/SpaceContext.jsx'
@@ -87,7 +88,7 @@ export function App() {
       <main id="main-content">{isDaily ? <DailyRecord path={path} notify={notify} onFeedback={() => openPlaceholder('想听听你的声音', '', 'feedback')}/> : isQa ? <SweetQA path={path} notify={notify} onFeedback={() => openPlaceholder('想听听你的声音', '', 'feedback')}/> : diary ? <MoodDiary key={diary} initialView={diary} onBack={() => setDiary(null)} onWrite={onWrite} notify={notify}/> : path === '/album' ? <Album notify={notify}/> : tab === 'home' ? <Home {...shared} setTab={setTab} writeDiary={() => onWrite()}/> : tab === 'discover' ? <Discover {...shared}/> : <Us {...shared}/>}</main>
     </div>
     <nav className="bottom-nav" aria-label="主导航">{TABS.map(({ id, label, icon: Icon }) => <button key={id} onClick={() => setTab(id)} className={tab === id ? 'active' : ''} aria-current={tab === id ? 'page' : undefined}><span className="nav-icon"><Icon size={21} strokeWidth={tab === id ? 1.9 : 1.5}/>{tab === id && <span className="nav-dot"/>}</span><span>{label}</span></button>)}</nav>
-    <TimerFloat path={path}/>
+    <TimerFloat path={path}/><JournalHost key={path}/>
     {composer && <DiaryComposer key={composer.date} {...composer} onClose={() => setComposer(null)} onSaved={() => { setComposer(null); notify('这份心情已收藏，日历和日记都更新啦 ♡') }}/>}
     {placeholder && <Sheet title={placeholder.title} subtitle={placeholder.type === 'coming' ? '一点点期待，正在发芽。' : undefined} onClose={() => setPlaceholder(null)}>{placeholder.type === 'wish' ? <WishList notify={notify}/> : placeholder.type === 'feedback' ? <Feedback onDone={() => setPlaceholder(null)} notify={notify}/> : <div className="coming-soon"><div className="coming-moods"><MoodFace mood="excited" size={70}/><Sparkles size={20}/></div><p>{placeholder.description}</p><span className="handwritten">good things take a little time.</span><button className="primary-button" onClick={() => setPlaceholder(null)}>好呀，一起期待<Heart size={15}/></button></div>}</Sheet>}
     <div className={`toast ${toast ? 'show' : ''}`} role="status" aria-live="polite">{toast && <><Check size={16}/><span>{toast}</span></>}</div>

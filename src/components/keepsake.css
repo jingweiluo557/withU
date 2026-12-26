@@ -1,0 +1,130 @@
+.wu-page,.wu-book{--ink:#664d44;--petal:#955565;--fern:#4c6959;color:var(--ink)}
+.wu-paper,.wu-quiet,.wu-post,.wu-page,.wu-pin,.wu-book,.wu-book *{box-sizing:border-box}
+.wu-post{text-align:center;margin:8px auto}
+button.wu-post-btn,button.wu-pin,.wu-page button.wu-primary{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;min-height:38px;font-size:13px;border-radius:19px;color:#8c5058;background:#f6e6e2;line-height:1.3}
+button.wu-pin{background:#eeeadd;color:#6e6653;min-height:32px;font-size:12px;margin:5px 0}
+button.wu-pin[aria-pressed=true]{background:#fae8d4;color:#89493c}
+.wu-paper{background:linear-gradient(155deg,#fffdf6,#faf1e0);border:1px solid #eddfc8;border-radius:6px 20px 9px 14px;padding:18px 16px;margin:14px 0;overflow-wrap:anywhere;color:#664e41;box-shadow:0 5px 14px #7b51300a;text-align:left;font-size:14px}
+.wu-paper p,.wu-quiet p,.wu-page p{white-space:pre-line;line-height:1.75;color:#785e53;font-size:13px;margin:8px 0}
+.wu-paper b,.wu-page h3{font-family:Georgia,"Songti SC","SimSun",serif;letter-spacing:.04em;color:#754e42}
+.wu-paper small,.wu-page small{color:#806657;font-size:12px;line-height:1.7}
+.wu-paper textarea,.wu-page input:not([type=checkbox]),.wu-page textarea,.wu-quiet input,.wu-page select{border:1px solid #e8d9c7;background:#fffcf7;color:#594036;font:inherit;font-size:15px;padding:10px;border-radius:11px;max-width:100%;min-width:0}
+.wu-page input:not([type=checkbox]),.wu-page textarea,.wu-page select,.wu-paper textarea{display:block;width:100%;margin:8px 0 14px}
+.wu-paper textarea,.wu-page textarea{border:none;line-height:30px;background:repeating-linear-gradient(transparent 0 29px,#b793673b 29px 30px) 0 10px;resize:vertical;padding:10px 0}
+.wu-page button.wu-primary{background:#98596a;color:#fff;min-height:44px;padding:10px 19px}
+.wu-primary:disabled{opacity:.55}
+.wu-quiet{font-size:13px;padding:10px 13px;margin:10px 0;border:1px dashed #dfc9ae;border-radius:16px;text-align:left;overflow-wrap:anywhere}
+.wu-quiet summary{cursor:pointer;color:#785043;padding:6px 0}
+.wu-stamp{display:inline-flex;vertical-align:middle;margin-right:10px;background:#fffdf5;padding:4px;border:2px dotted #d6b081;transform:rotate(-6deg)}
+.wu-stamp svg{width:35px;height:35px}
+.wu-specimen{color:#7c6b54;font-size:12px;border-top:1px dashed #ddcab4;margin-top:12px;padding-top:10px}
+.wu-page button:focus-visible,.wu-book button:focus-visible{outline:2px solid #a56969;outline-offset:2px}
+.wu-quiet .wu-tools input{width:104px}
+.wu-page .wu-tools,.mood-peek .wu-tools{justify-content:center;margin:9px 0}
+.wu-page .wu-paper button:not([class]){color:#875152;padding:8px 0}
+
+/* A spread from the shared notebook */
+button.wu-open{min-height:40px;display:inline-flex;align-items:center;font:600 13px/1.5 Georgia,"Songti SC",serif;color:#855940;letter-spacing:.03em}
+.wu-book.secondary-page{padding:26px 20px 100px}
+.wu-book button{text-align:left}
+.wu-wide{display:block;isolation:isolate;position:relative;width:100%;background:linear-gradient(139deg,#f0e6cf 0%,#f8ecdb 54%,#f3d9cf);padding:22px 20px 18px;border-radius:26px 20px 23px 19px;overflow:hidden;margin-bottom:16px}
+.wu-wide:before{content:'';position:absolute;inset:9px;border:1px dashed #bd885a60;border-radius:17px;z-index:-1}
+.wu-tabsign{color:#8f5a43;font-size:12px;letter-spacing:.13em}
+.wu-wide strong{display:block;font:600 23px/1.52 Georgia,"Songti SC",serif;color:#644434;margin:11px 0 17px;letter-spacing:.04em}
+.wu-start{display:inline-flex;gap:6px;background:#fff9ee;padding:10px 13px;color:#775141;font-size:12px;border-radius:18px;align-items:center}
+.wu-duet{position:absolute;width:36%;right:4%;bottom:16%;height:65%;z-index:-1}
+.wu-duet svg{position:absolute;display:block;top:7%;right:0;width:70%;height:auto;transform:rotate(11deg);padding:9px 6px 17px;background:#fffdf4;border:1px solid #e5c4ae;box-shadow:0 3px 10px #945f441a}
+.wu-duet svg+svg{transform:rotate(-9deg);top:42%;right:29%;background:#fffbf2}
+.wu-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.wu-picks button{display:grid;align-content:start;padding:16px;border-radius:20px;background:#f3e2df;color:#7c494b;gap:6px;min-height:103px}
+.wu-picks button:nth-child(4n+2){background:#ede7f3;color:#64536f}
+.wu-picks button:nth-child(4n+3){background:#e7eddf;color:#4b6051}
+.wu-picks button:nth-child(4n+4){background:#f5ead4;color:#73532d}
+.wu-picks button strong{font-size:15px}
+.wu-picks small{font-size:12px;line-height:1.55}
+button.wu-foot{display:flex;justify-content:center;gap:6px;align-items:center;width:100%;min-height:44px;font-size:13px;color:#805448;background:#f7eee3;border-radius:15px;margin:14px 0;padding:8px}
+.wu-page .wu-card{text-align:center;padding:24px 16px;background:linear-gradient(#faf1db,#fffaf2);box-shadow:0 6px #efddc4,0 10px #f7e8dc;margin-bottom:24px}
+.wu-card>svg{display:block;width:85px;height:85px;margin:12px auto;color:#aa7850}
+.wu-page .wu-card h3{font-size:21px}
+.wu-card p{max-width:21em;margin:13px auto}
+.wu-turn{display:flex;align-items:center;justify-content:space-between;font:600 15px/1.6 Georgia,"Songti SC",serif}
+.wu-turn button,.wu-back{display:flex;align-items:center;gap:6px;min-height:40px;min-width:36px;justify-content:center;color:#87524f;font-size:14px}
+.wu-turn button:first-child,.wu-turn button:last-child{font-size:25px}
+.wu-back{font-size:12px;margin-top:-10px}
+.wu-turn button:disabled{opacity:.35}
+.wu-spread{position:relative;background:linear-gradient(90deg,#fff9ee,#fffaf3 55%,#f5eadb 56%,#fffaf3 58%);border-radius:10px 14px 13px 9px;border:1px solid #ecd8c6;padding:10px 8px;box-shadow:0 3px 0 #efe0cb;margin-top:10px}
+.wu-spread>button,.wu-spread>div{color:#604b42;display:grid;grid-template-columns:40px repeat(2,minmax(0,1fr));align-items:center;width:100%;padding:9px 0;gap:5px;font-size:13px;line-height:1.7;text-align:left;opacity:1}
+.wu-spread>button{border-top:1px dashed #d4b89d8c;min-height:52px}
+.wu-spread>button div{padding:0 4px;overflow-wrap:anywhere;min-width:0}
+.wu-spread b{display:flex;gap:6px;align-items:center}
+.wu-spread span{display:block}
+.wu-spread i{font-style:normal;font-size:12px;color:#9d5b57;text-align:center}
+.wu-spread button div:last-child{color:#4e685a}
+.wu-petals{display:flex;justify-content:center;flex-wrap:wrap;gap:4px}
+.wu-flower{vertical-align:middle;display:inline-block}
+.wu-flower svg{width:29px;height:29px}
+.wu-photos,.wu-pair,.wu-times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0}
+.wu-photos img,.wu-polaroid img,.wu-month img,.wu-monthlink img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px}
+.wu-polaroid{display:grid;place-items:center;border:1px solid #eadac7;background:#fffdf6;padding:7px 7px 13px;box-shadow:0 4px 7px #875c3012;min-height:120px}
+.wu-polaroid img{border-radius:2px}
+.wu-pair .wu-polaroid{transform:rotate(-3deg)}
+.wu-pair .wu-polaroid+div{transform:rotate(3deg)}
+.wu-cam{display:flex;gap:7px;align-items:center;justify-content:center;font-size:14px;min-height:48px;border:1px dashed #d4b097;border-radius:14px;background:#fff6ed;color:#865046;cursor:pointer}
+.wu-cam:focus-within{outline:2px solid #7e5546}
+.wu-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;margin:14px 0}
+.wu-month button{display:grid;justify-items:center;align-content:start;min-height:58px;background:#f8efe5;border-radius:10px;overflow:hidden;padding:3px;font-size:12px}
+.wu-month i{font-size:19px;color:#b67070}
+.wu-month button:disabled{opacity:.47}
+.wu-monthlink{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:13px;align-items:center;width:100%;border-bottom:1px dashed #e3cbbf;text-align:left;min-height:64px;color:#634f43;font-size:14px}
+.wu-monthlink small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wu-wishes article{display:block;overflow-wrap:anywhere;padding:6px;border-bottom:1px dashed #dfcdc3}
+.wu-wishes.wish-list .wu-tools button{width:auto;display:inline-flex;min-height:32px;padding:6px 11px;background:#f6ebdf}
+.wu-wishes .wu-tools small{margin-right:auto}
+.wu-page details summary{color:#765442;font-size:13px;cursor:pointer;padding:10px 0}
+.cloud-photos figcaption .wu-pin,.photo-card figcaption .wu-pin{position:static;width:auto;height:auto;font-size:11px;padding:3px 6px}
+@media(max-width:355px){.wu-wide strong{font-size:19px}.wu-duet{width:31%}.wu-spread>button{font-size:12px}.wu-spread>div,.wu-spread>button{grid-template-columns:35px repeat(2,minmax(0,1fr))}.wu-picks button{padding:13px}.wu-open{letter-spacing:0}}
+@media(prefers-reduced-motion:no-preference){.wu-card{animation:wu-turn-card .32s ease-out}.wu-picks button:active,.wu-wide:active{transform:scale(.98)}
+@keyframes wu-turn-card{from{opacity:0;transform:translateY(6px) rotate(-2deg)}}}
+
+.mood-sheet .wu-tools{margin:2px 0 8px;justify-content:center}
+@media(max-height:680px){
+  .mood-sheet.sheet .no-mood{position:absolute;top:21px;right:65px;margin:0;width:86px;height:32px}
+  .mood-sheet .wu-tools button{font-size:11px;padding:4px 7px;min-height:31px}
+}
+
+.wu-page .wu-paper .wu-tools button:not([class]){padding:8px 12px;min-height:40px}
+.wu-quiet .wu-paper textarea{box-sizing:border-box}
+
+.wu-page .wu-turn button{padding:0 4px}
+.wu-page .wu-paper .wu-tools button{max-width:100%;overflow-wrap:anywhere}
+.wu-page .wu-card .wu-tools{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px}
+.wu-page .wu-card .wu-tools button:not([class]){padding:8px 1px}
+.wu-page .wu-card .wu-primary{padding-inline:10px}
+.wu-page input[type=date],.wu-page input[type=time],.wu-quiet input[type=time]{box-sizing:border-box;min-width:0;max-width:100%;min-height:42px}
+.wu-page .wu-polaroid{min-width:0;overflow-wrap:anywhere}
+.wu-page .wu-polaroid small{text-align:center;font-size:11px}
+.wu-page .wu-monthlink>span,.wu-page .wu-turn b,.wu-page .wu-monthlink img{min-width:0;overflow-wrap:anywhere}
+.wu-page .wu-spread>button:disabled{opacity:1;color:#644e45}
+.wu-page .wu-spread>button i{color:#926156}
+.wu-page .wu-spread>button div{line-break:strict;text-wrap:pretty}
+.wu-page .wu-spread b{min-width:0}
+.cloud-photos{margin:0;min-width:0}
+.cloud-photos figcaption,.photo-card>figcaption{display:flex;align-items:center;justify-content:space-between;gap:3px;flex-wrap:wrap;color:#826453;font-size:11px}
+.cloud-photos figcaption .wu-pin,.photo-card figcaption .wu-pin{border-radius:13px;min-height:32px;gap:3px}
+@media(max-width:355px){
+  .wu-page .wu-card{padding:16px 10px}
+  .wu-page .wu-card .wu-tools button{font-size:12px}
+  .wu-page .wu-paper{padding-inline:12px}
+  .wu-page .wu-times input{font-size:14px;padding:6px}
+  .wu-page .wu-month{gap:2px}
+}
+
+.wu-page .wu-wishes article>button{display:flex;align-items:flex-start;gap:10px;text-align:left;width:100%;padding:12px 0;line-height:1.65;color:#674c41;overflow-wrap:anywhere}
+.wu-wishes article>button span{display:grid;place-items:center;flex:none;width:20px;height:20px;border:1px solid #d9b7a6;border-radius:7px;margin-top:2px}
+.wu-wishes article>button.done{color:#837e6b}
+.wu-wishes article>button.done span{background:#dce6d6;border-color:#abc2a0;color:#486344}
+.wu-page .wu-paper[role=status] svg{color:#b46173}
+.wu-page input[type=checkbox]{accent-color:#a25d69}
+.wu-page .wu-tools label{display:flex;gap:6px;align-items:center}
+.wu-page .wu-paper p[role=alert]{color:#9f4653}
+.wu-page .wu-monthlink>svg{color:#a27561}

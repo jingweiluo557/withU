@@ -1,3 +1,4 @@
+import {PostButton} from './PostDesk.jsx'
 import { StatusCharm, StatusSheet } from './StatusCharm.jsx'
 import { avatarMood } from '../lib/avatarMood.js'
 import { GardenEntry } from './Garden.jsx'
@@ -39,7 +40,8 @@ function Member({owner,state,open,punch,busy,activity}) {
   const [viewing,view]=useState(false)
   const person=people[owner]
   const mine=owner==='me'
-  const mood=avatarMood(mine?data.avatarStatus:data.partnerStatus)
+  const until=mine?data.avatarUntil:data.partnerUntil
+  const mood=until&&until<=Date.now()?null:avatarMood(mine?data.avatarStatus:data.partnerStatus)
   const action=mine && state.action
   const available=mine || !cloud || person.user_id
   const details=()=>open(state.night)
@@ -53,7 +55,7 @@ function Member({owner,state,open,punch,busy,activity}) {
     {available && activity && <ActivityBadge activity={activity}/>}
     {available && (action ? <>
       <button className={'sleep-punch '+action} disabled={busy} onClick={punch}>
-        {action==='wake'?<><Sun size={16}/>早安</>:<><MoonStar size={15}/>晚安</>}
+        {action==='wake'?<><Sun size={16}/>早安</>:<><MoonStar size={15}/>{state.again?'再睡会儿':'晚安'}</>}
       </button>
       <button className="sleep-stamp" onClick={details} aria-label={'我的睡眠记录，'+(state.stamp||'未记录')}>
         {state.stamp || (activity?'睡眠未记录':'未记录')}
@@ -90,6 +92,11 @@ function NightEditor({night,initial,save,close,busy}) {
   const update=(i,field,value)=>{setParts(parts.map((p,j)=>i===j?{...p,[field]:value}:p));setError('')}
   const [error,setError]=useState('')
   const [confirm,setConfirm]=useState(false)
+  const [verified,verify]=useState('')
+  const draft=JSON.stringify(parts)
+  const preview=parts.map(p=>sleepEntry(night,p.bed,p.wake).row)
+  const minutes=preview.every(Boolean)?intervalMinutes(sleepRow([...preview].sort((a,b)=>a.bed-b.bed))):null
+  const unusual=minutes!=null && minutes>=14*60
   const next=shiftDate(night,1)
   const submit=async e=>{
     e.preventDefault()
@@ -100,6 +107,9 @@ function NightEditor({night,initial,save,close,busy}) {
       if(bad)return setError(bad.error)
       row=sleepRow(results.map(r=>r.row).sort((a,b)=>a.bed-b.bed))
       if(!validSleep(row))return setError('时段重叠，或上一段还未记全。请核对时间。')
+    }
+    if(!confirm && unusual && verified!==draft){
+      verify(draft);setError('这晚合计 '+sleepLength(minutes)+'，请核对起床日期。确认无误可再次保存。');return
     }
     if(await save(night,row,initial)) close()
     else setError('未能保存，请核对最新记录后再试。')
@@ -119,13 +129,14 @@ function NightEditor({night,initial,save,close,busy}) {
         {parts.length>1 && <button type="button" onClick={()=>{setParts(parts.filter((_,j)=>i!==j));setError('')}}>移除这段</button>}
       </fieldset>)}
       <button className="more-sleep" type="button" onClick={()=>setParts([...parts,{bed:'',wake:''}])}>＋ 再加一段</button>
+      {minutes!=null&&<p className="wu-sum" aria-live="polite">合计 {sleepLength(minutes)}</p>}
       <small>凌晨入睡请选前一晚。中间醒着的时间会自动扣除。</small>
     </>}
     {error && <p className="form-error" role="alert">{error}</p>}
     <div className="sleep-actions">
       {initial && !confirm && <button type="button" disabled={busy} onClick={()=>{setError('');setConfirm(true)}}>移除记录</button>}
       <button type="button" disabled={busy} onClick={close}>取消</button>
-      <button className="sleep-save" disabled={busy}>{confirm?'确认移除':'保存'}</button>
+      <button className="sleep-save" disabled={busy}>{confirm?'确认移除':unusual&&verified===draft?'确认保存':'保存'}</button>
     </div>
   </form>
 }
@@ -269,6 +280,7 @@ export function SleepPair({children,book}) {
     {undo && <div className="sleep-undo" role="status">已记下{undo.row.wake?'早安':'晚安'}
       <button disabled={saving} onClick={revert}><Undo2 size={13}/>撤销</button>
     </div>}
+    {me.asleep&&<PostButton type="sunrise" label="给明早的你留句话"/>}
     {message && <p role="alert" className="sleep-message">{message}</p>}
     {children?.(partner,theirs)}
     {start && <Records start={start} close={()=>open(null)}/>}

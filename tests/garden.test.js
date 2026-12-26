@@ -152,3 +152,35 @@ test('month illustration includes all seasons and completed votes survive a corr
   assert.deepEqual(month.snapshot.records.map(r=>r.k),[0,1])
   assert.equal(stats(month).total,2)
 })
+
+test('a partner joining at 29:30 prevents a phantom personal rose in the first minute',()=>{
+  const a=at('10:00')
+  const clock=startedAt=>({running:true,countUp:true,mode:'focus',startedAt})
+  for(const sec of [1805,1829,1831,3570]){
+    const b=gardenFor({days:{},timer:clock(a),partnerTimer:clock(a+1770000)},{active:{}},true,a+sec*1000)
+    assert.deepEqual(stats(b.current).flowers,[0,0,sec===3570?1:0])
+    assert.equal(b.current.partial[0],1770000)
+  }
+})
+
+test('sealing a garden twice in a day keeps the full daily view without duplicating later flowers',()=>{
+  const a=at('08:00'),b=at('11:00'),c=at('13:00')
+  const votes={[a]:a+40*min,[b]:b+40*min}
+  const book=gardenBook([[0,a,a+30*min],[1,a,a+30*min],[0,b,b+30*min],[1,c,c+30*min]],at('15:00'),[votes,votes])
+  assert.deepEqual(stats(book.current).flowers,[0,1,0])
+  assert.deepEqual(stats(book.daily,book.today).flowers,[1,1,1])
+  assert.deepEqual(stats(book.daily,book.today).minutes,[60,60,30])
+})
+
+test('discardable timers and workouts cannot briefly unlock a flower',()=>{
+  const a=at('08:00'),start=at('10:00')
+  const days={test:{study:{sessions:[{ranges:[[a,a+1790000]]}]}}}
+  for(const workout of [false,true]){
+    const timer=workout?null:{mode:'focus',countUp:true,running:true,startedAt:start}
+    const active=workout?{me:{isTraining:true,startTime:start}}:{}
+    for(const secs of [20,59,60]){
+      const book=gardenFor({days,timer},{active},true,start+secs*1000)
+      assert.equal(book.current.records.length,secs>=60?1:0)
+    }
+  }
+})

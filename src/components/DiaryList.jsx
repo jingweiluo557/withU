@@ -1,3 +1,4 @@
+import {Bookmark} from './PostDesk.jsx'
 import { useSpace, Avatar } from '../context/SpaceContext.jsx'
 import { MessageCircle, MoreHorizontal, PenLine } from 'lucide-react'
 import { MoodFace } from './Illustrations.jsx'
@@ -10,6 +11,7 @@ export function DiaryCard({ entry, highlighted, onComment, onMore, onSelect }) {
     <div className="diary-card-top"><div className="entry-date"><strong>{String(date.getDate()).padStart(2, '0')}</strong><span>{date.getMonth() + 1}月，{date.getFullYear()}</span></div>{entry.unread && entry.author === 'me' && <span className="unread-badge">对方未读</span>}</div>
     <div className="entry-mood"><MoodFace mood={entry.mood} variant={moodCatFor(PEOPLE, entry.author)} size={70}/></div>
     <p className="entry-text">{entry.text}</p>
+    <Bookmark kind="日记" date={entry.date} id={entry.id} label={entry.date+' · '+person.label+'的心情'}/>
     <div className="entry-footer"><div className="entry-person"><Avatar owner={entry.author} size={29}/><span>{person.name}</span></div><div className="entry-actions"><button aria-label={`评论${date.getDate()}日${person.label}的日记`} onClick={(e) => { e.stopPropagation(); onComment(entry.id) }}><MessageCircle size={18}/>{!!entry.comments?.length && <span>{entry.comments.length}</span>}</button>{entry.author === 'me' && <button aria-label={`管理${date.getDate()}日的日记`} onClick={(e) => { e.stopPropagation(); onMore(entry.id) }}><MoreHorizontal size={19}/></button>}</div></div>
   </article>
 }

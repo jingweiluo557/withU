@@ -95,7 +95,9 @@ export function MealEditor(props) {
 
 function FoodEditor({ meals, date, owner, meal, kind, id, onClose, notify }) {
   const room = useSpace()
-  const { setMeal, saveDiet } = useDaily()
+  const { setMeal, saveDiet, data } = useDaily()
+  const recent=[...new Set(Object.keys(data.days).filter(d=>d<date).sort().reverse().map(d=>
+    mealParts(data.days[d]?.meals?.me?.[meal]).text.trim()).filter(Boolean))].slice(0,5)
   const extra = kind === 'extra'
   const item = extra ? extrasFor(meals, owner).find(entry => entry.id === id) : meals[owner][meal]
   const current = mealParts(item)
@@ -169,6 +171,9 @@ function FoodEditor({ meals, date, owner, meal, kind, id, onClose, notify }) {
     <form className="dr-form meal-form" onSubmit={e => { e.preventDefault(); save() }}>
       <label>吃了什么<textarea value={note} disabled={busy} rows={2} maxLength={300}
         placeholder={extra ? '写点什么，或留一张照片' : '比如，番茄鸡蛋面，加了一颗荷包蛋'} onChange={e=>setNote(e.target.value)}/></label>
+      {!extra && !note && recent.length>0 && <details className="wu-recent"><summary>从常吃的里选</summary>
+        {recent.map(s=><button type="button" key={s} disabled={busy} onClick={()=>setNote(s)}>{s}</button>)}
+      </details>}
       <input hidden type="file" ref={upload} accept="image/jpeg,image/png,image/webp,image/gif" onChange={choose} aria-label={extra ? '上传加餐图片' : '上传三餐图片'}/>
       <input hidden type="file" ref={camera} accept="image/*" capture="environment" onChange={choose} aria-label={extra ? '拍摄加餐图片' : '拍摄三餐图片'}/>
       {file ? preview && <img src={preview} className="dr-meal-preview" alt="待保存的照片"/> :

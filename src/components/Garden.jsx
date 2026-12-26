@@ -1,3 +1,4 @@
+import {PostButton,MailDesk,Bookmark,LetterNote} from './PostDesk.jsx'
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {ChevronRight} from 'lucide-react'
 import {useSpace} from '../context/SpaceContext.jsx'
@@ -63,7 +64,7 @@ function Art({html,cls}){
 
 export function GardenEntry({book,together,selected}){
   const {current:d,today,letters}=book
-  const t=stats(d,today)
+  const t=stats(book.daily,today)
   const active=book.active.map((s,i)=>s && s!=='已暂停' ? i : -1).find(i=>i>=0)
   const [details,show]=useState(false)
   const {debut}=book
@@ -173,15 +174,15 @@ function Summary({book,pick}){
   const {voteGarden}=useDaily()
   const [all,setAll]=useState(false)
   const mine=votes[me][d.id],other=votes[1-me][d.id]
-  const t=stats(d,all?d.first:today)
+  const t=all?stats(d):stats(book.daily,today)
   return <>
     <div className="caption"><div className="switch">{['今天','本期'].map((s,j)=>
       <button key={s} aria-pressed={all===!!j} onClick={()=>setAll(!!j)}>{s}</button>)}</div>
       <div className="capcount">本期 {d.records.length} 朵{d.records.length>0 && <button onClick={()=>pick(d.records.at(-1).k)}>逐朵看 ›</button>}</div>
     </div>
     <div className={'cols'+(t.minutes.some(m=>m>=6000)?' long-hours':'')}>{names.map((n,j)=>{
-      const item=d.records.filter(v=>v.type===j && (all || v.day===today)).at(-1),k=item?.k??j
-      return <button key={j} disabled={!item} onClick={()=>pick(k)}>
+      const item=(all?d:book.daily).records.filter(v=>v.type===j && (all || v.day===today)).at(-1),k=item?.k??j
+      return <button key={j} disabled={!item || !d.records.includes(item)} onClick={()=>pick(k)}>
         <Art html={artIcon(k)}/><span className="garden-grower">{n}{active[j] && <b> · {active[j]}</b>}</span><GardenDuration minutes={t.minutes[j]}/>
         <small>{j===2?'合种':'独自'} {t.flowers[j]} 朵</small>
         <Art html={sprout(d.partial[j]/60000)} cls="garden-media"/>
@@ -213,6 +214,7 @@ function Detail({d,selection,pick,names}){
   return <div>
     <div className="caption"><b>{tone[k]} · {names[r.type]}</b><button onClick={()=>pick(-1)}>收起 ×</button></div>
     <i className="verse">{words[k]}</i>
+    <PostButton type="flower" flower={r} label="把这朵花送给你"/>
     <div className="flowerrow" ref={row}>{tone.map((name,j)=>{
       const count=d.records.filter(v=>v.k===j).length
       return count>0 && <button key={j} aria-label={name} aria-pressed={k===j} onClick={()=>pick(j)}><Art html={artIcon(j)}/>{count} 朵</button>
@@ -245,9 +247,13 @@ function Letter({d,names}){
   </article>
 }
 
+const letterKey=d=>d.category+'-'+(d.id||d.first)
+
 export function Garden(){
   const book=useBook(),{current,letters,today,names}=book
-  const [page,setPage]=useState('garden'),[index,setIndex]=useState(0)
+  const [saved,selectLetter]=useState(()=>window.history.state?.savedLetter||'')
+  const [page,setPage]=useState(()=>saved.startsWith('week-')?'weekly':saved?'letter':'garden')
+  const index=page==='letter'?letters.findIndex(l=>letterKey(l)===saved):-1
   const [selection,choose]=useState(null)
   const hour=new Date(book.now).getHours()
   const natural=hour>=18||hour<6?'night':'day'
@@ -266,20 +272,20 @@ export function Garden(){
   },[preview])
   const d=page==='letter'?letters[index]:current
   useEffect(()=>{
-    if(page==='letter' && !d){setPage('mail');choose(null);setIndex(0)}
+    if(page==='letter' && !d){setPage('mail');choose(null);selectLetter('')}
   },[page,d])
   useEffect(()=>{
-    if(!['garden','mail','letter','weekly','atlas'].includes(page)){setPage('mail');choose(null);setIndex(0)}
+    if(!['garden','mail','letter','weekly','atlas'].includes(page)){setPage('mail');choose(null);selectLetter('')}
   },[page])
   const pick=(k,i)=>choose(k<0?null:{k,i})
-  function go(to,i=0){setPreview(null);choose(null);setPage(to);setIndex(i)}
+  function go(to,i=0){setPreview(null);choose(null);setPage(to);selectLetter(to==='letter'&&letters[i]?letterKey(letters[i]):'')}
   const home=page==='garden'
   return <div className="dr-page"><div className="dr-page-body">
     <div className="garden-book" data-time={light}><div className="w-shell"><div className="w-phone">
       {page!=='weekly' && page!=='atlas' && <div className="w-row w-head">
         <button onClick={()=>home?navigate('/'):go(page==='letter'||page==='weekly'||page==='atlas'?'mail':'garden')}>‹ {home?'首页':page==='letter'||page==='weekly'||page==='atlas'?'信箱':'花园'}</button>
         <div className="w-brand">with u<i>.</i></div>
-        {home && <span className="today">今天开了 {stats(d,today).total} 朵</span>}
+        {home && <span className="today">今天开了 {stats(book.daily,today).total} 朵</span>}
       </div>}
       {home?<><div className="bar"><h2>我们的小花园</h2><small>{stamp(today)} · {d.id?'花期第 '+d.span+' 天':'等你们开始'}</small></div>
         <div className="garden-landscape">
@@ -291,6 +297,7 @@ export function Garden(){
         {!selection && <Summary book={book} pick={pick}/>}
       </>:page==='mail'?<>
         <div className="mailhead"><Art html={postBox}/><div><h2>花园信箱</h2><p>{letters.length?'花期与月度来信 · '+letters.length+' 封':'花期结束或月末，会收到第一封信。'}</p></div></div>
+        <MailDesk/>
         <div className="mail-links">
           <button type="button" className="mail-link" onClick={()=>go('weekly')}>每周来信 <ChevronRight size={13} aria-hidden="true"/></button>
           <button type="button" className="mail-link" onClick={()=>go('atlas')}>花卉图鉴 <ChevronRight size={13} aria-hidden="true"/></button>
@@ -298,12 +305,13 @@ export function Garden(){
         {letters.map((l,i)=><button className="envelope" key={i} onClick={()=>go('letter',i)}>
           <Field tag={'stamp'+i} d={l.snapshot||l}/><span><small>{l.category} · {new Date(l.last*86400000).getUTCFullYear()}</small><b>{title(l)}</b>
           {l.span} 天 · {l.records.length} 朵花</span></button>)}
-      </>:page==='weekly'?<WeeklyLetter book={book} onBack={()=>go('mail')}/>
+      </>:page==='weekly'?<WeeklyLetter book={book} initialWeek={saved.slice(5)} onBack={()=>go('mail')}/>
       :page==='atlas'?<FlowerAtlas book={book} onBack={()=>go('mail')}/>
       :page==='letter'&&d&&<>
         <div className="navrow"><button disabled={index===letters.length-1} onClick={()=>go('letter',index+1)}>‹ 早一封</button>
           {d.category}来信<button disabled={!index} onClick={()=>go('letter',index-1)}>晚一封 ›</button></div>
-        <Letter d={d} names={names}/>
+        <Letter d={d} names={names}/><Bookmark id={letterKey(d)} label={title(d)} date={new Date(d.last*86400000).toISOString().slice(0,10)} kind="信件"/>
+        <LetterNote key={letterKey(d)} id={letterKey(d)}/>
         {!selection && !!d.records.length && <div className="caption"><button onClick={()=>pick(d.records.at(-1).k)}>查看花朵 ›</button></div>}
       </>}
       {selection && (home || page==='letter') && d && <Detail d={d} names={names} selection={selection} pick={pick}/>}

@@ -1,4 +1,4 @@
-import {dailyMinutes,timerRanges} from './focus.js'
+import {dailyMinutes,timerRanges,unionMs} from './focus.js'
 import {jointKind} from './atlasCompat.js'
 import {collectionReplay,GARDEN_OFFSET} from './gardenRarity.js'
 
@@ -40,11 +40,14 @@ export function splitFocus(log,boundaries=[]){
   return runs
 }
 
-function grow(runs,first,last,jointBase=0){
+function grow(runs,first,last,jointBase=0,pending=[]){
   const records=[],partial=[0,0,0],parts=[[],[],[]]
   const seed=first+1
   let joint=0
   for(const {day,type,a:start,b:end,estimated} of runs){
+    // A sub-minute timer can still be discarded. Show its live overlap,
+    // but wait for a savable minute before awarding a flower from it.
+    if(pending.some(([a,b])=>a<end&&b>start))continue
     let a=start
     while(a<end){
       const b=Math.min(end,a+BLOOM-partial[type])
@@ -77,7 +80,7 @@ export function stats(d,first=d.first,last=d.last){
   return {minutes,flowers,days:days.size,total:flowers.reduce((a,b)=>a+b,0)}
 }
 
-export function gardenBook(log,now,votes=[{},{}],rules){
+export function gardenBook(log,now,votes=[{},{}],rules,pending=[]){
   const today=dayIndex(now)
   const cuts=Object.keys(votes[0]).filter(k=>votes[1][k])
     .map(k=>Math.max(votes[0][k],votes[1][k])).filter(v=>Number.isSafeInteger(v)&&v<=now).sort((a,b)=>a-b)
@@ -108,7 +111,7 @@ export function gardenBook(log,now,votes=[{},{}],rules){
     const closed=batch!==batches.at(-1) || today>=end.day+4 || cuts.at(-1)>=end.b
     // Only earlier, already-grown periods contribute to the shared-pool offset,
     // so the pool keeps progressing instead of restarting at every 花期.
-    const d=grow(batch,first,closed?end.day:today,jointBase)
+    const d=grow(batch,first,closed?end.day:today,jointBase,pending)
     for(const r of d.records){
       settle(r)
       if(r.type===2)jointBase++
@@ -137,11 +140,19 @@ export function gardenBook(log,now,votes=[{},{}],rules){
     letters.push({...m,byDay:calendar,snapshot,records})
   }
   letters.sort((a,b)=>b.last-a.last)
-  return {today,collection,current:current||grow([],today,today),letters}
+  const live=current||grow([],today,today)
+  // Today's vines include sealed seasons, never monthly copies or old buds.
+  const sameDay=periods.filter(p=>p.last===today)
+  const daily=sameDay.some(p=>p!==live)?{...live,
+    runs:sameDay.flatMap(p=>p.runs.filter(r=>r.day===today)),
+    records:sameDay.flatMap(p=>p.records.filter(r=>r.day===today)),
+    byDay:totals(sameDay.flatMap(p=>p.runs))
+  }:live
+  return {today,collection,current:live,daily,letters}
 }
 
 export function gardenFor(data,fitness,ownerFirst,now,rules){
-  const log=[],active=[],votes=[]
+  const log=[],active=[],votes=[],pending=[]
   const order=ownerFirst?['me','partner']:['partner','me']
   order.forEach((who,i)=>{
     const mine=who==='me',timer=mine?data.timer:data.partnerTimer,training=fitness.active[who]
@@ -155,15 +166,19 @@ export function gardenFor(data,fitness,ownerFirst,now,rules){
     }
     if(timer?.mode==='focus' && (timer.running || timer.status==='paused')){
       const ranges=timerRanges(timer,now)
-      if(ranges.reduce((t,[a,b])=>t+b-a,0)>=60000)for(const range of ranges)collect(range)
+      if(unionMs(ranges)<60000)pending.push(...ranges)
+      // Classify overlap on the first tick. The minimum for saving a timer
+      // must not cause an individual flower to appear while both are here.
+      for(const range of ranges)collect(range)
       if(!timer.running)active[i]='已暂停'
       else if(timer.countUp || timer.endsAt>now)active[i]='专注中'
     }
     if(training?.isTraining && training.startTime<=now){
+      if(now-training.startTime<60000)pending.push([training.startTime,now])
       collect([training.startTime,now])
       active[i]='训练中'
     }
     votes.push((mine?data.gardenVotes:data.partnerVotes)||{})
   })
-  return {...gardenBook(log,now,votes,rules),active,votes,me:ownerFirst?0:1}
+  return {...gardenBook(log,now,votes,rules,pending),active,votes,me:ownerFirst?0:1}
 }

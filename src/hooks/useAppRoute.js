@@ -20,10 +20,10 @@ function snapshot() {
   return (hashMode ? location.hash.slice(1) : location.pathname).replace(/\/+$/, '') || '/'
 }
 
-export function navigate(path) {
+export function navigate(path,state=null) {
   path = path.replace(/^#/, '')
   if (snapshot() === path) return
-  window.history.pushState(null, '', appLink(path))
+  window.history.pushState(state, '', appLink(path))
   window.dispatchEvent(new Event(NAVIGATE_EVENT))
 }
 

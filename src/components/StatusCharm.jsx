@@ -1,3 +1,4 @@
+import {PostComposer} from './PostDesk.jsx'
 import {useState} from 'react'
 import {Check, CircleOff} from 'lucide-react'
 import {useDaily} from '../context/DailyContext.jsx'
@@ -238,16 +239,22 @@ export function StatusCharm({mood}){
 export function StatusSheet({owner,mood,asleep,close}){
   const mine=owner==='me'
   const {people}=useSpace()
-  const {setAvatarStatus}=useDaily()
+  const {data,setAvatarStatus}=useDaily()
+  const [message,compose]=useState(null)
+  const partnerClock=data.partnerTimer
+  const working=partnerClock?.mode==='focus' && ['running','paused'].includes(partnerClock.status) && (partnerClock.countUp||!partnerClock.running||partnerClock.endsAt>Date.now())
+  const [hours,chooseHours]=useState(null)
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState(false)
   async function choose(next){
     if(!mine||busy)return
-    if(next===mood)return close()
+    if(next===mood&&hours===null)return close()
     setBusy(true)
     setError(false)
     try{
-      if(await setAvatarStatus(next?.id??null))return close()
+      const now=new Date()
+      const until=hours===-1?new Date(now.getFullYear(),now.getMonth(),now.getDate()+1).getTime():hours?Date.now()+hours*3600000:null
+      if(await setAvatarStatus(next?.id??null,next?until:null))return close()
     }catch{/* Keep the current selection if the save fails. */}
     setError(true)
     setBusy(false)
@@ -256,9 +263,12 @@ export function StatusSheet({owner,mood,asleep,close}){
     <Avatar garden owner={owner} size={size} asleep={asleep}/>
     <StatusCharm mood={item}/>
   </span>
+  if(message)return <PostComposer type={message} session={working?partnerClock.id:null} close={close}/>
   return <Sheet className="mood-sheet" title={mine?'我的状态':people[owner].name+'的状态'}
     subtitle={mine?'点一个戴上，随时可以换。':undefined} onClose={close}>
     {mine?<>
+      <div className="wu-tools" aria-label="本次佩戴时长">{[[0,'手动换'],[1,'1 小时'],[3,'3 小时'],[-1,'到今晚']].map(([id,label])=>
+        <button key={id} type="button" aria-pressed={(hours??0)===id} onClick={()=>chooseHours(id)}>{label}</button>)}</div>
       <div className="mood-grid">
         {avatarMoods.map(item=><button key={item.id} type="button" disabled={busy}
           aria-pressed={item===mood} aria-label={item.label} onClick={()=>choose(item)}
@@ -275,6 +285,8 @@ export function StatusSheet({owner,mood,asleep,close}){
       {portrait(mood,102)}
       <h3>{mood?.label||'还没选状态'}</h3>
       {mood&&<p>{mood.note}</p>}
+      <div className="wu-tools"><button onClick={()=>compose('paw')}>摸摸脑袋</button>
+        <button onClick={()=>compose(working?'coffee':'invite')}>{working?'留一张专注纸条':'邀请一起专注'}</button></div>
     </div>}
   </Sheet>
 }

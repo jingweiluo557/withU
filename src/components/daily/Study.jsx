@@ -62,7 +62,7 @@ function PersonPlan({study,owner,sleep,timer,activity,date}) {
     <div>
       <div className="plan-line"><strong>{label}</strong>
         <span>{total?'计划 '+duration(total)+' · '+done.length+'/'+tasks.length+' 项':empty}</span>
-        <b>{total?percent+'%':'—'}</b>
+        <b title="按已勾选任务的预计时长计算">{total?percent+'%':'—'}</b>
       </div>
       <div className="plan-track" role="progressbar" aria-label={label+'的任务完成度'} aria-valuenow={percent}
         aria-valuetext={total?percent+'%':empty}>
@@ -241,7 +241,18 @@ export function TaskList({ onTrain, date, perspective, compact=false, onAdd, onE
   const [moveError,setMoveError]=useState(null)
   const [link,setLink]=useState(null)
   const tasks=study.tasks.filter(t=>perspective==='both' || t.owner===perspective || t.owner==='shared')
-  const ids=tasks.filter(t=>t.owner!=='partner').map(t=>t.id)
+  const [fold,setFold]=useState(null)
+  const finished=tasks.filter(t=>t.done).length
+  const key=date+'/'+perspective
+  const [initial]=useState(()=>finished)
+  const folded=!compact && finished>0 && (fold?.key===key?fold.closed:initial>=5 && finished<=initial)
+  const visible=folded?tasks.filter(t=>!t.done):tasks
+  const sortable=tasks.filter(t=>t.owner!=='partner').map(t=>t.id)
+  const ids=visible.filter(t=>t.owner!=='partner').map(t=>t.id)
+  const reorder=order=>{
+    let i=0
+    return sortTasks(date,sortable.map(id=>ids.includes(id)?order[i++]:id))
+  }
   const workouts=fitness.records.filter(r=>r.date===date && r.user==='me' && !study.tasks.some(t=>t.owner==='me' && t.workout===r.id))
   const candidates=tasks.filter(t=>t.kind==='fitness' && t.owner==='me' && !t.workout && !t.done && !t.deferred && t.id!==fitness.active.me?.taskId && !(t.id===data.timer?.taskId && ['running','paused'].includes(data.timer.status)))
   const target=candidates.find(t=>t.id===link?.taskId)
@@ -258,7 +269,10 @@ export function TaskList({ onTrain, date, perspective, compact=false, onAdd, onE
       onClick={()=>setLink({taskId:candidates.length===1?candidates[0].id:null})}>
       <Dumbbell size={15}/>关联已完成的训练
     </button>}
-    {(compact?tasks.slice(0,3):tasks).map(raw=>{
+    {!compact && finished>0 && <button className="wu-fold" aria-expanded={!folded} onClick={()=>setFold({key,closed:!folded})}>
+      <Check size={14}/> 已完成 {finished} 项 <span>{folded?'展开':'收起'}</span><ChevronRight size={14}/>
+    </button>}
+    {(compact?tasks.slice(0,3):visible).map(raw=>{
       const t=taskProgress(raw,study,raw.owner==='partner'?'partner':'me')
       const readOnly=cloud && t.owner==='partner'
       const personal=t.owner==='me' && !compact
@@ -271,7 +285,7 @@ export function TaskList({ onTrain, date, perspective, compact=false, onAdd, onE
       return <div key={t.id} className="plan-entry">
         <div className={'dr-task '+(t.done?'done':'')}>
           <button className="dr-task-toggle" disabled={readOnly||!!t.deferred||saving||(training && active)} role="checkbox" aria-checked={t.done}
-            aria-label={'完成任务：'+t.title} onClick={()=>toggleTask(date,t.id)}>
+            aria-label={'完成任务：'+t.title} onClick={()=>{if(folded)setFold({key,closed:false});toggleTask(date,t.id)}}>
             <span>{t.done && <Check size={12}/>}</span>
             <div><p>{t.priority && <b className="plan-star">★ </b>}{t.title}</p>
               <small>{owner} · {t.deferred?'已顺延':t.done?'已完成':'预计 '+duration(t.durationMin)}
@@ -283,7 +297,7 @@ export function TaskList({ onTrain, date, perspective, compact=false, onAdd, onE
             <button className="go-train" disabled={!!fitness.active.me && !active} onClick={()=>onTrain(t.id)}>{active?'训练中':fitness.active.me?'稍后练':'去训练'}</button>}
           {!compact && !readOnly && !active && (canMove || !t.deferred) &&
             <TaskActions task={raw} onMove={canMove ? defer : null} onEdit={onEdit} onDelete={onDelete}/>}
-          {!compact && t.owner!=='partner' && ids.length>1 && <SortGrip task={t} ids={ids} save={order=>sortTasks(date,order)}/>}
+          {!compact && t.owner!=='partner' && ids.length>1 && <SortGrip task={t} ids={ids} save={reorder}/>}
         </div>
         {personal && wrongLink && <button className="plan-link" disabled={saving || active}
           onClick={()=>editTask(date,t.id,{workout:undefined,trainingMin:undefined,done:false,completedAt:undefined})}>
@@ -360,7 +374,7 @@ export function Study({ onTrain, date, onDate, perspective, onPerspective, onAdd
           </div>
           <Perspective value={perspective} onChange={switchView}/>
         </div>
-        <TaskList key={date} onTrain={onTrain} date={date} perspective={perspective} onAdd={onAdd} onEdit={onEdit} onDelete={onDelete}/>
+        <TaskList key={date+'/'+perspective} onTrain={onTrain} date={date} perspective={perspective} onAdd={onAdd} onEdit={onEdit} onDelete={onDelete}/>
         {(!cloud || perspective!=='partner') && <button className="dr-dashed-add" onClick={onAdd}><Plus size={15}/>{today?'添加今日任务':'添加任务'}</button>}
       </section>
       <section className="dr-card">
