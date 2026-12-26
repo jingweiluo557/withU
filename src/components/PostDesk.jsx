@@ -4,7 +4,6 @@ import {useSpace} from '../context/SpaceContext.jsx'
 import {useDaily} from '../context/DailyContext.jsx'
 import {useShelf} from '../hooks/useShelf.js'
 import {dateKey} from '../lib/diary.js'
-import {clock,minute} from '../lib/planner.js'
 import {Sheet} from './Sheet.jsx'
 import {artIcon,tone} from './gardenArt.js'
 import './keepsake.css'
@@ -66,16 +65,6 @@ export function PostComposer({type,flower,session,close}){
         <button className="wu-primary" onClick={send} disabled={!ready||box.busy}><Send size={14}/> {type==='future'?'封存':'寄出'}</button>
       </div>}
   </Sheet>
-}
-export function QuietHours(){
-  const shelf=useShelf('quiet'),row=shelf.rows.find(r=>r.by==='me')
-  const [from,a]=useState(clock(row?.from??1380)),[to,b]=useState(clock(row?.to??480))
-  return <details className="wu-quiet"><summary>消息勿扰 · {row?.enabled?clock(row.from)+' – '+clock(row.to):'未开启'}</summary>
-    <p>北京时间。双方使用新版时，时段内只留站内消息。番茄钟铃声不变。</p>
-    <div className="wu-tools"><input type="time" aria-label="勿扰开始" value={from} onChange={e=>a(e.target.value)}/>至
-      <input type="time" aria-label="勿扰结束" value={to} onChange={e=>b(e.target.value)}/>
-      <button disabled={shelf.busy||!from||!to||from===to} onClick={()=>shelf.write('hours',{enabled:true,from:minute(from),to:minute(to)})}>保存并开启</button>
-      {row&&<button disabled={shelf.busy} onClick={()=>shelf.write('hours',null)}>关闭勿扰</button>}</div>{shelf.error}</details>
 }
 export function Bookmark({id,label,date,kind}){
   const shelf=useShelf('pins',true),key=kind+'-'+id

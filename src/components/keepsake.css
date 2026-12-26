@@ -8,7 +8,7 @@ button.wu-pin[aria-pressed=true]{background:#fae8d4;color:#89493c}
 .wu-paper p,.wu-quiet p,.wu-page p{white-space:pre-line;line-height:1.75;color:#785e53;font-size:13px;margin:8px 0}
 .wu-paper b,.wu-page h3{font-family:Georgia,"Songti SC","SimSun",serif;letter-spacing:.04em;color:#754e42}
 .wu-paper small,.wu-page small{color:#806657;font-size:12px;line-height:1.7}
-.wu-paper textarea,.wu-page input:not([type=checkbox]),.wu-page textarea,.wu-quiet input,.wu-page select{border:1px solid #e8d9c7;background:#fffcf7;color:#594036;font:inherit;font-size:15px;padding:10px;border-radius:11px;max-width:100%;min-width:0}
+.wu-paper textarea,.wu-page input:not([type=checkbox]),.wu-page textarea,.wu-page select{border:1px solid #e8d9c7;background:#fffcf7;color:#594036;font:inherit;font-size:15px;padding:10px;border-radius:11px;max-width:100%;min-width:0}
 .wu-page input:not([type=checkbox]),.wu-page textarea,.wu-page select,.wu-paper textarea{display:block;width:100%;margin:8px 0 14px}
 .wu-paper textarea,.wu-page textarea{border:none;line-height:30px;background:repeating-linear-gradient(transparent 0 29px,#b793673b 29px 30px) 0 10px;resize:vertical;padding:10px 0}
 .wu-page button.wu-primary{background:#98596a;color:#fff;min-height:44px;padding:10px 19px}
@@ -19,7 +19,6 @@ button.wu-pin[aria-pressed=true]{background:#fae8d4;color:#89493c}
 .wu-stamp svg{width:35px;height:35px}
 .wu-specimen{color:#7c6b54;font-size:12px;border-top:1px dashed #ddcab4;margin-top:12px;padding-top:10px}
 .wu-page button:focus-visible,.wu-book button:focus-visible{outline:2px solid #a56969;outline-offset:2px}
-.wu-quiet .wu-tools input{width:104px}
 .wu-page .wu-tools,.mood-peek .wu-tools{justify-content:center;margin:9px 0}
 .wu-page .wu-paper button:not([class]){color:#875152;padding:8px 0}
 
@@ -100,7 +99,7 @@ button.wu-foot{display:flex;justify-content:center;gap:6px;align-items:center;wi
 .wu-page .wu-card .wu-tools{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px}
 .wu-page .wu-card .wu-tools button:not([class]){padding:8px 1px}
 .wu-page .wu-card .wu-primary{padding-inline:10px}
-.wu-page input[type=date],.wu-page input[type=time],.wu-quiet input[type=time]{box-sizing:border-box;min-width:0;max-width:100%;min-height:42px}
+.wu-page input[type=date],.wu-page input[type=time]{box-sizing:border-box;min-width:0;max-width:100%;min-height:42px}
 .wu-page .wu-polaroid{min-width:0;overflow-wrap:anywhere}
 .wu-page .wu-polaroid small{text-align:center;font-size:11px}
 .wu-page .wu-monthlink>span,.wu-page .wu-turn b,.wu-page .wu-monthlink img{min-width:0;overflow-wrap:anywhere}

@@ -1,4 +1,4 @@
-import {QuietHours,visiblePost,PostMark} from './PostDesk.jsx'
+import {visiblePost,PostMark} from './PostDesk.jsx'
 import {useDaily} from '../context/DailyContext.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { Bell, ChevronRight, Heart, MessageCircleHeart, MoonStar, Smartphone, Sun } from 'lucide-react'
@@ -142,7 +142,6 @@ export function NoticeCenter({home=false,notify,partnerState,activity,now=Date.n
         {hint && <p role="status">{hint}</p>}
         <p className="notice-push-note">{!accountPush?'所有设备已关闭，不影响番茄钟和站内消息。':deviceOn?'本机已开启，锁屏只显示昵称和提醒类型。':'每台设备需开启一次，与番茄钟共用本机订阅。'}</p>
       </div>}
-      <QuietHours/>
       <div className="wu-tools">{['全部','心意','作息','专注','问答'].map(c=><button key={c} aria-pressed={c===category} onClick={()=>{filter(c);more(25)}}>{c}</button>)}</div>
       <ul className="cloud-list pair-inbox">
         {matches.slice(0,limit).map(({id,payload:p,updated_at})=>{
