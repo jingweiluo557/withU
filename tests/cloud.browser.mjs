@@ -118,6 +118,13 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:250000}, asyn
   await expect(b.locator('.person-name').last()).toHaveText('小桃')
   await expect(a.locator('.person-name').last()).toHaveText('阿白',{timeout:13000})
   for(const p of [a,b]) await expect(p.locator('.online-dot')).toHaveCount(2)
+  // A saved 23:00–08:00 preference must not suppress new greetings below.
+  await rpc(db,bob,'space_commit',{changes:[
+    {table:'study_days',id:'book/quiet/hours',payload:{enabled:true,from:1380,to:480}}
+  ]})
+  await rpc(db,alice,'space_commit',{changes:[
+    {table:'notifications',id:'old-question',payload:{kind:'quiet',quietKind:'question',questionId:1,message:'旧版问答提醒'}}
+  ]})
   const hide=page=>page.evaluate(()=>window.dispatchEvent(new Event('pagehide')))
   const setMood=async(p,label)=>{
     await p.locator('[data-owner=me] .sleep-face').click()
@@ -183,6 +190,10 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:250000}, asyn
   await expect(a.locator('.note-art i')).toHaveCount(0)
   await b.locator('.note-preview').click()
   await expect(b.locator('.pair-inbox')).toContainText('想你了')
+  const inbox=b.getByRole('dialog',{name:'站内提醒'})
+  await expect(inbox).not.toContainText('勿扰')
+  await inbox.getByRole('button',{name:'问答',exact:true}).click()
+  await expect(inbox.getByRole('link',{name:/旧版问答提醒/})).toHaveAttribute('href',/\/qa\/1$/)
   const pushes=p=>p.getByRole('switch',{name:'手机提醒开关'})
   await expect(b.locator('.notice-push-text')).toContainText('早安、晚安、想念和问答')
   await expect(pushes(b)).toBeChecked()
@@ -551,6 +562,8 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:250000}, asyn
   assert.deepEqual(errors,[])
   const snapA=await rpc(db,alice,'space_snapshot')
   for(const kind of ['morning','night'])assert.equal(snapA.rows.notifications.filter(r=>r.payload.kind===kind).length,2)
+  assert.deepEqual(snapA.rows.notifications.filter(r=>r.payload.kind==='quiet').map(r=>r.id),['old-question'])
+  for(const kind of ['miss','question'])assert.ok(snapA.rows.notifications.some(r=>r.payload.kind===kind))
   assert.equal(snapA.rows.fitness_records.length,1)
   assert.equal(snapA.rows.fitness_active.length,0)
   const trained=snapA.rows.fitness_records[0]
