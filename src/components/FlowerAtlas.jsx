@@ -1,3 +1,5 @@
+import {openBook,dayText} from '../lib/together.js'
+import {PostButton} from './PostDesk.jsx'
 import {memo,useCallback,useLayoutEffect,useMemo,useRef,useState} from 'react'
 import {
   KIND_NAMES,KIND_VERSES,KIND_COUNT,
@@ -226,7 +228,10 @@ export function FlowerAtlas({book,onBack}){
               <div><dt>首次绽放</dt><dd>{clockText(active.at)}</dd></div>
               <div><dt>累计朵数</dt><dd>{active.count} 朵</dd></div>
               <div><dt>由谁种出</dt><dd>{growers}</dd></div>
-            </dl></>}
+            </dl>
+            <div className="wu-specimen">最近盛开 · {stamp(Math.max(...[book.current,...book.letters.filter(l=>l.category==='花期')].flatMap(d=>d.records.filter(b=>b.k===selected).map(b=>b.day))))}</div>
+            <button className="wu-foot" onClick={()=>openBook('today',dayText(active.day))}>翻开初遇那天的手帐 ›</button>
+            <PostButton type="flower" label="寄一枚压花邮票" flower={{k:selected,at:active.at}}/></>}
         </div>}
       </div>
     </div>

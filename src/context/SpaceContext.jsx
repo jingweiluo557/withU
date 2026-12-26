@@ -162,7 +162,13 @@ function Connected({uid,children}) {
     if(!navigator.onLine) {fail('当前离线，这次修改未保存。请联网后重试。');return false}
     writing.current=true;wait(true);fail('')
     try {
-      await adapter.write(changes)
+      // Older push triggers enqueue only these four kinds. Keep the original
+      // kind in the payload for clients while skipping a quiet-hours push.
+      const quiet=model.rows.study_days.find(r=>r.user_id!==model.uid&&r.id==='book/quiet/hours')?.payload
+      const minute=Math.floor((Date.now()/60000+480)%1440)
+      const silent=quiet?.enabled&&(quiet.from>quiet.to?minute>=quiet.from||minute<quiet.to:minute>=quiet.from&&minute<quiet.to)
+      await adapter.write(!silent?changes:changes.map(c=>c.table==='notifications'&&['miss','morning','night','question'].includes(c.payload?.kind)?
+        {...c,payload:{...c.payload,quietKind:c.payload.kind,kind:'quiet'}}:c))
       await refresh()
       return true
     } catch(e) {

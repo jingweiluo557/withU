@@ -97,3 +97,10 @@
 @media(prefers-reduced-motion:reduce) {
   .cycle-dial,.cj-tile>svg:last-child { transition:none; }
 }
+
+.dr-period-history .wu-predicted p{border-bottom:1px dashed #bd8972;color:#886554;padding-bottom:3px}
+.dr-period-history .wu-confirmed svg:first-child{fill:#efc9c7}
+.dr-period-calendar button.predicted span{outline:1px dashed #be8872;outline-offset:-1px;border-radius:50%}
+.wu-sum{font-size:14px;text-align:center;color:#635682;background:#f2edf6;padding:11px;border-radius:14px}
+.wu-recent summary{padding:8px 0;cursor:pointer;color:#885d4f;font-size:13px}
+.wu-recent button{font-size:13px;text-align:left;color:#635d46;padding:9px 13px;border-radius:13px;background:#f0f0e3;margin:3px;overflow-wrap:anywhere;max-width:100%}

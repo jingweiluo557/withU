@@ -1,3 +1,5 @@
+import {Bookmark,LetterNote} from './PostDesk.jsx'
+import {dayText} from '../lib/together.js'
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {kindName} from '../lib/flowerAtlas.js'
 import {stamp} from '../lib/garden.js'
@@ -70,6 +72,7 @@ function WeeklySheet({letter,names}){
       </div>
     </div>
 
+    {!preview&&<Bookmark id={'week-'+letter.id} label="每周来信" kind="信件" date={dayText(letter.last)}/>}
     <div className="wl-letter-body">
       {lines.map((line,i)=><p key={i} className={line.startsWith('它的花语是')?'wl-verse':undefined}>{line.startsWith('它的花语是')?line.slice('它的花语是「'.length,-2):line}</p>)}
     </div>
@@ -91,12 +94,13 @@ function WeeklySheet({letter,names}){
       </div>
       <p className="wl-times-note">各自时长包含一起的部分</p>
     </div>
+    {!preview&&<LetterNote key={letter.id} id={'week-'+letter.id}/>}
     <p className="wl-sheet-foot">{preview?'这周还没结束，信先写到这里。':'一封信，寄给这一周。'}</p>
   </article>
 }
 
-export function WeeklyLetter({book,onBack}){
-  const [selectedId,setSelectedId]=useState(null)
+export function WeeklyLetter({book,onBack,initialWeek}){
+  const [selectedId,setSelectedId]=useState(initialWeek?'letter:'+initialWeek:null)
   // weeklyLetters only reads letters/current/today (+ now, via dayIndex). Key the
   // memo on those references/primitives instead of the book object, which useBook
   // replaces every 5 seconds. A same-day now seed is enough for dayIndex.

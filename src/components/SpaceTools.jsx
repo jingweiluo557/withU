@@ -1,7 +1,8 @@
+import {Bookmark} from './PostDesk.jsx'
 import { NoticeCenter } from './NoticeCenter.jsx'
 import { GenderField } from './GenderField.jsx'
 import { useRef, useState } from 'react'
-import { Copy, Heart, ImagePlus, LogOut, RefreshCw, Settings, Trash2 } from 'lucide-react'
+import { Copy, ImagePlus, LogOut, RefreshCw, Settings, Trash2 } from 'lucide-react'
 import { useImage, useSpace, Avatar } from '../context/SpaceContext.jsx'
 import { dateKey } from '../lib/diary.js'
 import { uploadImage, removeImage } from '../services/media.js'
@@ -81,12 +82,13 @@ export function SpaceTools({notify,home=false}) {
 function Picture({row,remove}) {
   const src=useImage(row.payload.path)
   return <figure className="cloud-photos">{src?<img src={src} alt={row.payload.date} loading="lazy"/>:<span>加载中…</span>}
-    {remove && <button onClick={remove} aria-label="删除照片"><Trash2 size={14}/></button>}<figcaption>{row.payload.date}</figcaption></figure>
+    {remove && <button onClick={remove} aria-label="删除照片"><Trash2 size={14}/></button>}<figcaption>{row.payload.date}<Bookmark kind="照片" id={row.user_id+'-'+row.id} date={row.payload.date} label="相册里的那天"/></figcaption></figure>
 }
 export function CloudAlbum({notify}) {
   const room=useSpace(), input=useRef(null)
   const [busy,wait]=useState(false)
   const [photo,select]=useState(null)
+  const [limit,more]=useState(16)
   async function add(event) {
     const file=event.target.files?.[0]
     event.target.value=''
@@ -101,20 +103,11 @@ export function CloudAlbum({notify}) {
   return <div className="secondary-page page-enter"><div className="secondary-heading"><span className="section-eyebrow">A POCKET FULL OF MEMORIES</span><h1>我们的时光相册<span>♡</span></h1></div>
     <input ref={input} type="file" className="sr-only" accept="image/png,image/jpeg,image/webp,image/gif" onChange={add} aria-label="上传照片"/>
     <div className="photo-grid"><button className="upload-photo" disabled={busy} onClick={()=>input.current.click()}><ImagePlus size={30}/>{busy?'正在上传…':'收藏一张照片'}</button>
-      {[...room.rows.photos].reverse().map(row=><Picture key={row.id} row={row} remove={row.user_id===room.uid?()=>select(row):null}/>)}</div>
-    <p className="diary-footnote">仅空间成员可见 · 原图 ≤ 15 MB</p>
+      {room.rows.photos.slice(-limit).reverse().map(row=><Picture key={row.user_id+'-'+row.id} row={row} remove={row.user_id===room.uid?()=>select(row):null}/>)}</div>
+    {room.rows.photos.length>limit&&<button className="wu-foot" onClick={()=>more(limit+16)}>再翻 16 张照片</button>}
+    <p className="diary-footnote">仅空间成员可见 · 原图 ≤ 15 MB，上传前会压缩</p>
     {photo && <Sheet title="移除这张照片？" onClose={()=>select(null)}><button className="primary-button" onClick={async()=>{
       if(await room.put('photos',photo.id,null)){select(null);await removeImage(photo.payload.path).catch(e=>notify(e.message))}
     }}>确认删除</button><button className="cancel-button" onClick={()=>select(null)}>取消</button></Sheet>}
   </div>
-}
-
-export function CloudWishes() {
-  const room=useSpace()
-  const [text,set]=useState('')
-  return <><div className="wish-list">{room.rows.wishes.map(({id,payload,user_id})=><button key={id} className={payload.done?'done':''}
-    onClick={()=>room.put('wishes',id,{...payload,done:!payload.done},user_id)}><span>{payload.done?'✓':''}</span>{payload.text}<Heart size={12}/></button>)}</div>
-    <form className="wish-form" onSubmit={async e=>{e.preventDefault();if(text.trim() && await room.put('wishes',crypto.randomUUID(),{text:text.trim(),done:false}))set('')}}>
-      <input aria-label="新的心愿" placeholder="还有什么想一起做的事？" value={text} onChange={e=>set(e.target.value)} maxLength={100}/><button disabled={!text.trim()}>＋</button>
-    </form></>
 }

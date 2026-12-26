@@ -1,3 +1,4 @@
+import {PostButton} from '../PostDesk.jsx'
 import { notificationPermission, requestTimerPermission } from '../../lib/timerReminders.js'
 import {useFitness} from '../../context/FitnessContext.jsx'
 import { useSpace, useImage } from '../../context/SpaceContext.jsx'
@@ -144,6 +145,7 @@ export function Pomodoro({ onBack, onFeedback, onGoal, notify }) {
       <div className="dr-finish-line">{unsettled ? <button onClick={() => completeTimer(true)}>{up?'结束并保存':'提前结束并记录'} {Math.floor(elapsed / 60)} 分钟<Check size={12}/></button> : <span>{up?'按整分钟计入专注时长，暂停不计时。':'完成专注后，自动计入专注时长。'}</span>}</div>
       {linked && <button className="dr-dashed-add" onClick={()=>toggleTask(timer.recordDate,linked.id)}><Check size={15}/>确认完成 · {linked.title}</button>}
       {unsettled && durations}
+      {timer.mode==='focus'&&<PostButton type="invite" label="邀请一起专注"/>}
       <section className="dr-focus-summary"><div><span>今天已经认真了 <b>{formatMinutes(study.focusedMin)}</b></span><button onClick={() => onGoal(today)}>目标 {formatMinutes(study.targetMin)}<Settings2 size={11}/></button></div><div className="dr-progress-track"><span style={{ width: `${percent}%` }}/></div><footer><span><Timer size={12}/>× {study.pomodoroCount}<small>完成番茄</small></span><span>{room.people.partner.label}也专注了 {formatMinutes(study.partnerFocusedMin)}<Heart size={11}/></span></footer></section>
     </div>
     {sheet?.type === 'background' && <Sheet title="选一片喜欢的风景" subtitle="背景会加上柔光，让每一秒都清楚可见。" onClose={() => setSheet(null)}><input ref={imageInput} className="sr-only" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={upload} aria-label="上传番茄钟背景"/><button className="dr-upload-background" onClick={() => imageInput.current?.click()} disabled={uploading}><ImagePlus size={19}/>{uploading ? '正在收藏风景…' : '上传本地图片'}<span>{room.cloud?'自动压缩':'小于 1.5MB'}</span></button><div className="dr-background-options">{BG_PRESETS.map((background) => <button key={background.id} onClick={async () => { if (await changeBackground(background.id)) { setSheet(null); notify('专注的小风景已更换') } }} className={data.pomodoroBg === background.id ? 'active' : ''}><span className={`dr-background-swatch dr-bg-${background.id}`}>{background.id === data.pomodoroBg && <Check size={18}/>}</span>{background.label}</button>)}</div><button className="cancel-button" onClick={async () => { if (await changeBackground('default')) { setSheet(null); notify('已恢复粉白默认背景') } }}><RotateCcw size={13}/>恢复默认</button></Sheet>}

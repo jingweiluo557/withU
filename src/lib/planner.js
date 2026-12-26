@@ -93,3 +93,21 @@ export function timeAdvice(study,now,prefs=usualHours) {
     (first.spent?first.title+' 已投入 '+duration(first.spent)+'，接着做完这一项吧。':'先从「'+first.title+'」开始，预计需要 '+duration(first.left)+'。')
   return report(diff===0?'时间刚好排满':(diff<20?'排得有点紧，余 ':'时间宽裕，余 ')+duration(diff),advice,diff>=20?'free':'',calc)
 }
+
+export function recentEffort(days,date,title,training){
+  const name=title.trim().replace(/\s+/g,' ').toLowerCase()
+  if(!name)return null
+  const samples=[]
+  for(const key of Object.keys(days).filter(k=>k<date).sort().reverse()){
+    const study=days[key].study
+    for(const t of study?.tasks||[]){
+      if(!t.done||t.deferred||t.owner!=='me'||(t.kind==='fitness')!==training||
+        t.title.trim().replace(/\s+/g,' ').toLowerCase()!==name)continue
+      const n=taskProgress(t,study).spent
+      if(n>0)samples.push(n)
+      if(samples.length===3)break
+    }
+    if(samples.length===3)break
+  }
+  return samples.length>=2?{count:samples.length,minutes:Math.round(samples.reduce((s,n)=>s+n,0)/samples.length)}:null
+}

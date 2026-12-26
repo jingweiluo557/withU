@@ -53,3 +53,11 @@ test('Nightly rows are readable by the couple and writable only by their author'
   await write(alice,{...change,...other,payload:row('23:46','07:32')})
   await assert.rejects(write(alice,{...change,...other,op:'delete'}),/STALE_OR_FORBIDDEN/)
 })
+
+test('a second bedtime stays on the first night',()=>{
+  const first=row('22:00','02:00')
+  const state=sleepState({[day]:first},am('02:05'))
+  assert.equal(state.again,true)
+  assert.equal(state.action,'bed')
+  assert.equal(state.actionNight,day)
+})

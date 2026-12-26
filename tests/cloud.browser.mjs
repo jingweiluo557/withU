@@ -7,7 +7,7 @@ import { chromium, expect } from '@playwright/test'
 import { alice, bob, createDb, rpc } from './cloud-db.js'
 import { mkdir } from 'node:fs/promises'
 
-test('Cloud build in /withU/ with two separate accounts', {timeout:160000}, async t=>{
+test('Cloud build in /withU/ with two separate accounts', {timeout:250000}, async t=>{
   process.env.VITE_PAGES_BASE='/withU/'
   process.env.VITE_SUPABASE_URL='https://withutest.supabase.co'
   process.env.VITE_SUPABASE_PUBLISHABLE_KEY='sb_publishable_fixture'
@@ -331,6 +331,7 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:160000}, asyn
   }
   await expect(b.locator('.plan-person.partner .plan-training')).toContainText('训练中',{timeout:13000})
   await expect(b.locator('.plan-person.me .plan-training')).toHaveCount(0)
+  await a.clock.install({time:new Date(Date.now()+65000)})
   await click(a,'结束我的训练')
   await expect(a.locator('.ft-person-status').first()).toContainText('今日已练')
   await expect(b.locator('[data-owner=partner] .ft-status-tags .ft-tag')).toHaveText(['胸','手臂','有氧'],{timeout:13000})
@@ -599,6 +600,62 @@ test('Cloud build in /withU/ with two separate accounts', {timeout:160000}, asyn
     await click(p,'打开花园信箱')
     await expect(p.locator('.envelope')).toContainText('1 朵花')
   }
+  for(const p of [a,b]){
+    await go(p,'discover')
+    await p.locator('.wu-wide').click()
+    await click(p,'想一起')
+  }
+  for(const p of [a,b])await expect(p.locator('.wu-page')).toContainText('原来你也想呀',{timeout:15000})
+  await click(b,'加入小心愿 ＋')
+  await expect(b.locator('.wu-page')).toContainText('去安排日期',{timeout:15000})
+  // The second person tapped while still seeing an empty list.
+  await rpc(db,alice,'space_commit',{changes:[{table:'wishes',id:'date-sky-1',payload:{text:'交换一片天空',done:false}}]})
+  await expect(a.locator('.wu-page')).toContainText('去安排日期',{timeout:15000})
+  await b.locator('.wu-page button').filter({hasText:'去安排日期'}).click()
+  await expect(b.locator('.wu-wishes article')).toHaveCount(1)
+  await expect.poll(async()=>(await rpc(db,bob,'space_snapshot')).rows.wishes.filter(r=>r.id==='date-sky-1').length).toBe(2)
+  await b.reload()
+  await go(b,'discover')
+  await b.locator('.wu-picks button').filter({hasText:'小心愿'}).click()
+  await expect(b.locator('.wu-wishes article')).toHaveCount(1)
+  await b.locator('.wu-wishes article button').first().click()
+  await expect.poll(async()=>(await rpc(db,bob,'space_snapshot')).rows.wishes.filter(r=>r.id==='date-sky-1'&&r.payload.done).length).toBe(2)
+  for(const p of [a,b]){
+    await click(p,'关闭弹窗')
+    await p.locator('.wu-picks button').filter({hasText:'一起有空'}).click()
+    await click(p,'分享我的时间')
+  }
+  for(const p of [a,b]){
+    await expect(p.locator('.wu-paper h3')).toContainText('120 分钟',{timeout:15000})
+    await click(p,'关闭弹窗')
+  }
+  await a.locator('.wu-picks button').filter({hasText:'彼此的信'}).click()
+  await click(a,'写给未来的我们')
+  await a.getByLabel('拆信日').fill('2024-03-01')
+  await a.getByLabel('写一张小纸条').fill('三月的第一封信')
+  await click(a,'封存')
+  await click(a,'收好')
+  await expect(a.locator('.wu-quiet')).toContainText('2024-03-01 拆信')
+  await click(a,'关闭弹窗')
+  await go(a,'daily/focus')
+  await click(a,'邀请一起专注')
+  await click(a,'寄出')
+  await expect(a.locator('.wu-page')).toContainText('已收进')
+  await click(a,'收好')
+  await go(b,'')
+  await expect(b.locator('.note-preview')).toContainText('我先去认真',{timeout:15000})
+  await b.locator('.note-preview').click()
+  await expect(b.locator('.pair-inbox')).not.toContainText('三月的第一封信')
+  await click(b,'关闭弹窗')
+  await expect(b.locator('.note-art i')).toHaveCount(0)
+  await b.clock.setFixedTime(new Date('2024-03-01T08:00:00+08:00'))
+  await b.reload()
+  await expect(b.locator('.note-preview')).toContainText('三月的第一封信',{timeout:15000})
+  await expect(b.locator('.note-art i')).toHaveText('1')
+  await b.locator('.note-preview').click()
+  await click(b,'关闭弹窗')
+  await expect(b.locator('.note-art i')).toHaveCount(0)
+  await go(a,'daily/garden')
   await a.route('**/version.json*',route=>route.fulfill({json:{buildTime:Number.MAX_SAFE_INTEGER}}),{times:1})
   await a.reload()
   const update=a.getByRole('button',{name:'更新页面'})

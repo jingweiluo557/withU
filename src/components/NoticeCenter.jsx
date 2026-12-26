@@ -1,3 +1,5 @@
+import {QuietHours,visiblePost,PostMark} from './PostDesk.jsx'
+import {useDaily} from '../context/DailyContext.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { Bell, ChevronRight, Heart, MessageCircleHeart, MoonStar, Smartphone, Sun } from 'lucide-react'
 import { useSpace } from '../context/SpaceContext.jsx'
@@ -66,14 +68,27 @@ export function NoticeCenter({home=false,notify,partnerState,activity,now=Date.n
   }
   const sending=useRef(false)
   const rows=room.rows?.notifications||[]
-  const inbox=rows.filter(r=>r.user_id!==room.uid).reverse()
-  const latest=inbox[0]
+  const {data}=useDaily()
+  const [category,filter]=useState('全部')
+  const [limit,more]=useState(25)
   const last=room.rows?.user_settings.find(r=>r.id==='lastNotice')?.payload
+  const pending=[],visible=[]
+  for(const row of rows)if(row.user_id!==room.uid){
+    if(visiblePost(row.payload,data,now))visible.push(row)
+    else pending.push(row.id)
+  }
+  visible.reverse()
+  // A letter can open after more recent greetings have already been read.
+  const newlyOpened=new Set(last?.pending||[])
+  const inbox=[...visible.filter(r=>newlyOpened.has(r.id)),...visible.filter(r=>!newlyOpened.has(r.id))]
+  const groups={'作息':['morning','night','sunrise'],'专注':['invite','coffee','flower','fitness-comment'],'问答':['question']}
+  const matches=inbox.filter(r=>category==='全部'||(category==='心意'?!Object.values(groups).flat().includes(r.payload.kind):groups[category].includes(r.payload.kind)))
+  const latest=inbox[0]
   const sentDay=latest && dateKey(new Date(latest.payload.sentAt??latest.updated_at))
   const displayDay=sentDay && sentDay!==dateKey(new Date(now))?sentDay.slice(5).replace('-','/')+' · ':''
-  const seenIndex=inbox.findIndex(r=>r.id===last?.id)
+  const seenIndex=visible.findIndex(r=>r.id===last?.id)
   // If the last opened greeting was withdrawn, older messages stay read.
-  const unread=seenIndex>=0?seenIndex:last?.at?inbox.filter(r=>r.updated_at>last.at).length:inbox.length
+  const unread=visible.filter((r,i)=>newlyOpened.has(r.id)||(seenIndex>=0?i<seenIndex:!last?.at||r.updated_at>last.at)).length
   const today=room.questions?.at(-1)
   const online=room.online?.[partner.role]
   const visited=online || (partner.last_active && dateKey(new Date(partner.last_active))===dateKey(new Date(now)))
@@ -93,14 +108,15 @@ export function NoticeCenter({home=false,notify,partnerState,activity,now=Date.n
     }finally{sending.current=false}
   }
   function show(){
+    filter('全部');more(25)
     setOpen(true)
-    if(unread)room.put('user_settings','lastNotice',{id:latest.id,at:latest.updated_at})
+    if(unread)room.put('user_settings','lastNotice',{id:visible[0].id,at:visible[0].updated_at,pending})
   }
   return <>
     {home?<div className="pair-notes" role="region" aria-label="两人的消息">
       <button className="note-preview" onClick={show} aria-label={unread?'站内提醒，'+unread+' 条未读':'站内提醒'}>
         <span className="note-art" data-kind={latest?.payload.kind} aria-hidden="true">
-          <NoteArt kind={latest?.payload.kind}/>{unread>0 && <i>{unread>9?'9+':unread}</i>}
+          {latest?.payload.kind==='flower'?<PostMark post={latest.payload}/>:<NoteArt kind={latest?.payload.kind}/>} {unread>0 && <i>{unread>9?'9+':unread}</i>}
         </span>
         <span className="note-body">
           <strong>{partner.label}{status}<ChevronRight size={12}/></strong>
@@ -126,21 +142,25 @@ export function NoticeCenter({home=false,notify,partnerState,activity,now=Date.n
         {hint && <p role="status">{hint}</p>}
         <p className="notice-push-note">{!accountPush?'所有设备已关闭，不影响番茄钟和站内消息。':deviceOn?'本机已开启，锁屏只显示昵称和提醒类型。':'每台设备需开启一次，与番茄钟共用本机订阅。'}</p>
       </div>}
+      <QuietHours/>
+      <div className="wu-tools">{['全部','心意','作息','专注','问答'].map(c=><button key={c} aria-pressed={c===category} onClick={()=>{filter(c);more(25)}}>{c}</button>)}</div>
       <ul className="cloud-list pair-inbox">
-        {inbox.map(({id,payload:p,updated_at})=>{
+        {matches.slice(0,limit).map(({id,payload:p,updated_at})=>{
           const question=p.kind==='question' && room.questions?.find(q=>q.id===p.questionId)
-          const content=<><b>{partner.name}</b><p>{noteText(p)}</p>
+          const content=<><b>{partner.name}</b><PostMark post={p}/><p>{noteText(p)}</p>
+            {p.kind==='invite'&&<a href={appLink('/daily/focus')} onClick={e=>{followAppLink(e);setOpen(false)}}>去番茄钟，自己开始 ›</a>}
             <time>{new Date(updated_at).toLocaleString('zh-CN')}{question?' · 查看问题 ›':''}</time></>
           return <li key={id}>
             <span className="note-art" data-kind={p.kind} aria-hidden="true"><NoteArt kind={p.kind}/></span>
             {question?<a href={appLink('/qa/'+question.id)} onClick={e=>{followAppLink(e);setOpen(false)}}>{content}</a>:<div>{content}</div>}
           </li>
         })}
-        {today && <li><a href={appLink('/qa/'+today.id)} onClick={e=>{followAppLink(e);setOpen(false)}}>
+        {matches.length>limit&&<li><button className="wu-foot" onClick={()=>more(limit+25)}>更早的消息</button></li>}
+        {today && ['全部','问答'].includes(category) && <li><a href={appLink('/qa/'+today.id)} onClick={e=>{followAppLink(e);setOpen(false)}}>
           <b>今日一问 · 第 {today.id} 天</b><p>{today.question}</p>
           <time>{today.date} · {today.answers.me?'查看答案':'去回答'} ›</time>
         </a></li>}
-        {!inbox.length && !today && <li>暂时还没有提醒。</li>}
+        {!matches.length && !(today&&['全部','问答'].includes(category)) && <li>暂时还没有提醒。</li>}
       </ul>
     </Sheet>}
   </>

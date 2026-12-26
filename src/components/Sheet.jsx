@@ -12,6 +12,7 @@ export function Sheet({ title, subtitle, children, onClose, className = '' }) {
     document.body.style.overflow = 'hidden'
     panel.current?.focus({ preventScroll: true })
     const onKey = (event) => {
+      if (Array.from(document.querySelectorAll('.sheet[role="dialog"]')).at(-1) !== panel.current) return
       if (event.key === 'Escape') closeRef.current()
       if (event.key === 'Tab') {
         const elements = Array.from(panel.current?.querySelectorAll('button:not(:disabled), input, textarea, select, [tabindex="0"]') || [])

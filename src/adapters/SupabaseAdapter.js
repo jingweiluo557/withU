@@ -11,8 +11,38 @@ export class SupabaseAdapter {
     return data
   }
   async read(known) {
+    // Small spaces keep the original protocol. Never persist private rows or
+    // share cached data across logins. A forced refresh bypasses all tags.
+    if(this.months && known){
+      try{
+        const data=await this.rpc('space_months',{known,tags:Object.fromEntries([...this.months.keys()].map(k=>[k,true]))})
+        if(!data)return null
+        if(data.unbound){this.months=null;return data}
+        const next=new Map(),rows={daily_questions:data.questions}
+        for(const [table,groups] of Object.entries(data.parts)){
+          rows[table]=groups.flatMap(([tag,fresh])=>{
+            const values=fresh??this.months.get(tag)
+            if(!Array.isArray(values))throw Error('INCOMPLETE_MONTH')
+            next.set(tag,values)
+            return values
+          })
+        }
+        const model=project({...data,rows},this.uid)
+        this.months=next
+        return model
+      }catch(error){
+        if(!['PGRST202','42883'].includes(error.code)&&error.message!=='INCOMPLETE_MONTH')throw error
+        this.legacy=true
+        this.months=null
+        known=null
+      }
+    }
     const snapshot=await this.rpc('space_snapshot',{known:known||null})
-    return !snapshot || snapshot.unbound ? snapshot : project(snapshot,this.uid)
+    if(!snapshot)return null
+    this.months=null
+    if(snapshot.unbound)return snapshot
+    if(!this.legacy && Object.values(snapshot.rows).reduce((n,rows)=>n+rows.length,0)>=400)this.months=new Map()
+    return project(snapshot,this.uid)
   }
   async write(changes) {
     if(changes.length) await this.rpc('space_commit',{changes})

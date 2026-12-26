@@ -211,7 +211,7 @@ function placed(records,capacity){
 }
 
 export function vineGrowth(book,together,growing){
-  const {current:d,today,me}=book
+  const {daily:d=book.current,today,me}=book
   const time=[0,0,0]
   for(const run of d.runs)if(run.day===today)time[run.type]+=run.b-run.a
   // The garden carries unfinished minutes across days. Only today's activity

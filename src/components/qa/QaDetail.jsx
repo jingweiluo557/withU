@@ -1,3 +1,4 @@
+import {Bookmark} from '../PostDesk.jsx'
 import { useSpace, Avatar } from '../../context/SpaceContext.jsx'
 import { useState } from 'react'
 import { Bell, ChevronLeft, ChevronRight, Heart, List, LockKeyhole, PenLine } from 'lucide-react'
@@ -22,7 +23,7 @@ function AnswerBlock({ question, author, onEdit, notify }) {
         {isMe ? <PenLine size={11}/> : <Bell size={11}/>}{isMe ? (answer ? '修改答案' : '写下答案') : '戳一下'+person.label}
       </button>}
     </div>
-    {answer ? <div className="qa-answer-content"><time dateTime={answer.updatedAt}>{formatAnswerTime(answer.updatedAt)}</time><p>{answer.text}</p></div>
+    {answer ? <div className="qa-answer-content"><time dateTime={answer.updatedAt}>{formatAnswerTime(answer.updatedAt)}</time><p>{answer.text}</p><Bookmark kind="问答" id={question.date+'-'+author} date={question.date} label={question.question}/></div>
       : <div className="qa-empty-answer"><div><p>{question.legacy?'没有留下回答':isMe?'这一题，想听听你的答案。':person.label+'还没有回答问题哦'}</p></div><WaitingLetter/></div>}
   </section>
 }

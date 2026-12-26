@@ -188,7 +188,7 @@ export function Period({date,onDate,onBack,onFeedback,notify,perspective='both'}
         <Reading/>
         {records.length>0 && <section className="dr-card">
           <h3>经期记录</h3>
-          <div className="dr-period-history">{records.map(r=><div key={r.id}>
+          <div className="dr-period-history">{records.map(r=><div key={r.id} className={r.end&&!r.estimated?'wu-confirmed':'wu-predicted'}>
             <Flower2 size={17}/>
             <p>{r.start.replaceAll('-','.')} — {r.end&&!r.estimated?r.end.replaceAll('-','.'):
               ((!r.end && today<=periodEnd(r,period)?'记录中 · ':'')+'预计至 '+dayLabel(periodEnd(r,period)))}</p>

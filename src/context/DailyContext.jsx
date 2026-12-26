@@ -101,8 +101,8 @@ export function DailyProvider({ children }) {
     }
     return space.commit(changes)
   }
-  function setAvatarStatus(kind){
-    return commit(prev=>({...prev,avatarStatus:kind}))
+  function setAvatarStatus(kind,until=null){
+    return commit(prev=>({...prev,avatarStatus:kind,avatarUntil:until}))
   }
   function voteGarden(id,agree){
     return commit(prev=>{
@@ -178,6 +178,12 @@ export function DailyProvider({ children }) {
   }
   function setGoal(date, minutes, owner) {
     return updateDay(date, (day) => ({ ...day, study: { ...day.study, ...(owner !== 'partner' ? { targetMin: minutes } : {}), ...(owner !== 'me' ? { partnerTargetMin: minutes } : {}) } }))
+  }
+  function removeWeight(date,expected){
+    const current=dataRef.current
+    const r=current.weight.find(w=>w.date===date)
+    if(!r||r.me==null||r.me!==expected)return false
+    return commit({...current,weight:current.weight.flatMap(w=>w!==r?[w]:w.partner==null?[]:[{...w,me:null}])})
   }
   function setWeight(date, me, partner) {
     return commit((previous) => {
@@ -269,7 +275,7 @@ export function DailyProvider({ children }) {
     const tasks=ordered(s.tasks.filter(t=>t.owner!=='partner'),s.order)
       .concat(ordered(s.tasks.filter(t=>t.owner==='partner'),s.partnerOrder))
     return {...day,study:{...s,tasks}}
-  }, storageError, notice, dismissNotice:alerts.dismiss, previewBell:alerts.previewBell, timerSettings, saveSleep, setMeal, saveDiet, addTask, editTask, moveTask, setRest, saveHours, toggleTask, removeTask, setGoal, setWeight, startTimer, pauseTimer, resetTimer, completeTimer, linkTask, setPomodoroSettings, setBackground, startPeriod, endPeriod, savePeriod, savePeriodNote, setPeriodSettings }}>{children}</DailyContext.Provider>
+  }, storageError, notice, dismissNotice:alerts.dismiss, previewBell:alerts.previewBell, timerSettings, saveSleep, setMeal, saveDiet, addTask, editTask, moveTask, setRest, saveHours, toggleTask, removeTask, setGoal, setWeight, removeWeight, startTimer, pauseTimer, resetTimer, completeTimer, linkTask, setPomodoroSettings, setBackground, startPeriod, endPeriod, savePeriod, savePeriodNote, setPeriodSettings }}>{children}</DailyContext.Provider>
 }
 
 export const useDaily = () => useContext(DailyContext)

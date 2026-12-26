@@ -75,3 +75,18 @@
 .task-options button{width:100%;min-height:43px;padding:0 12px;display:flex;align-items:center;gap:10px;border-radius:11px;font-size:13px;color:#755447}
 .task-options button:hover,.task-options button:focus-visible{background:#f9eee6}
 .task-options button.task-remove{color:#af475e}
+
+.plan-entry .dr-task .task-grip,.plan-entry .task-more{width:44px;height:44px;flex-shrink:0}
+.plan-entry .task-grip:active{background:#eee5dc;border-radius:13px}
+.wu-fold{display:flex;align-items:center;gap:6px;width:100%;padding:11px 10px;background:#f0f2e8;color:#587063;font-size:12px;border-radius:13px;margin:12px 0 4px}
+.wu-fold span{margin-left:auto}
+.wu-fold[aria-expanded=true] svg:last-child{transform:rotate(90deg)}
+.wu-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:#876451}
+.wu-tools button{min-height:36px;padding:6px 11px;border-radius:13px;background:#f7eee4;color:#92585a}
+.wu-tools button[aria-pressed=true]{background:#8d5357;color:white}
+.wu-tools small{font-size:12px;color:#795f52}
+.wu-tools .wu-action{background:#e8efe6;color:#496554}
+.wu-tools summary{cursor:pointer;padding:8px 0}
+.wu-tools details{flex-basis:100%}
+.wu-tools details div{margin:5px 0;display:flex;gap:3px}
+.wu-tools details button:first-child{text-align:left;flex:1;overflow-wrap:anywhere}
